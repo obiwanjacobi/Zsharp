@@ -12,7 +12,12 @@ Matching Identities follows the Z# rules.
 
 > How are .NET namespaces represented?
 
-Each namespace in .NET is a module in Z#.
+Each namespace in .NET is a namespace in Z#: the .NET namespace `System.IO` is used like a Z# folder path (see [Namespaces](../modules/module.md#namespaces)). A .NET (static) class is used like a Z# module.
+
+```csharp
+#use System.IO        // namespace
+#use System.Console   // class (module)
+```
 
 > Type Identification
 

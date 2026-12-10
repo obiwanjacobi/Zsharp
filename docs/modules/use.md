@@ -48,24 +48,25 @@ NewName()       // calls MyFunc
 
 The difference between `use` aliasing and other types of aliasing is that the original names are not brought into scope with `use` aliasing. With 'normal' aliasing both the original identifier as well as the alias are in scope.
 
-When module names look the same:
+When qualified names look the same:
+
+```txt
+MyModule.zs             // module #1: MyModule
+MyModule/
+    MyFunc.zs           // module #2: MyModule.MyFunc
+UsingModule.zs          // module #3
+```
 
 ```C#
-// module #1
-#module MyModule
+// module #1 (MyModule.zs)
 #pub MyFunc
 
-// module #2
-#module MyModule.MyFunc
-
-// module #3
-#module UsingModule
+// module #3 (UsingModule.zs)
 #use
-    // imports module #2
-    MyModule.MyFunc
-    // imports module #1 - MyFunc
-    Alias = MyModule.MyFunc
+    MyModule.MyFunc     // module #2, or MyFunc in module #1?
 ```
+
+The compiler tries to resolve the name by what fits. If it is ambiguous, it is a compile error (see [Namespaces](module.md#namespaces)).
 
 ---
 
@@ -161,7 +162,6 @@ Use some sort of (plugable) loader -or unpacker- during compile-time?
 
 ```csharp
 #include $/utils/fileHeader.txt // $ => project root
-#use subdir/folder/file      // no .z extension necessary
 ```
 
 > What if an authentication header is required? Where to store the secret?

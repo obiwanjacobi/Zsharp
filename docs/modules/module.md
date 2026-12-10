@@ -1,9 +1,13 @@
 # Module
 
-The `module` directive attaches the code in the file to a named (logical) unit.
+One code file is one module.
+
+By default the module name is the file name. The `module` directive changes the name of the module.
 This name is also used with [`use`](use.md).
 
-Multiple code files can be part of the same module within the same assembly.
+If the file name is not a valid module name ([Identifier](../lexical/identifiers.md)), it is a compile error, unless the `module` directive is used.
+
+The `module` directive must be at the top of the file. Only comments can precede it.
 
 ```C#
 #module math
@@ -11,14 +15,56 @@ Multiple code files can be part of the same module within the same assembly.
 
 Note the use of the `#` pragma syntax, for the module functionality is a compiler feature that is performed at compile-time.
 
-The name may contain a few special characters: `.` and `_` .
+Module names are [Identifiers](../lexical/identifiers.md) too. A module name cannot contain a `.` (a `_` is valid).
 This is a valid module name:
 
 ```C#
-#module myproject.Custom_String1
+#module Custom_String1
 ```
 
-Module names are [Identifiers](../lexical/identifiers.md) too.
+---
+
+## Namespaces
+
+The folder hierarchy is the namespace hierarchy. The root of the hierarchy is the location of the [assembly file](assembly.md) (the project root).
+
+```txt
+(assembly file)         // project root
+math.zs                 // module 'math'
+utils/
+    strings.zs          // module 'utils.strings'
+```
+
+The module name is the last part of the qualified name; the folders make up the namespace. A module is referenced by its qualified name: `utils.strings`.
+
+The `module` directive only changes the module name, not its namespace. A module cannot be moved to a different namespace.
+
+- Folder names must be valid identifiers when the folder contains compiler assets (`.zs` files). An invalid name is then a compile error. Folders without compiler assets are ignored.
+- Folder and file names that are the same identifier by the Z# matching rules (for instance `my_lib` and `mylib`) but are different on disk, are a compile error.
+- When a folder and a module have the same name in the same folder (`utils/` and `utils.zs`), the compiler tries to resolve a qualified name by what fits. If it is ambiguous, it is a compile error.
+
+> TBD: Strip out invalid characters from folder names instead of a compile error?
+
+---
+
+## Partial Implementation
+
+The code of one module can be split over multiple files using the file name convention `module.part.zs`.
+This is the only exception to 'one code file is one module'.
+
+```txt
+math.zs                 // module 'math' (main file)
+math.vector.zs          // partial: also module 'math'
+math.matrix.zs          // partial: also module 'math'
+```
+
+- A partial file is matched to its main file by file name: the part before the first `.` is the file name of the main file (`math.vector.zs` belongs to `math.zs`). This is the only exception to the rule that the file name must be a valid module name.
+- The main file must exist.
+- Partial files are matched on the file name, not on the module name: when the main file uses `#module` to change the module name, its partial files belong to that renamed module.
+- The `module` directive is only allowed in the main file. A partial file cannot use it.
+- All parts are one module: private (`_`) identifiers are visible in all parts.
+
+> TBD: In what order are the top-level statements of the parts run when the module is initialized?
 
 In a sense, the module name is also the namespace of the code in the file.
 
@@ -27,38 +73,11 @@ The statements will be run in order (top to bottom) when the module is initializ
 
 > Packaging libraries is not part of the language but a function of the compiler. It uses modules to group code together. The module identifies all the code -not just the public identifiers.
 
-> TBD: Allow multiple modules to be defined in the same file.
-
-```csharp
-#module Module1
-    // code for Module1 goes here (indented)
-
-#module Module2
-    // code for Module2 goes here (indented)
-```
-
-The only difference between global and scope `module` directive is that the next line either is indented or not. That may be a bit tricky.
-
 ---
 
-> Should the module statements `module` and `use` only be used at the top of the file, or can they appear anywhere?
+> Should the `use` statement only be used at the top of the file, or can it appear anywhere?
 
 > `.NET`: Circular Assembly references are not supported. Multiple modules can go into one Assembly.
-
----
-
-> Should there be a way to mark a module as open/closed for extension?
- No. Only multiple files within the same assembly (compilation).
-
-> What about file-scope state?
-
-```csharp
-// file-scope
-#module this_is_my_module
-globalVar: U8 = 42  // accessible by all files in module?
-```
-
-Yes. module-static state is accessible by all module files.
 
 ---
 

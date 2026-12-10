@@ -123,9 +123,7 @@ Do we need different syntax (or type) for that?
 
 Because only immutable variables can be exported, only immutable variables can be thought of as being accessible globally.
 
-The lifetime of any variable can be global, in the sense that the variable maintains its state, but always within the scope of the file it is defined in.
-
-> TBD: in file scope or module (multiple files) scope?
+The lifetime of any variable can be global, in the sense that the variable maintains its state, but always within the scope of the module (file) it is defined in.
 
 > TBD global variables that can only be accessed locally (function).
 

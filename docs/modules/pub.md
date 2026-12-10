@@ -1,8 +1,8 @@
 # Pub
 
-By default all code in a file is private to that file. One could think of it as being inside an anonymous namespace.
+A module is a single file. By default all code in a module is private to that module (file). One could think of it as being inside an anonymous namespace.
 
-The `pub` pragma publishes the code identified by the name to be used by other code files / modules.
+The `pub` pragma publishes the code identified by the name to be used by other modules.
 
 The following types of identifiers can be public:
 
@@ -38,11 +38,12 @@ The `pub` pragma can also be applied directly to the code identifier to be made 
 
 ## Aliasing
 
-By using an alias the name of the public item can be renamed to something new. It can also be a way to simulate namespaces.
+By using an alias the name of the public item can be renamed to something new.
+An alias name cannot contain a `.`: namespaces are made with folders (see [Namespaces](module.md#namespaces)).
 
 ```C#
 #module alias_example
-#pub MyNamespace.MyFunc = MyFunc
+#pub NewFunc = MyFunc
 
 MyFunc: ()
     ...
@@ -51,11 +52,11 @@ MyFunc: ()
 ```C#
 #use alias_example
 
-MyNamespace.MyFunc()
+alias_example.NewFunc()
 ```
-
-> TBD: This can conflict with module names with namespaces. Drop this?
 
 ---
 
 > TBD: Use `_` (`_myFunction`) as a way to keep symbols internal. Everything else is public automatically. That would also mean that types get to use the `_` (`_MyStruct`)...
+>
+> Decided: a leading `_` makes any identifier private to its module (see [Identifiers](../lexical/identifiers.md#private)). It is mainly meant for struct fields (public by default). On module-level symbols it is allowed as a code style; they are private by default and `#pub` makes them public. A `_` identifier cannot be made public with `#pub`.

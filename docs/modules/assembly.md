@@ -20,47 +20,60 @@ There can be multiple assembly files in one compilation run. This will result in
 
 ---
 
-## Include
+## Project Files
 
-Here an example of an assembly that includes module1 and module2 that are compiled in this project (not external):
+All compiler assets in the folder hierarchy of the assembly file (the project root) are included in the assembly automatically. For now the only compiler assets are `.zs` files.
+
+- The folder hierarchy is the namespace hierarchy (see [Namespaces](module.md#namespaces)). The root namespace is the assembly name. Unlike a module name, the assembly name can contain a `.`.
+- When the scan encounters a folder with another assembly file, it stops for that branch: that folder is a separate project.
+- Folders without compiler assets are ignored. A folder that contains compiler assets must have a valid identifier name, otherwise it is a compile error.
+- Other files are ignored (for now).
+
+```txt
+Name.OfMy.Assembly.zs       // assembly file: project root, root namespace 'Name.OfMy.Assembly'
+math.zs                     // Name.OfMy.Assembly.math
+utils/
+    strings.zs              // Name.OfMy.Assembly.utils.strings
+tests/
+    Tests.zs                // assembly file: separate project, not scanned
+.git/                       // no compiler assets: ignored
+```
+
+> The file name of the assembly file in this example is made up for illustration.
+
+### Exclude
+
+Files and folders can be excluded from the assembly with `#exclude`.
 
 ```csharp
 #assembly Name.OfMy.Assembly
 
-// included in the compiled assembly
-#include
-    implModule1
-    implModule2
+#exclude
+    scratch.zs
+    samples         // folder
 ```
 
-The `include` keyword includes the compiled source code module into the specified assembly.
+> TBD: Exclude by file path or by qualified (dotted) name? Both?
+>
+> TBD: use a `.zshaprignore` file instead?
 
-> TBD: include by file names?
+### Include
+
+`#include` is for the special cases that are not part of the project folder hierarchy:
+
+- remote source
+- files outside the project root (not recommended)
+- embedded resources (see the TBD at the end)
 
 ```csharp
 #assembly Name.OfMy.Assembly
 
-// included in the compiled assembly
 #include
-    file1.zs
-    file2.zs
+    'http://project.github.com/master/src'    // remote source
+    ../shared/src                              // outside the project root (not recommended)
 ```
-
-> TBD: Include all by default and Exclude files specifically?
-
-> TBD: if local modules are included by file name, they could be specified using the `use` keyword and we would not need the `include` keyword. Then again, the `include` keyword could be a general way to include a file's content into another file. However that is not how it is used here. `include` in the assembly file could (be made to) mean to include a library as source code (point to -remote- root folder).
 
 > Or perhaps introduce a `load` that distinguishes between different `include` flavors?
-
-```csharp
-#assembly Name.OfMy.Assembly
-
-// included in the compiled assembly
-#include
-    file1.zs
-    folder/src  // include a folder (recursive)
-    'http://project.github.com/master/src'    // remote source
-```
 
 ---
 

@@ -6,8 +6,10 @@ Are there any features that do not map to C# in any way?
 Z# | .NET (C#) | Parent
 --|--|--
 project [name] | namespace [name] | Assembly [name]
-module [name] | public static class [name] | namespace
-\<module w/o exports> | private static class [name] | namespace
+folder [name] | namespace [project].[folder].[...] | project namespace
+module [name] | public static class [name] | (folder) namespace
+\<module w/o exports> | private static class [name] | (folder) namespace
+partial module file | partial static class [name] | (folder) namespace
 pub function [name] | public static [name] | module class
 function [name] | private static [name] | module class
 function [name] (self) | private \<Self> [name] | Self class

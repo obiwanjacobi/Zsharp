@@ -34,8 +34,6 @@ my-type
 
 > TBD: Is there a practical reason not to allow special characters or even names that only consist of special characters (as custom operators)? This only works when white-space is significant: `hello-world` would be a name, but `hello - world` would be a subtraction.
 
-> TBD: Specifically allowing `.` in an identifier could provide some flexibility for applying namespaces within a module. It could also be used to separate name parts with a non-optional character (`_` is an optional character).
-
 ---
 
 ## Symbols and Labels
@@ -75,7 +73,7 @@ Identifiers are the same when:
 
 - The first letter matches exactly (case sensitive)
 - All other letters match (case insensitive)
-- `_` are ignored (removed) when comparing.
+- `_` are ignored (removed) when comparing, except a leading `_` (see [Private](#private)).
 
 > TBD: exclude function names from having to match case of first letter of function name? That would allow for fully adapting your own naming conventions - at least for functions. Types still have to start with a capital first character.
 
@@ -108,21 +106,38 @@ _ = myFn(42)        // return value not used
 
 ```
 
-If an identifier starts with a `_` it is hidden from immediate public access.
-The field will be `internal` in .NET for a public structure, otherwise it'll be private.
+### Private
+
+An identifier that starts with a `_` is private to the module it is declared in. This is one rule for all identifiers: types, functions, variables, fields, etc.
+
+A leading `_` takes precedence over the 'ignored `_`' rule: it is not ignored, it marks the identifier as private. The first-letter rule applies to the first letter after the `_`.
+
+The leading `_` does not make a different name: `_id` and `id` cannot be declared in the same scope (for instance in one struct).
 
 ```csharp
 MyStruct
     _id: U32
     Name: Str
+    id: U32         // error! 'id' already declared as private '_id'
 
 s: MyStruct
-s.[intellisense does not show _id]
+s.[intellisense does not show _id outside the module]
 ```
 
-> Do we want to give meaning to identifiers ending with a `_`? Could we use this for weak-functions (or weak-anything)?
+> `.NET`: The field will be `internal` in .NET for a public structure, otherwise it'll be private.
 
-> TBD: We could also use `_` as a prefix for any symbol to indicate it is a private symbol. This would not require to explicitly `pub` a public symbol.
+A reference to a private identifier must also use the leading `_`.
+
+```csharp
+fn: (self: MyStruct): U32
+    return self._id     // ok
+    return self.id      // error! 'id' is private: use '_id'
+```
+
+The leading `_` is mainly meant for struct fields, which are public by default. It works the same for all other identifiers, which also supports the code style of prefixing private (member) identifiers with `_`.
+Module-level symbols are private by default anyway and are made public with `#pub` (see [Pub](../modules/pub.md)). A `_` identifier cannot be made public with `#pub`.
+
+> Do we want to give meaning to identifiers ending with a `_`? Could we use this for weak-functions (or weak-anything)?
 
 ```csharp
 _privateFn: ()

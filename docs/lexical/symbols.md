@@ -264,7 +264,7 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 | `T` | `fn<_, Str>` infer this one | ✅ |
 | lambda | `_.Name` implicit parameter | ✅ |
 | decl | `MyAlias = _` empty (weak) alias | ✅ |
-| name | `_id` leading underscore = private / hidden | ⚠️ `_` is ignored when matching, so `_id` = `id`. Proposed: a **leading** `_` is significant (part of the name), only inner `_` is ignored. |
+| name | `_id` leading underscore = private to the module (all identifiers) | ✅ A leading `_` is not ignored when matching: it marks private. It is not a different name: `_id` and `id` cannot be declared in one scope. Inner `_` are still ignored. |
 
 ### `#`: Compile time
 

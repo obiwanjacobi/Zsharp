@@ -26,6 +26,10 @@ You can [join the Z# Discord server](https://discord.gg/5r9YMXHrYU).
 
 ## TODO
 
-- [FSM syntax? (will match do?)](fsm.md)
-- RingBuffer type?
-- Set type (set-theory)?
+- [ ] [FSM syntax? (will match do?)](fsm.md)
+- [ ] RingBuffer type?
+- [ ] Set type (set-theory)?
+- [ ] All files included in assembly by default.
+- [x] Folders are namespaces (structure is 1:1)
+- [ ] No struct inheritance, only containment: `_: BaseStruct`
+- [ ] 

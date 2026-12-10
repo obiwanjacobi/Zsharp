@@ -2,10 +2,6 @@
 
 Ideas that didn't make the cut.
 
-## Identifiers
-
-Prefix an identifier with a `_` to indicate it is hidden or private?
-
 ## Functions
 
 > TBD: Allow local functions? and types to be made public. See also the discussion about calling public nested functions in [Fluent Functions](./lang/functions.md#Fluent-Functions) and the `.>` operator.
@@ -386,3 +382,139 @@ This diagnostic information can be useful for tracking down problems.
 ---
 
 > How to access standard errors (make a list of standard errors?)?
+
+---
+
+## Modules
+
+### Multi-file Modules
+
+Multiple code files can be part of the same module within the same assembly.
+
+> Should there be a way to mark a module as open/closed for extension?
+ No. Only multiple files within the same assembly (compilation).
+
+> What about file-scope state?
+
+```csharp
+// file-scope
+#module this_is_my_module
+globalVar: U8 = 42  // accessible by all files in module?
+```
+
+Yes. module-static state is accessible by all module files.
+
+From [Variables](lang/variables.md), Global Variables:
+
+> TBD: in file scope or module (multiple files) scope?
+
+### Dotted Module Names
+
+From [Use](modules/use.md). Module names can no longer contain a `.`: the folder hierarchy is the namespace hierarchy.
+
+When module names look the same:
+
+```C#
+// module #1
+#module MyModule
+#pub MyFunc
+
+// module #2
+#module MyModule.MyFunc
+
+// module #3
+#module UsingModule
+#use
+    // imports module #2
+    MyModule.MyFunc
+    // imports module #1 - MyFunc
+    Alias = MyModule.MyFunc
+```
+
+### Dotted Pub Aliases
+
+From [Pub](modules/pub.md). Alias names can no longer contain a `.`: namespaces are made with folders.
+
+By using an alias the name of the public item can be renamed to something new. It can also be a way to simulate namespaces.
+
+```C#
+#module alias_example
+#pub MyNamespace.MyFunc = MyFunc
+
+MyFunc: ()
+    ...
+```
+
+```C#
+#use alias_example
+
+MyNamespace.MyFunc()
+```
+
+> TBD: This can conflict with module names with namespaces. Drop this?
+
+### Explicit Include of Project Modules
+
+From [Assembly](modules/assembly.md). Dropped: all compiler assets in the project folder hierarchy are included automatically.
+
+Here an example of an assembly that includes module1 and module2 that are compiled in this project (not external):
+
+```csharp
+#assembly Name.OfMy.Assembly
+
+// included in the compiled assembly
+#include
+    implModule1
+    implModule2
+```
+
+The `include` keyword includes the compiled source code module into the specified assembly.
+
+> TBD: include by file names?
+
+```csharp
+#assembly Name.OfMy.Assembly
+
+// included in the compiled assembly
+#include
+    file1.zs
+    file2.zs
+```
+
+> TBD: Include all by default and Exclude files specifically?
+
+> TBD: if local modules are included by file name, they could be specified using the `use` keyword and we would not need the `include` keyword. Then again, the `include` keyword could be a general way to include a file's content into another file. However that is not how it is used here. `include` in the assembly file could (be made to) mean to include a library as source code (point to -remote- root folder).
+
+> Or perhaps introduce a `load` that distinguishes between different `include` flavors?
+
+```csharp
+#assembly Name.OfMy.Assembly
+
+// included in the compiled assembly
+#include
+    file1.zs
+    folder/src  // include a folder (recursive)
+    'http://project.github.com/master/src'    // remote source
+```
+
+### Use with a File Path
+
+From [Use](modules/use.md). Dropped: folders are namespaces, so a module is referenced with its qualified (dotted) name.
+
+```csharp
+#use subdir/folder/file      // no .z extension necessary
+```
+
+### Multiple Modules in One File
+
+> TBD: Allow multiple modules to be defined in the same file.
+
+```csharp
+#module Module1
+    // code for Module1 goes here (indented)
+
+#module Module2
+    // code for Module2 goes here (indented)
+```
+
+The only difference between global and scope `module` directive is that the next line either is indented or not. That may be a bit tricky.
