@@ -38,6 +38,10 @@ v = valueMaybe()  // assign fn result
 
 It is a compiler error if you use (dereference) an optional without checking. You can pass an optional value to an optional function parameter without problems.
 
+| .NET emits | .NET imports |
+| -- | -- |
+| `Opt<T>` of a value type (scalar or structure) is a `Nullable<T>`, of a reference type a nullable reference (`T?`). | .NET nullable references and `Nullable<T>` values are `Opt<T>`. References without nullable attributes are assumed nullable (see [.NET to Z#](../interop/zsharp.md#null-vs-optional)). |
+
 Optional function parameters:
 
 ```C#

@@ -65,26 +65,104 @@ fn(MyStruct
 
 ## Composition
 
-New structure types can be made from other structure types by the following methods:
+A structure is a value type. New structure types are made from other structure types by containment. Reference-structs also support inheritance, see [Reference-structs](#reference-structs).
 
-- Inheritance
-- Containment
-
-...or a combination of these.
-
-Here is an example of inheritance:
+Here is an example of containment:
 
 ```C#
 MyStruct
     field1: U8
 
-MyDerived: MyStruct
+MyContainer
+    cnt: MyStruct
     field2: Str
 ```
 
-`MyDerived` has two fields: `field1` and `field2`. An instance of  the `MyDerived` structure can be treated as an instance of the `MyStruct` structure.
+The `MyContainer` structure still has the `field1` from `MyStruct` but it has to be reached by the `cnt` field. Here is how the structure would be initialized:
 
-Inheritance makes the structure bigger.
+```C#
+s : MyContainer =
+    cnt.field1 = 42
+    field2 = "OK"
+```
+
+### Embedding
+
+When the contained field is named `_`, the fields of the contained structure are on the defining structure itself:
+
+```C#
+MyStruct
+    field1: U8
+
+MyContainer
+    _: MyStruct
+    field2: Str
+
+s : MyContainer =
+    field1 = 42
+    field2 = "OK"
+```
+
+`MyContainer` has two fields: `field1` and `field2`.
+
+Basing a structure on another structure is short for embedding it as the first field:
+
+```C#
+MyDerived: MyStruct
+    field2: Str
+
+// is the same as
+MyDerived
+    _: MyStruct
+    field2: Str
+```
+
+Only one structure can be used as a base type. Several structures can be embedded with `_` fields.
+
+A name clash between embedded fields, or between an embedded field and a field of the defining structure, is a compile error.
+
+A structure that contains or embeds another structure is not that structure: `MyDerived` cannot be used where a `MyStruct` is expected.
+
+> TBD: To reach an embedded structure as a whole, name the field instead of using `_`?
+
+> TBD: Does a structure satisfy an interface through the functions of a structure it embeds?
+
+A structure cannot be based on a reference-struct: `MyStruct: MyRefStruct` is a compile error.
+
+> TBD: Allow `MyStruct: Struct<MyRefStruct>`?
+
+> Unions in structures are not supported at this moment. C#15 does support unions.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A structure becomes a .NET `struct`. A contained or embedded structure becomes a field of that `struct`. TBD: the .NET name of a `_` field? | A .NET `struct` is used as a structure. |
+
+### Reference-structs
+
+A reference-struct is a reference type. It is based on `Ref`:
+
+```C#
+MyRefStruct: Ref
+    field1: U8
+```
+
+`Ref<T>` makes a reference-struct that embeds a structure (see [Embedding](#embedding)). It is not that structure: it cannot be used where the structure is expected. Fields can be added:
+
+```C#
+MyRefStruct: Ref<MyStruct>
+    field2: Str
+```
+
+Reference-structs support inheritance:
+
+```C#
+MyDerivedRefStruct: MyRefStruct
+    field2: Str
+```
+
+`MyDerivedRefStruct` has two fields: `field1` and `field2`. An instance of `MyDerivedRefStruct` can be treated as an instance of `MyRefStruct`.
+
+A reference-struct can also derive from a .NET class.
 
 > Multiple inheritance will not be supported.
 
@@ -105,28 +183,35 @@ ClosedDerived: MyStruct
     ...
 ```
 
-Here is an example of containment:
+| .NET emits | .NET imports |
+| -- | -- |
+| A reference-struct becomes a .NET class. TBD: a `record` class or not? Inheritance becomes .NET inheritance. | A .NET class is used as a reference-struct and can be derived from. |
+
+### Mutability
+
+A type is immutable by default. The `Mut` marker makes it mutable: the fields of its instances can be changed (through a mutable variable, see [Structure Assignment](assignment.md#structure-assignment)).
 
 ```C#
-MyStruct
+MyStruct: Mut               // mutable structure
     field1: U8
 
-MyContainer
-    cnt: MyStruct   // can this be anymous?
-    field2: Str
+MyRefStruct: Mut<Ref>       // mutable reference-struct
+    field1: U8
 ```
 
-The `MyContainer` structure still has the `field1` from `MyStruct` but it has to be reached by the `cnt` field. Here is how the structure would be initialized:
+A wrapper in the base type position is a marker on the base type. The relation to the base type follows the normal rules: a structure embeds its base type, a reference-struct derives from its base type.
 
 ```C#
-s : MyContainer =
-    cnt.field1 = 42
-    field2 = "OK"
+MutStruct: Mut<ImmStruct>       // mutable structure that embeds ImmStruct
+MutRefStruct: Ref<ImmStruct>    // reference-struct that embeds ImmStruct
+MyDerived: MyRefStruct          // derived: has the mutability of MyRefStruct
 ```
 
-> Unions in structures are not supported at this moment. C#15 does support unions.
+Embedded fields take the mutability of the embedding type. A derived reference-struct has the mutability of its base type: marking it `Mut` is not needed. Mixing mutable and immutable in one inheritance chain is not allowed (for now).
 
-The interop .NET keyword (class,record,struct) used for each case is TBD. Once a (.NET) struct, it cannot be derived from.
+| .NET emits | .NET imports |
+| -- | -- |
+| An immutable structure becomes a `readonly struct`, an immutable reference-struct a class with `readonly` fields. A `Mut` type has plain fields. | A .NET type with writable fields or setters is a `Mut` type; its `readonly` fields and get-only properties stay read-only. |
 
 ---
 
@@ -211,11 +296,11 @@ someFn: (p: U8)
 Ways in which to access fields for reading or writing.
 
 ```csharp
-MyStruct
+MyStruct: Mut
     fld1: U8
     fld2: Str
 
-s = Mut<MyStruct> =      // mutable
+s :=^ MyStruct           // mutable
     fld1 = 42
     fld2 = "42"
 

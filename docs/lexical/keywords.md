@@ -29,23 +29,6 @@ The number of keywords have been kept to a minimum. Much of the language is expr
 | `pub` | Declare symbols to be publicly available from a module.
 | `include` | Copy in the content of a file at the location of this statement.
 
-> TBD: `use` keyword to bring other things in scope besides modules.
-
-```csharp
-MyStruct
-    fld1: U8
-    fld2: Str
-s = MyStruct
-    ...
-
-// with scope/indent?
-use s
-    fld1 = 42   // MyStruct.fld1 of s
-
-// without scope/indent?
-use s
-fld1 = 42   // MyStruct.fld1 of s
-```
 
 ---
 
@@ -85,7 +68,7 @@ if 42 in arr        // false
 | `ref` | explicit reference? / read-only pointer?
 | `deref` | unpack a reference (too similar to defer)
 | `rec` | recursive function?
-| `use` | inline module imports? IDisposable wrapper?
+| `use` | dispose an `IDisposable` at the end of the scope (see [Defer](../lang/defer.md#use))
 | `any` | a type that can be anything (object) (not a keyword but a type?)
 | `asm` | inline assembly (IL?)
 | `with` | context variables

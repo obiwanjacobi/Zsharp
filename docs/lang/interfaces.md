@@ -68,7 +68,7 @@ MyStruct
 RestrictedInterface<#S: MyStruct>
     lowByte: (self: S, p1: U16): U8 _
     hiByte: (self: S, p1: U16): U8 _
-// The interface can only be implemented on MyStruct (or derived) types.
+// The interface can only be implemented on MyStruct (if MyStruct is a reference-struct: also on derived reference-structs).
 
 CompanionInterface<#S: TemplateInterface>
     fn: (self: S, p1: U8): Str _
@@ -197,18 +197,18 @@ I think Swift uses protocol for this?
 Static interfaces?
 
 An interface on a type definition (not an instance).
-Derived Types can override functions and call 'base' implementations.
+Derived reference-structs can override functions and call 'base' implementations.
 
 ```csharp
 // as a specialized template?
-TypeInterface<MyStruct>
+TypeInterface<MyRefStruct>
     staticFn: (p: U8): U8
         // implementation here
 
-TypeInterface<DerivedFromMyStruct>
+TypeInterface<DerivedFromMyRefStruct>
     staticFn: (p: U8): U8
         // call 'base' as normal 'static' function
-        return MyStruct.staticFn(p)
+        return MyRefStruct.staticFn(p)
 ```
 
 ---

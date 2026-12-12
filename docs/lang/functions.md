@@ -82,13 +82,7 @@ fn := (p) //: Bool -> inferred from return statement
 
 ## Parameters
 
-There is no other way of passing parameters to functions than by value. That means, that the parameter value is _copied_ from the caller site into the context of the function.
-
 > TBD: What about dotnet _out_ and _ref_ parameters?
-
-That also means that if a parameter is to be passed by reference, an explicit pointer to that value has to be constructed and passed to the function.
-
-> The compiler can still use an immutable reference for optimizations. The by-value model is how you should think about it.
 
 > `Ptr<T>` will probably be targeted toward representing an unsafe C# memory pointer. `Ref<T>` will be used to represent a managed reference (not the reference type).
 
@@ -247,41 +241,45 @@ namedFn(0x4242, p = 42)         // ok, unnamed is only one left
 
 ### Variable number of parameters
 
-Not really supported but you can fake it with an Array: all of same type. For .NET interop an `Any` (object) type is available.
-
-> TBD `Params<T>` type as a way to specify an array as parameters... (C#: `params object[] p`)
+Use the `Params<T>` type for a variable number of parameters of type `T`. It is the last parameter. The values are passed as separate arguments. Use the spread operator `...` to pass an existing array or list.
 
 ```C#
-varFunc: (p: U8, varP: Array<Any>)
-    ...
-varFuncTempl: <#T>(p: U8, varP: Array<T>)
-    ...
-varFuncParams: (p: U8, varP: Params<Any>)
-    ...
-varFuncSpread: <#T>(p: U8, ...varP: Array<T>)
+varFunc: (p: U8, varP: Params<U8>)
     ...
 
-// different types allowed for 'Any'
-varFunc(42, (1, 3.14, "42"))
+varFunc(42, 1, 2, 3)        // separate arguments
+varFunc(42)                 // no extra arguments
 
-// same types (or derived) for template
-varFuncTempl(42, (1, 2, 3, 4, 5, 6))
-
-// different types as parameters
-varFunc(42, 1, 3.14, "42")
+arr := (1, 2, 3)
+varFunc(42, ...arr)         // spread an existing array
 ```
+
+For values of different types use `Params<Any>`:
+
+```C#
+varAny: (p: U8, varP: Params<Any>)
+    ...
+
+varAny(42, 1, 3.14, "42")
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A `Params<T>` parameter becomes `params ReadOnlySpan<T>`. | Any .NET `params` parameter (array, span, interface or collection type) is a `Params<T>`. The compiler passes the matching collection: an array, a stack buffer for a span, or the concrete collection type. |
 
 ---
 
 ### Mutable Parameters
 
-Gives the caller an indication that the (out) parameter will be changed.
+A parameter does not copy the instance. An immutable parameter gets read-only access to it. A `Mut` parameter gets the instance itself: the function can change it and the caller sees the change. The argument for a `Mut` parameter must be a mutable variable, and its type must be a mutable type (see [Structure Assignment](assignment.md#structure-assignment)).
 
 ```csharp
-immFn: (p: Mut<U8>)
+mutFn: (p: Mut<MyStruct>)
 // shorter using type operators
-immFn: (p: ^U8)
+mutFn: (p: MyStruct^)
 ```
+
+> TBD: Does this also hold for scalar values (`p: Mut<U8>` changes the caller's variable)? Then `Mut<T>` and `Ref<T>` overlap for scalars (see below).
 
 ---
 
@@ -832,6 +830,10 @@ s.boundFn()
 boundFn(s)
 ```
 
+| .NET emits | .NET imports |
+| -- | -- |
+| A self-bound function is a member method of the type when the type is compiled in the same project. Otherwise it is an extension method. | Instance methods and extension methods of .NET types are self-bound functions. |
+
 Alternate syntax?
 
 ```csharp
@@ -938,7 +940,7 @@ constFn: (self: MyStruct, p: U8): Str
 nonConstFn: (self: Mut<MyStruct>, p: U8): Str
     ...
 
-s := Mut<MyStruct>
+s :=^ MyStruct
     ...
 
 a := s.constFn(42)     // will not change s
@@ -1028,12 +1030,6 @@ fn4: (self: Struct)
 s: Struct
 s.fn1()     // normal function call
     .fn2()  // continue with indent
-    .fn3()
-    .fn4()
-
-use s       // use 'use' keyword
-    .fn1()  // continue with indent
-    .fn2()
     .fn3()
     .fn4()
 ```
@@ -1375,7 +1371,7 @@ coroutine: (state: Ptr, p: U8) // hidden state param
 
 i :=^ 42            // mutable
 s1 := 0             // (hidden) coroutine call state at call site
-loop [0..3]
+loop (0..3)
     coroutine(s1.Ptr(), i)     // ref, yield/return updates state
     i = i + 2
 ```
@@ -1384,7 +1380,7 @@ loop [0..3]
 // multiple coroutines
 s1 := 0
 s2 := 0
-loop [0..3]
+loop (0..3)
     coroutine(s1.Ptr(), 42)
     otherCoroutine(s2.Ptr(), 42)
 ```
@@ -1415,7 +1411,7 @@ Example progress reporting with event callback:
 
 ```csharp
 IntPercent: U8
-    #value = [0..101]   // 0-100
+    #value = (0..101)   // 0-100
 ProgressEventArg
     progress: IntPercent
 ProgressEvent<T>: (self: T, arg: ProgressEventArg) _
@@ -1540,8 +1536,7 @@ c.add(4)
     .add(4)
     .sub(2)
 
-// use / with
-use c
+// with
 with c
     .add(4)
     .sub(2)
@@ -2030,10 +2025,10 @@ This could be how mapping gets implemented.
 
 > TBD
 
-Temporal coupling to function execution (scheduler).
+Temporal coupling to function execution. Disconnect the availability of the called function and the time of calling the function.
 
-Run this function every 30 seconds.
-Call this function after this timeout has elapsed.
+A call to a function is queued (persisted or not).
+The calling site continues when a response is received.
 
 ---
 

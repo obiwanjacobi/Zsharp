@@ -2,10 +2,10 @@
 
 > Assignment is a statement, not an expression.
 
-| Operator | Function
-|--|--
-| = | Assign value (right to left)
-| := | Assign value (right to left) with inferred type
+| Operator | Function |
+| -- | -- |
+| = | Assign value (right to left) |
+| := | Assign value (right to left) with inferred type |
 
 > The left operand of an assignment expression can not be a literal value.
 
@@ -18,24 +18,26 @@ a:= 1       // declare inferred-type and init
 a = 1       // assign - 'a' must already be declared and be mutable
 ```
 
-Here 42 is assigned to the variable `a` (inferred type).
-
-```C#
-a := 42
-```
+| .NET emits | .NET imports |
+| -- | -- |
+| A local variable; `a: U8` without a value is initialized with `default(T)`. | n/a |
 
 The receiving (left) operand can also be a path to a field.
 
 ```C#
-MyStruct
+MyStruct: Mut
     field1: U8
 
-s: Mut<MyStruct>
+s: MyStruct =^ _
 s.field1 = 42
 ```
 
+| .NET emits | .NET imports |
+| -- | -- |
+| A store into the field of the instance. For a structure it goes into the variable's own storage, or through the `ref` of a `Mut` parameter. | A .NET type with writable fields or setters is a `Mut` type; its `readonly` fields and get-only properties stay read-only. Assigning a property calls its setter. An `init` setter can only be used when the instance is created. Assigning through a property that returns a struct is a compile error (it would change a copy). |
+
 ```C#
-z: MyStruct
+z := MyStruct
     field1 = 42     // inline assignment
 ```
 
@@ -61,80 +63,147 @@ Use parenthesis around comparison.
 
 ```csharp
 x := 42
-// unclear syntax?
-a: Bool = x = 42
+a: Bool = x = 42    // unclear syntax
 
 // use () for comparison expression
 a := (x = 42)
 // a: Bool = true
 
-// make it a rule for all bool expressions?
-a := (x > 101)
-// a: Bool = false
+// ?-operator on an U8
+a := x?
+// a: Bool = true
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| None, syntax only. | n/a |
 
 ---
 
 ## Assignment Chaining
 
-> The assignment can not be chained across multiple variables (left operand) that all get assigned the same value (right operand).
+> The assignment can **not** be chained across multiple variables (left operand) that all get assigned the same value (right operand).
 
 None of this works:
 
 ```csharp
-a := b := c := 42
+a := b := c := 42   // invalid syntax
 
 b: Mut<U16>
 c: Mut<U32>
-b = c = 42
+b = c = 42      // syntax error
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| None, syntax only. | n/a |
 
 ---
 
 ### Structure Assignment
 
-Assigning structures works the same as scalar values but for structures only the reference is copied.
+Mutability has two parts. Both work the same for structures and reference-structs:
+
+- The **type** decides whether the fields of an instance can be changed. A type is immutable by default; the `Mut` marker makes it mutable (see [Mutability](structures.md#mutability)).
+- The **variable** decides whether it can be reassigned and whether the instance can be changed through it. A variable is immutable by default; `=^` makes it mutable. A mutable variable without an initial value uses `=^ _`.
+
+> TBD: In a local declaration, `x: Mut<Struct> = s` and `x: Struct =^ s` mean nearly the same (the first also requires a mutable type). Use `Mut<T>` in declarations only for parameters (and fields)?
+
+A field can only be changed through a mutable variable (or a `Mut` parameter) holding an instance of a mutable type. The compiler tracks this. The protection of an immutable variable (or parameter) is deep: everything reached through it is read-only, also the instances its reference fields point to. For scalar values, including custom data types, there are no fields: `Mut<U8>` and a mutable variable are the same.
 
 ```csharp
-s: MyStruct
+Node: Mut<Ref>
+    value: U8
+    child: Node?
+
+n := Node           // immutable variable
+    ...
+n.value = 1         // error! n is immutable
+n.child.value = 1   // error! reached through n
+```
+
+> Through mutable access (a mutable variable or a `Mut` parameter), the fields reached through it can be changed when their type is a mutable type.
+
+> The protection is checked by the compiler only. .NET code that holds the same instance can still change it.
+
+> TBD: Issue a compiler warning when an instance protected this way is passed to .NET code that can change it?
+
+```csharp
+Struct: Mut         // mutable structure type
+    fld1: U8
+
+s := Struct         // immutable variable
     fld1 = 42
-    fld2 = "42"
+s.fld1 = 101        // error! s is an immutable variable
 
-// reference passing
-x := s
+x :<=^ s            // mutable variable with a copy of s
+x.fld1 = 101        // ok
+x = Struct          // ok: reassign with a new instance
+    fld1 = 1
 
-// this will make a new copy of Struct
-// '<=' copies the instance
-// '^' makes the result mutable
-// ':' inferres the type for the var
-x :<=^ s     // mutable assignment
+y: Struct =^ _      // mutable variable with the default value
 
-// only changes x, not s
-x.fld1 = 101
+ImmStruct           // immutable structure type
+    ...
+v :=^ ImmStruct     // mutable variable: can be reassigned
+    ...
+v.fld1 = 101        // error! ImmStruct is an immutable type
+```
 
+Assigning (`=`) a structure copies its value. Assigning a reference-struct copies the reference: both variables refer to the same instance. As long as the type is immutable, this difference cannot be observed, so `=` works the same for both.
+
+```csharp
 b := (s.fld1 = 42)
 // b = true
 ```
 
-More on the `<=` operator:
+A copy is always explicit in code: use `<=`. Assigning a mutable structure with `=` to a mutable variable would copy it silently, so that is a compile error. A mutable reference-struct can be assigned with `=`: both variables refer to the same instance.
 
 ```csharp
-s: MyStruct
-    ...
-
-// copy same type
-x :<= s             // x: MyStruct
-x : MyStruct <= s   // or this
-
-YourStruct
-    fld1: U8
-    fld2: Str
-
-// map / transform (default by field names)
-y: YourStruct <= s  // y: YourStruct -mapped
+// '<=' copies the instance
+// '^' makes the variable mutable
+// ':' infers the type for the var
+x :<=^ s            // mutable variable with a copy of s
+z :=^ x             // error! x is a mutable structure: use z :<=^ x
 ```
 
-See also [Structure Transformation](./structures.md#transformation-mapping).
+A copy into another type maps the fields by name (see [Structure Transformation](./structures.md#transformation-mapping)). A mutable version of an immutable type is a new type that has to be defined:
+
+```csharp
+MutStruct: Mut<ImmStruct>
+m: MutStruct <= v   // mutable copy of an immutable instance
+```
+
+An immutable variable that holds an instance of a mutable reference-struct type is a read-only view: the instance cannot be changed through that variable, but changes made through a mutable variable are visible. Use `<=` for a copy, or `Imm<T>` to enforce immutability (see [Immutable Types](types.md#immutable-types)).
+
+```csharp
+RefStruct: Mut<Ref>             // mutable reference-struct type
+    fld1: U8
+r :=^ RefStruct                 // mutable variable
+    fld1 = 42
+w: RefStruct = r                // view: sees changes made through r
+c: RefStruct <= r               // copy
+k: Imm<RefStruct> = r           // error! r is mutable: use k: Imm<RefStruct> <= r
+```
+
+Passing an instance to a function does not copy it either. An immutable parameter gets read-only access to the instance. A `Mut` parameter gets the instance itself: the function can change it and the caller sees the change. The argument for a `Mut` parameter must be a mutable variable.
+
+```csharp
+fnMut: (p: Mut<Struct>)
+    ...
+fnMut(x)            // ok: fnMut can change x
+fnMut(s)            // error! s is an immutable variable
+
+fnImm: (p: Struct)
+    ...
+fnImm(s)            // ok: read-only access, no copy
+
+fnErr: (p: Mut<ImmStruct>)  // error! ImmStruct is an immutable type
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A structure assignment is a .NET `struct` copy, a reference-struct assignment a reference copy. `<=` on a structure is a plain .NET `struct` copy; on a reference-struct it creates a new instance with the fields copied. An immutable structure parameter is an `in` parameter, a `Mut` structure parameter a `ref` parameter. | A .NET `struct` is copied and a .NET class is assigned by reference, as with Z# structures and reference-structs. An imported .NET `struct` with fields that are not `readonly` is a mutable type. An immutable version of it is a new Z# type. |
 
 ---
 
@@ -155,7 +224,11 @@ b ?= 101
 // b = 42
 ```
 
-Only works with `Opt<T>` values or dotnet `null` reference types.
+Only works with `Opt<T>` values.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A has-value check followed by the assignment, like C# `??=` (see [Optional Values](optional.md) for how `Opt<T>` is emitted). | .NET nullables are `Opt<T>` (see [Optional Values](optional.md)), so `?=` works on them. |
 
 ---
 
@@ -181,22 +254,24 @@ A wrapper type that indicates the instance is accessed atomically.
 a: Atom<U8> = 42
 a = 101
 
-b: U8   // does not need to be Atom
+b: Mut<U8>   // does not need to be Atom, but Mut is required
 // supply function on Atom
-a.Exchange(b.Ptr())
-a.ExchangeIf(a = 42, b.Ptr())
+a.Exchange(b)
+a.ExchangeIf(b, a = 42)
+
+// swap operator overload (no if)
+a <=> b
+
+// fenced/locked operator (no if)
+a |+=| b
 ```
 
-Atomic locking requires guaranteed unlocking... (defer keyword)
+Atomic locking requires guaranteed unlocking.
 
 ```csharp
 a: Atom<U8> = 42
 
-a.Lock()    // mandatory timeout?
-defer a.Unlock()    // defer keyword
-
-// compact syntax?
-a.Lock() -> defer .Unlock()
+use a.Lock(500)     // mandatory timeout, unlocks at the end of the scope
 
 // atomic assignment
 a = 101
@@ -204,11 +279,20 @@ a = 101
 // end of scope unlocks
 ```
 
-`Atom<T>` implements IDisposable and unlocks automatically on destruction when going out of scope.
+`Lock()` returns a scope (`IDisposable`). Disposing it unlocks the atom: `use a.Lock(500)` does that at the end of the scope (see [Use](defer.md#use)).
+
+`Lock()` returns an error when the timeout expires. Unhandled, the error propagates to the caller; handle it with a `match` (see [Errors](errors.md)):
+
+```csharp
+scope := match a.Lock(500)
+    s: LockScope -> s
+    err: Error -> return false
+use scope
+```
 
 Using `Atom<T>` also allows to manage access to structs that are larger than a single primitive data type.
 
-> TBD: Syntax to set multiple fields under lock?
+Use the structural _with_ operator `<|=` to set several fields under one lock. Only the given fields are set.
 
 ```csharp
 Struct
@@ -216,14 +300,24 @@ Struct
     fld2: Str
 
 s: Atom<Struct>
-// using object notation?
-s = {fld1: 42, fld2: "42"}  // Atom overrides = operator
-
-// or a capture?
-|s|
-    s.fld1 = 101
-    s.fld2 = "101"
+s <|= { fld1 = 42, fld2 = "42" }    // both fields under one lock
+s <|= { fld2 = "101" }              // only fld2
 ```
+
+A capture block on an `Atom<T>` holds the lock for the duration of the block. The block works on the instance itself, not on a copy.
+
+```csharp
+|s|
+    s.fld1 = s.fld1 + 1
+    s.fld2 = "101"
+// the lock is released at the end of the block
+```
+
+When the block exits early (an error or a `return`), the changes made so far remain. To change several fields all-or-nothing, build the new values first and set them with a single `<|=`.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| For scalars supported by `Interlocked`, `Atom<T>` is erased: assignment, `Exchange`, `ExchangeIf` and `\|+=\|` become `Interlocked` calls. Other types become a runtime `Atom<T>` holding the value and a `System.Threading.Lock`; `Lock()` returns its scope and a capture block becomes a `lock`. | .NET has no atomic wrapper type. `Interlocked`, `Monitor` and `Lock` are used as normal library calls. |
 
 ---
 
@@ -234,28 +328,34 @@ Volatile is used when the contents of a variable (memory location) can be change
 ```csharp
 // 'Volatile<T>' too long?
 a: Volatile<U8> = 42    // write
-x := a                  // read
+x := a                  // read (U8)
 ```
 
-> TBD: Memory Fences! => default .NET
+Reads have acquire and writes release semantics, as in .NET. A full memory fence is a library call: `Interlocked.MemoryBarrier()`. `T` must be a scalar or a reference; use `Atom<T>` for structures.
 
-See also the `Volatile` dotnet class.
+| .NET emits | .NET imports |
+| -- | -- |
+| A `Volatile<T>` field becomes a .NET `volatile` field. For 64-bit types, which C# does not allow as `volatile`, reads and writes become `Volatile.Read` and `Volatile.Write`. | A .NET `volatile` field is a `Volatile<T>`. |
 
 ---
 
 ## Deconstruction
 
-Deconstruction is _copying_ the value into a variable or parameter.
+Deconstruction is *copying* the value into a variable or parameter.
 
 ### Deconstructing an Array
 
 ```C#
-// spread the array and the rest is a range
+// spread the array. rest array is the left-over
 a, b, ..rest := ...(1, 2, 3, 4, 5)
 // a: U8 = 1
 // b: U8 = 2
 // rest: Array<U8> = (3, 4, 5)
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| Element reads by index. `..rest` becomes a new array with the remaining elements (a copy, like C# `arr[2..]` on an array). | A .NET array (`T[]`) is an `Array<T>` and deconstructs the same way. |
 
 ### Deconstructing Function Parameters
 
@@ -266,13 +366,18 @@ func5: (p1: U8, p2: U8, p3: U8, p4: U8, p5: U8)
     ...
 func5(...arr)   // with 5 params
 
-// what if the param count does not match array item count?
+// matched by parameter order - must be the same type as parameter
 // must at least be the number of parameters without default values.
+// more items than parameters is a compile error (unless the last parameter is a Params<T>)
 
 // should also work with an anonymous type
 params := { p1=1, p2=2, p3=3, p4=4, p5=5 }
 func5(...params)
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| None, the arguments are expanded at compile time. The number of elements must be known at compile time, except when spreading into a `Params<T>` parameter (see [Functions](functions.md#variable-number-of-parameters)). | `...` on a structure or anonymous type passes its fields as named arguments, matched by name (ignoring case) to the .NET parameter names. For .NET `params` parameters see `Params<T>` in [Functions](functions.md#variable-number-of-parameters). |
 
 ### Deconstructing a Structure
 
@@ -282,7 +387,7 @@ MyStruct
     Field2: U8
     Field3: U8
 
-s = MyStruct
+s := MyStruct
     ...
 
 // partial by name (ignore case)
@@ -301,34 +406,32 @@ a, _, _ := ...s
 _, _, a := ...s
 // a: U8 = <value of s.Field3>
 // <value of s.Field1 and s.Field2> are ignored
-
 ```
 
 > Use the spread operator `...` on the right-hand-side value to indicate it is being deconstructed
 
 > Is there a need to override how deconstruction is done on a (custom) type? => Yes
 
-> TBD: deconstruct variable names with aliases? => No
-
 ```csharp
-o =: {x=42, y=101}
-
-aliasX=x, aliasY=y := ...o
-// here we need a different '=' operator for aliases!
-// can we parse the '=' in these terms?
-aliasX=.x, aliasY=.y := ...o   // '=.' operator? (both alias and name are in scope)
-aliasX=_x, aliasY=_y := ...o   // '=_' operator? (only alias is in scope - see Identifiers/Aliases)
+//  override the function name for deconstruct (overloads)
+deconstruct: (self: MyStruct, fld1: Out<U8>, fld2: Out<Str>)
 ```
+
+A custom `deconstruct` replaces the in-order deconstruction only. Deconstruction by field name is generated by the compiler on the spot.
+
+> Follow C# record deconstruct declaration.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A custom `deconstruct` becomes a `Deconstruct` method with `out` parameters (see [Type Bound (Self)](functions.md#type-bound-self)). Deconstruction by field name is generated on the spot and has no .NET form. | In-order deconstruction uses the type's `Deconstruct` method (records, tuples). Deconstruction by name matches public fields and properties by name (ignoring case). |
 
 ---
 
 ### Swap Scalar Variables
 
-(unlike structs)
-
 ```C#
-x := 42
-y := 101
+x :=^ 42
+y :=^ 101
 
 // left = deconstruct
 // right = anonymous struct '{}'
@@ -336,8 +439,12 @@ x, y = ...{ y, x }
 // x = 101
 // y = 42
 
-// swap operator (still needed?)
+// swap operator
 x <=> y
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A swap through temporaries, like C# `(x, y) = (y, x)`. The anonymous struct exists only at compile time; nothing is allocated. `<=>` emits the same. | n/a |
 
 ---

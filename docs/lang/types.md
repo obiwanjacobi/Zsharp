@@ -436,7 +436,7 @@ Custom Data types cannot have any fields. A struct can be composed of fields usi
 ```C#
 Age: U8
     #value = 0
-    #value = [2..101]   // Range syntax
+    #value = (2..101)   // Range syntax
 Mode: Str       // this would be a Str-Enum...
     #value = "A"
     #value = "B"
@@ -484,7 +484,7 @@ a := MyType(42)  // passes all rules
 
 ```csharp
 SmallType: U8
-    #value = [0..4]     // 0,1,2,3
+    #value = (0..4)     // 0,1,2,3
 
 a := SmallType(42)       // Error: does not pass rules
 ```
@@ -517,7 +517,7 @@ CustomDataType: U8
 
 ```csharp
 CustomDataType: U8
-    #value = [1..43]    // 1 - 42
+    #value = (1..43)    // 1 - 42
 ```
 
 String-rules may need extra features to match different aspects of the value. The goal is NOT to create a Regular Expression engine, but just cover the basic stuff. For complex validation a custom validation function (override) has to be defined.
@@ -569,20 +569,30 @@ s := h.Seconds()     // s = 7200
 
 Several wrapper types are used to add meaning to other types.
 
-Type | Meaning
---|--
-`Err<T>` | T or Error
-`Opt<T>` | T or Nothing
-`Ptr<T>` | Pointer to T
-`Mut<T>` | T is Mutable
-`Atom<T>` | Atomic access
-`Async<T>` | Asynchronous function (return type)
-`Mem<T>` | Heap allocated (TBD)
-`In<T>` | In parameter (TBD)
-`Out<T>` | Out parameter (TBD) Use `Mut<T>` as out parameter?
-`Ref<T>` | Reference (in/out) parameter (TBD)
+| Type | Meaning |
+| -- | -- |
+| `Err<T>` | T or Error |
+| `Opt<T>` | T or Nothing |
+| `Ptr<T>` | Pointer to T |
+| `Mut<T>` | T is Mutable |
+| `Atom<T>` | Atomic access |
+| `Async<T>` | Asynchronous function (return type) |
+| `Mem<T>` | Heap allocated (TBD) |
+| `In<T>` | In parameter (TBD) |
+| `Out<T>` | Out parameter |
+| `Ref<T>` | Reference (in/out) parameter (TBD) |
 
 Note that the compiler may generate different code depending on where these types are applied.
+
+A wrapper type cannot be nested in itself (for now): `Opt<Opt<T>>`, `Mut<Mut<T>>` and `Err<Err<T>>` are compile errors. Different wrapper types can be combined: `U8?^` is `Mut<Opt<U8>>`.
+
+`Opt` is discussed in more detail [here](optional.md).
+
+`Err` is discussed in more detail [here](errors.md).
+
+`Ptr` is discussed in more detail [here](pointers.md).
+
+`Ref` is discussed in more detail [here](reference.md).
 
 ---
 
@@ -590,11 +600,11 @@ Note that the compiler may generate different code depending on where these type
 
 Some built-in (decorator) types are use so often, it makes sense to provide a shorter version in the form of an operator.
 
-Type | Operator
---|--
-`Err<T>` | !
-`Opt<T>` | ?
-`Mut<T>` | ^
+| Type | Operator |
+| -- | -- |
+| `Err<T>` | ! |
+| `Opt<T>` | ? |
+| `Mut<T>` | ^ |
 
 Only types whose operator symbol's family _is_ that concept get an operator (see [Symbol Charter](../lexical/symbols.md)). Other wrapper types are written by name (`Ref<T>`, `Atom<T>`, `Ptr<T>`, ...).
 
@@ -620,14 +630,6 @@ Err<T>: T or Error _
 ```
 
 `Nothing` is an no-value indication for the compiler and is never available to the program.
-
-`Opt` is discussed in more detail [here](optional.md).
-
-`Err` is discussed in more detail [here](errors.md).
-
-`Ptr` is discussed in more detail [here](pointers.md).
-
-`Ref` is discussed in more detail [here](reference.md).
 
 > Can we supply a hash code on Immutable types automatically?
 
@@ -664,34 +666,45 @@ Not all 'deferrable' values will be released inside the scope they were acquired
 
 ### Mutable Types
 
-TODO:
-- How is `Mut<T>` placed on a struct to make its member mutable?
-- Do you have to individually mark them as such?
-- How to make an immutable var to a mutable struct?
-- How to make a mutable var to an immutable struct?
+A type is made mutable with the `Mut` marker (see [Mutability](structures.md#mutability)). A mutable variable is declared with `=^` (see [Structure Assignment](assignment.md#structure-assignment)).
+
+Marking single fields `Mut` in an immutable type is a compile error: the whole type is mutable or not.
 
 ```csharp
-// mutable struct members
-MyStruct
-    fld1: Mut<U8>
-    fld2: Mut<Str>
+// mutable struct
+MyStruct: Mut
+    fld1: U8
+    fld2: Str
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| Erases `Mut<T>` and emit `T`: a `Mut` type has plain fields, an immutable type `readonly` fields; a `Mut` structure parameter is a `ref` parameter, an immutable one an `in` parameter; nested positions (`List<Mut<T>>`, return types) get a `MutableAttribute` attribute. | A .NET type with writable fields or setters is a `Mut` type; its `readonly` fields and get-only properties stay read-only (see [Assignment](assignment.md)). |
 
 ### Immutable Types
 
-> TBD: now that the default is immutable, this should perhaps be reconsidered.
+Types are immutable by default, but an immutable reference-struct variable can be a read-only view on an instance that is changed through a mutable variable (see [Structure Assignment](assignment.md#structure-assignment)). `Imm<T>` enforces immutability: an `Imm<T>` value never has a mutable alias. It can only be assigned from a new instance, a `<=` copy or another `Imm<T>`, which can mean an extra copy. The reference fields of an `Imm<T>` have to be `Imm` too (for now), because a `<=` copy does not copy the instances they point to.
+
+> TBD: Solve this with the mapping functionality (a deep copy through `<=`)?
+
+> TBD: Who provides the immutable type for `Imm<T>`? Proposal:
+>
+> 1. A counterpart registered for `T`, for instance `ImmutableList<T>` for `List<T>`.
+> 2. Otherwise a type generated by the compiler (see below): public in the assembly that defines `T`, `internal` for an imported `T`.
+>
+> Open: how a counterpart is registered, and what happens with several candidates.
 
 Any type can be made immutable wrapping it in a `Imm<T>` type.
 
 ```csharp
 // mutable struct
-MyStruct
-    fld1: Mut<U8>
-    fld2: Mut<Str>
+MyStruct: Mut
+    fld1: U8
+    fld2: Str
 
 // an immutable version of MyStruct
 ImmStruct: Imm<MyStruct>
-// ImmStruct
+// ImmStruct (immutable)
 //   fld1: U8
 //   fld2: Str
 ```
@@ -704,9 +717,9 @@ MyStruct
 
 // an mutable version of MyStruct
 MutStruct: Mut<MyStruct>
-// MutStruct
-//   fld1: Mut<U8>
-//   fld2: Mut<Str>
+// MutStruct (mutable)
+//   fld1: U8
+//   fld2: Str
 ```
 
 The compiler will generate a new Type (struct) based on `MyStruct` making all fields immutable. All references to immutable types are tracked as immutable.
@@ -1013,13 +1026,25 @@ MyOptionalStruct: MyStruct?     // language supported
 // fld2: U16?
 
 // make type writable
-MyReadOnlyStruct: Mut<MyStruct>
-MyReadOnlyStruct: MyStruct^
+MyMutableStruct: Mut<MyStruct>
+MyMutableStruct: MyStruct^
 // fld1: U8^
 // fld2: U16^
 ```
 
 Using `Mut<T>` and `Opt<T>` on the base type applies to all fields.
+
+A wrapper type means something different depending on where it is used. In a type definition (`:`) it is a marker on the base type: the relation to the base type follows the normal rules (a structure embeds its base, a reference-struct derives from it, see [Mutability](structures.md#mutability)). In a declaration it modifies how the value is used.
+
+| Wrapper | In a type definition | In a declaration |
+| -- | -- | -- |
+| `Opt<T>` / `T?` | `MyOpt: MyStruct?`: every field is optional | `x: MyStruct?`: the struct may be missing |
+| `Mut<T>` / `T^` | `MyMut: Mut<MyStruct>`: a mutable type based on `MyStruct` | `p: Mut<MyStruct>`: mutable access to the instance (`MyStruct` must be a mutable type) |
+| `Ref<T>` | `MyRef: Ref<MyStruct>`: a reference-struct that embeds `MyStruct` | `p: Ref<MyStruct>`: the value is passed or held by reference |
+
+A mutable variable is declared with `=^` (see [Structure Assignment](assignment.md#structure-assignment)).
+
+A type alias (`=`) is replaced by its original type wherever it is used, so it keeps the declaration meaning: with `MyRef = Ref<MyStruct>`, `p: MyRef` is a reference to a `MyStruct`.
 
 => Maybe use different types that indicate a full type transformation?
 `Immutable<T>` and `Optional<T>` (as well as `Required<T>`)?
@@ -1100,13 +1125,90 @@ Or is the an object mapping and should we use the `<` operator to merge object i
 
 ---
 
+## Structural Type Construction
+
+A new type can be built from the fields of existing types using the structural operators (see the [Symbol Charter](../lexical/symbols.md#structural-family--prefix)). These are the same operators that work on instances: at type level they operate on the fields of the types.
+
+```csharp
+MyStruct: BaseStruct <op> { <field list> }
+MyStruct: Struct1 <op> Struct2
+```
+
+A field list like `{ fld1: Str, fld2: I32 }` is an anonymous struct type, so both forms are the same operation.
+
+| Operator | Resulting fields | On instances |
+| -- | -- | -- |
+| `<+` | all fields of both sides | add field(s) |
+| `<-` | the left fields, minus the right fields | remove field(s) |
+| `<\|` | union of both sides; on a name clash the right side wins | _with_ |
+| `<&` | only the fields common to both sides | common fields |
+| `<^` | the fields in exactly one side | fields in exactly one side |
+
+```csharp
+// add fields
+MyStruct: BaseStruct <+ { fld1: Str, fld2: I32 }
+MyStruct: Struct1 <+ Struct2
+
+// remove fields
+MyStruct: BaseStruct <- { fld1: Str, fld2: I32 }
+
+// union, Struct2 wins on a name clash
+MyStruct: Struct1 <| Struct2
+
+// common fields
+MyStruct: Struct1 <& Struct2
+
+// fields in exactly one of both
+MyStruct: Struct1 <^ Struct2
+```
+
+The field list can also be written as an indented block:
+
+```csharp
+MyStruct: BaseStruct <-
+    fld1: Str
+    fld2: I32
+```
+
+The result is a new, flat type: the fields are copied. It has no relation to the types it was built from. It cannot be used where one of those types is expected, and the self-bound functions of those types do not apply to it. Map by name to get back to one of the source types:
+
+```csharp
+combined: MyStruct = ...
+s1: Struct1 <= combined
+```
+
+A type can never be empty. A compiler error is generated when the result has no fields (for instance `<&` on two types without common fields).
+
+The operators have no precedence. Use brackets to combine them:
+
+```csharp
+MyStruct: (Struct1 <& Struct2) <+ (Struct3 <^ Struct4)
+```
+
+The result is a value type. Wrap the expression in `Ref<...>` to make it a reference type (see the wrapper rule in [Type Manipulation](#type-manipulation)):
+
+```csharp
+MyValue: Struct1 <& Struct2         // value type
+MyRef: Ref<Struct1 <& Struct2>      // reference type
+```
+
+> TBD: `Ref<T>` on a type that already is a reference type: a compile error?
+
+> TBD: Do the transformations `T?` and `Mut<T>` keep the kind of `T` (a reference type stays a reference type)?
+
+> TBD: Does `<-` need the field types (checked against the left side), or are field names enough?
+
+> TBD: Is a name clash in `<+` a compile error, leaving `<|` as the explicit "right side wins"?
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A new type with the copied fields, without a base type relation to the source types. TBD: a value type becomes a .NET `struct` and a `Ref<...>` type a class? | n/a |
+
+---
+
 ## TBD
 
 Ideas...
-
-The `|`, `&` and `^` operators act on the memory of a type (sort of).
-
-`and` and `or` operate on the logical type.
 
 > In no case can a type ever be empty.
 
@@ -1160,102 +1262,6 @@ Union3
 Struct1
     un1: Union1
     un2: Union2
-```
-
----
-
-### Type Commonality
-
-Common fields in all types.
-
-```C#
-MyStruct: Struct1 & Struct2
-```
-
-A compiler error is generated if no fields are common - the type defined is empty.
-
----
-
-### Type difference
-
-Think of this as an inverse union.
-
-```C#
-Difference: Struct1 ^ Struct2
-```
-
-> Can the `|`, `&` and `^` be combined in one declaration? What is the precedence of these operators? => No precedence, use brackets.
-
-```csharp
-MyStruct: (Struct1 & Struct2) | (Struct3 ^ Struct4)
-```
-
----
-
-### Subtracting from Types
-
-Create a new type based on an existing type minus some fields.
-
-```csharp
-// syntax?
-MyStruct: BaseStruct - { fld1: Str, fld2: I32 }
-```
-
-Adding to types is a simple matter of:
-
-```csharp
-MyStruct : BaseStruct
-    addFld1: Str
-    addFld2: I32
-```
-
-> This suggests inheritance and .NET does not allow inheritance on structs.
-
-But more consistent would be something like:
-
-```csharp
-MyStruct: BaseStruct + { fld1: Str, fld2: I32 }
-```
-
-Or can we write subtracting like this?
-
-```csharp
-MyStruct: BaseStruct - 
-    fld1: Str
-    fld2: I32
-```
-
-Which is kind of confusing...
-
----
-
-### Multiple Inheritance
-
-> Not real inheritance!
-
-Type addition.
-
-```C#
-MyStruct: Struct1 and Struct2
-```
-
-Laid out in memory in order of definition.
-
-> How to move the 'self' pointer? => All info is available at compile-time.
-
-```csharp
-MyStruct: Struct1 and Struct2
-structFn(self: Struct2, U8)
-    ...
-
-s: MyStruct
-    ...
-
-s.structFn(42)      // the 'reference' to the structFn has to go past Struct1
-// Also goes for Ptr's to sub-parts
-
-// explicit offset? (verbose!)
-structFn(s#offset(Struct2), 42)
 ```
 
 ---

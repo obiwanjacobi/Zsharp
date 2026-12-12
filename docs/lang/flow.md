@@ -64,14 +64,13 @@ Note that `if` is a reserved keyword and no named language element can have the 
 
 ```csharp
 a := 42
-if a in [0..100]        // true
+if a in (0..100)        // true
     ...
 ```
 
 ```csharp
 a := 42
-if a not in [0..100]    // false
-if not a in [0..100]    // ?
+if a not in (0..100)    // false
     ...
 ```
 
@@ -164,7 +163,7 @@ loop
 Loop a certain number of times:
 
 ```C#
-loop [0..10]
+loop (0..10)
     loop_10_times
 ```
 
@@ -172,7 +171,7 @@ A 'for' or 'for-each' loop is constructed using a `Range`.
 
 ```C#
 // n is mutable - but it's not explicit!
-loop n in [0..10]
+loop n in (0..10)
     for_n_is_0_to_9
 ```
 
@@ -182,11 +181,11 @@ loop n in [0..10]
 
 ```C#
 // explicit to differ from range-condition
-loop n in [0..10].GetEnumerator()
+loop n in (0..10).GetEnumerator()
     foreach_n_0_to_9
 
 // or range condition in () ?
-loop (n in [0..10])
+loop (n in (0..10))
     n -= 1
 ```
 
@@ -209,7 +208,7 @@ Loop or else
 
 ```csharp
 x := 0
-loop n in [0..x]
+loop n in (0..x)
     ...     // empty loop
 else
     log("Nothing to see here...")
@@ -218,12 +217,8 @@ else
 Reverse loop
 
 ```csharp
-loop n in -[0..5]
+loop n in -(0..5)
     n_from_4_to_0
-
-// or using step?
-loop n in [0..5:-1]
-    ...
 ```
 
 > TBD
@@ -231,18 +226,18 @@ loop n in [0..5:-1]
 Loop with more than one range/iter? How to control if 'ranges' are repeated or first one done ends the loop?
 
 ```csharp
-loop w in -[0..5], h in [0..10]
+loop w in -(0..5), h in (0..10)
     w_makes_two_rounds_and_h_one
     w_makes_one_round_and_h_half
 ```
 
 ```csharp
-loop w in -[0..5] and h in [0..10]
+loop w in -(0..5) and h in (0..10)
     w_makes_two_rounds_and_h_one
 ```
 
 ```csharp
-loop w in -[0..5] or h in [0..10]
+loop w in -(0..5) or h in (0..10)
     w_makes_one_round_and_h_half
 ```
 
@@ -253,36 +248,36 @@ Access index during in-loop.
 ```csharp
 // n = value
 // i = index
-loop (n, i) in [0..5]
+loop (n, i) in (0..5)
     // n = i
 ```
 
 Nested loops
 
 ```csharp
-loop h in [0..10]
-    loop w in [0..5]
+loop h in (0..10)
+    loop w in (0..5)
         w_times_h
 ```
 
 Loop with lambda?
 
 ```csharp
-loop i in [0..10]
+loop i in (0..10)
     (i) -> log("Now at {i}.`n")
 
 // short syntax?
-loop [0..10] (i) -> log("Now at {i}.`n")
+loop (0..10) (i) -> log("Now at {i}.`n")
 ```
 
 Loop with Function?
 
 ```csharp
-loop i in [0..10]
+loop i in (0..10)
     LogInt(i)
 
 // short syntax?
-loop [0..10] -> LogInt
+loop (0..10) -> LogInt
 ```
 
 Custom Iterator function (.NET Enumerable/Enumerator)
@@ -339,7 +334,7 @@ Expressions can be combined using the `and` and `or` keywords.
 The `and` keyword requires both sides to finish. How to control if the shorter/faster side is to be restarted?
 
 ```csharp
-loop n in [0..3] and s in [2..9]
+loop n in (0..3) and s in (2..9)
     ...
 ```
 
@@ -347,7 +342,7 @@ The 'or' keyword allows the fastest side to end the loop.
 
 ```csharp
 x := 101
-loop n in [0..x] or 42 // 42 is the max loop count here
+loop n in (0..x) or 42 // 42 is the max loop count here
     ...
 ```
 
@@ -361,14 +356,14 @@ The inline loop-body could be compiled into a function.
 
 ```csharp
 // what operator? (implies AsParallel)
-loop [0..10] ->> LogInt
+loop (0..10) ->> LogInt
 
 // (static) partition function
-loop [0..10].Partition(3) -> LogInt
-loop [0..10].Partition(3) ->> LogInt
+loop (0..10).Partition(3) -> LogInt
+loop (0..10).Partition(3) ->> LogInt
 
 // AsParallel function (.NET)
-loop [0..10].AsParallel() -> LogInt
+loop (0..10).AsParallel() -> LogInt
 ```
 
 Cancelling parallel processing (CancellationToken)?
@@ -420,7 +415,7 @@ For use in loops typically.
 l := (1, 2, 3, 4, 5)
 c := Cycle(l)
 
-loop i in [0..10] or n in c
+loop i in (0..10) or n in c
     // i = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
     // n = 1, 2, 3, 4, 5, 1, 2, 3, 4, 5
 ```
@@ -506,7 +501,7 @@ exit(err)           // throw exception
 fn: (p: U8): U8
     if p == 0 -> exit()     // abort program
     c: U8
-    loop n in [0..p]
+    loop n in (0..p)
         if n = 42 -> exit(iter)    // continue
         if n = 101 -> exit(loop)   // break
         c += 1
@@ -525,8 +520,8 @@ Downside is that this does not work with nested loops for instance.
 
 ```csharp
 loopFn: (p: U8)
-    #lp1: loop n in [0..p]   // compile time label the loop?
-        loop i in [0..9]
+    #lp1: loop n in (0..p)   // compile time label the loop?
+        loop i in (0..9)
             if n + i = 42 -> exit(n)       // continue
             if n + i = 101 -> exit(lp1)    // break outer
             // alternate syntax - no labels required

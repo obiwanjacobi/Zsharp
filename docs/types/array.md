@@ -8,9 +8,9 @@ An immutable array is initialized once and its contents cannot be changed after 
 
 ```C#
 // immutable
-arr := [1, 2, 3, 4, 5]                   // 5 x U8
-arr: Array<U16> = [1, 2, 3, 4, 5]       // 5 x U16
-arr: U16[] = [1, 2, 3, 4, 5]            // alternate syntax? 5 x U16
+arr := (1, 2, 3, 4, 5)                   // 5 x U8
+arr: Array<U16> = (1, 2, 3, 4, 5)       // 5 x U16
+arr: U16[] = (1, 2, 3, 4, 5)            // alternate syntax? 5 x U16
 
 arr[0] = 42                             // error!
 ```
@@ -19,10 +19,10 @@ A mutable array has its size specified up front, but the contents of its element
 
 ```C#
 // mutable
-arr :=^ [1, 2, 3, 4, 5]                  // 5 x U8
-arr: Mut<Array<U16>> = [1, 2, 3, 4, 5]  // 5 x U16
+arr :=^ (1, 2, 3, 4, 5)                  // 5 x U8
+arr: Mut<Array<U16>> = (1, 2, 3, 4, 5)  // 5 x U16
 // using a creator function (mutable arrays)
-arr :=^ Array<U8>([1, 2, 3, 4])   // 4 x U8
+arr :=^ Array<U8>((1, 2, 3, 4))   // 4 x U8
 arr :=^ Array<U8>(10)             // 10 x U8 (all 0)
 
 arr[0] = 42                     // first element now has value 42
@@ -62,10 +62,10 @@ arr[..] = 0                 // slice: all set to zero
 Reading values from an array is similar:
 
 ```C#
-arr := [1, 2, 3, 4, 5]      // 5 x U8
+arr := (1, 2, 3, 4, 5)      // 5 x U8
 x := arr[3]                 // x = 4
 l := arr[-1]                // l = 5
-s := arr[0..3]              // s = [1, 2, 3]
+s := arr[0..3]              // s = (1, 2, 3)
 arr2 := arr[..]             // arr2 = all elements (slice, not a copy!)
 ```
 
@@ -169,8 +169,7 @@ arr8[i16]   // Error! wrong index type
 
 > TBD
 
-Should creating data use the same operator/syntax as indexing?
-Introduce a syntax difference between indexing/ranges `[]` and making data `()`?
+Creating data uses `()` (for arrays and lists), indexing and ranges use `[]`.
 
 You could argue that indexing is a function that looks up the value at a specific position.
 

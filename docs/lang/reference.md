@@ -16,10 +16,11 @@ A value type can be passed by reference (ref keyword in C#).
 
 ---
 
-| Z# | C# |Description
-|--|--|--
-| struct | record | Reference Type with value semantics
-| custom data type | struct | A value object
+| Z# | C# | Description |
+| -- | -- | -- |
+| structure | struct | A value type, see [Composition](structures.md#composition) |
+| reference-struct (`: Ref`) | class | A reference type, see [Reference-structs](structures.md#reference-structs) |
+| custom data type | struct | A value object |
 
 ```csharp
 ref         # keyword
@@ -35,6 +36,7 @@ MyRefType: Ref              // no <T>
 MyRefType: Reference        // alternate
     ...
 MyDerivedRefType: Ref<U8>   // make an explicit ref-type based on a value-type
+MyRefStruct: Ref<MyStruct>  // a reference-struct with the fields of a structure
 
 fn: (p: Ref<U8>)
     p = 42          // changes value on call site

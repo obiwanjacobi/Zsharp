@@ -1,6 +1,6 @@
 # Pub
 
-A module is a single file. By default all code in a module is private to that module (file). One could think of it as being inside an anonymous namespace.
+By default all code in a module is private to that module (file). One could think of it as being inside an anonymous namespace.
 
 The `pub` pragma publishes the code identified by the name to be used by other modules.
 

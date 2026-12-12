@@ -171,7 +171,7 @@ Type compatibility.
 > Do we allow type conversion? Deref a `Ptr<U8>` into an `U16`?
 
 ```C#
-MyStruct : OtherStruct
+MyStruct =: OtherStruct
     ...
 
 ptr := Ptr<MyStruct>

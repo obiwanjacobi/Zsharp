@@ -96,26 +96,36 @@ defer d.Dispose()       // implicit
 // calls Dispose(self: Resource) on exit
 ```
 
-> TBD: can the compiler figure out what disposable resources are left 'floating' when it exits the function and automatically clean those up?
+---
 
-- The disposable resource that was not passed to any function, assigned to a (global) variable or returned from the function.
+## Use
 
-> TBD: can the whole `defer` mechanism be replaced by simply following the C# `using` (IDispose) mechanism? How useful is `defer` in a Garbage-Collected language?
+`use` disposes an `IDisposable` value at the end of the current scope. It is the same as deferring its `Dispose()`. Nothing is disposed automatically: only `use` (or `defer`) disposes a value.
 
 ```csharp
-// scoped
 resource := AcquireResource()
 use resource
-    // use resource here
+// code here uses 'resource'
 
-// dispose
+// <= end of scope calls resource.Dispose()
+
+use a.Lock(500)     // also on an expression that is not stored
 ```
+
+A disposable value cannot be left 'floating'. It must be disposed (`use` or `defer`), stored, passed to a function or returned. Otherwise it is a compile error. Ignoring a disposable value is explicit:
 
 ```csharp
-// auto scoped
-isRunning :=^ true  // ^ mutable
-use
-    isRunning = false
-
-// execute use block
+_ := AcquireResource()      // explicitly ignored, not disposed
 ```
+
+With an indented block, the value is disposed at the end of the block:
+
+```csharp
+use resource
+    // use resource here
+// <= resource.Dispose() is called here
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A `try`/`finally` that calls `Dispose()`, like C# `using`. | Any .NET type that implements `IDisposable` can be used with `use`. |

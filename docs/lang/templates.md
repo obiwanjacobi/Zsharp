@@ -116,21 +116,23 @@ val : U8.<Atom, Opt, Ptr, Mut>
 You might want to use a template with type restriction instead of a normal functions or struct with just the type, in order to keep the specific type without having to cast. For instance in case of a function return type or a structure field.
 
 ```csharp
-MyStruct
+MyRefStruct: Ref
     ...
-OtherStruct: MyStruct       // derive from MyStruct
-    ...
-
-typedFn: <#T: MyStruct>(p: T)  // accept type (derived from) MyStruct
+OtherRefStruct: MyRefStruct // derive from MyRefStruct
     ...
 
-o = OtherStruct             // instantiate struct
+typedFn: <#T: MyRefStruct>(p: T)   // accept MyRefStruct or a reference-struct derived from it
+    ...
+
+o := OtherRefStruct          // instantiate reference-struct
     ...
 
 typedFn(o)                  // type inferred and checked
-typedFn<MyStruct>(o)        // base type explicit
-typedFn<OtherStruct>(o)     // derived type explicit
+typedFn<MyRefStruct>(o)     // base type explicit
+typedFn<OtherRefStruct>(o)  // derived type explicit
 ```
+
+A structure has no derived types (see [Composition](structures.md#composition)): `<#T: MyStruct>` only accepts `MyStruct` itself.
 
 Restricting the allowed types for a template parameter by using a constrained variant.
 
@@ -171,7 +173,7 @@ Require a parameterless constructor function.
 factory<#T: ()>()
     return T()      // the type constructor function must exist
 
-// require specific type (or derived) with parameterless construction
+// require specific type (or a derived reference-struct) with parameterless construction
 create<#T: MyStruct()>()
     return T()
 
@@ -325,7 +327,7 @@ The goal is to insert code into a template that is compiled as a new whole. The 
 ```csharp
 // takes a (non-type) function template parameter 'as code'
 repeat: (c: U8, #fn: Fn<U8>)
-    loop n in [0..c]
+    loop n in (0..c)
         fn(n)   // need '#'? => no
 
 // optionally use # to not emit the fn in the binary

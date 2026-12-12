@@ -55,7 +55,7 @@ See [Errors](../lang/errors.md) for more information on how to handle errors in 
 
 ---
 
-The `Error` type can be used to derive from to create custom errors with extra data fields.
+`Error` is a reference-struct (see [Reference-structs](../lang/structures.md#reference-structs)). Derive from it to create custom errors with extra data fields.
 
 ```C#
 MyError: Error          // derive from Error
@@ -66,7 +66,7 @@ To use this custom Error instead of the default one:
 
 ```C#
 couldErr: (p: U8): U8!
-    err := MyError                   // just like any struct
+    err := MyError                   // just like any reference-struct
         f1 = p
     return Error("Failed.", err)    // overrides the Error type
 

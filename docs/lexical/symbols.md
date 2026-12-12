@@ -19,17 +19,31 @@ Legend:
 
 The parser must be able to determine the context from syntax alone (not from types).
 
-| Context | Code | Where | Example |
+There are two levels:
+
+- **Positions** decide how a symbol _parses_: its arity, precedence and associativity. Rule: **one meaning per position**.
+- **Zones** are areas where the lexer works differently (inside brackets, inside literals). A zone can give a symbol its own meaning.
+
+A third level, the operand categories (arithmetic, logical, string, structural, type, ...), decides which _implementation_ of an operator is used. That is overloading, resolved after parsing: it must keep the same concept (symbol family), arity and precedence in every category. See [Operators](operators.md).
+
+### Positions
+
+| Position | Code | Where | Example |
 |--|--|--|--|
-| Type | `T` | After `:` in a declaration, inside `< >` type arguments | `p: U8?` |
-| Binary | `B` | Between two operands, with a space on both sides | `a + b` |
+| Type | `T` | After `:` in a declaration, inside `< >` type arguments, in type declarations | `p: U8?`, `Struct1 \| Struct2` |
 | Prefix | `Pre` | Directly before an operand (no space) | `-a`, `?fn(v)` |
+| Binary | `B` | Between two operands, with a space on both sides | `a + b` |
 | Postfix | `Post` | Directly after an operand (no space) | `v?`, `a#size` |
-| Assign | `A` | Composed around `=` in an assignment or declaration | `a +=  b`, `o :=? v` |
-| Delimiter | `D` | Paired symbols enclosing content | `( )`, `\|x\|` |
-| Directive | `Dir` | At the start of a line or declaration | `#module`, `#!` |
-| Rule | `R` | A `#` rule line inside a type or function body | `#value > 0` |
-| Lexical | `L` | Inside literals or identifiers | `0x_FF`, `"$a"` |
+| Operand | `Op` | Where a name or value stands | `_`, `_id`, `_.Name` |
+| Pattern | `Pat` | A `match` arm or a `#` rule line: an operator may have no left operand | `> 100 ->`, `#value > 0` |
+| Statement | `St` | At statement level: assignments composed around `=`, declarations, directives | `a += b`, `o :=? v`, `Opt1 = 1`, `#module` |
+
+### Zones
+
+| Zone | Code | Where | Example |
+|--|--|--|--|
+| Delimited | `D` | Inside paired brackets or fences | `( )`, `[ ]`, `\|x\|`, `[[ ]]` |
+| Lexical | `L` | Inside literals, identifiers and comments | `0x_FF`, `"$a"` |
 
 ### Spacing rule (proposed)
 
@@ -52,15 +66,15 @@ Several contexts can only be told apart by whitespace, so whitespace has to be p
 | `Post` | `x?.y` safe navigation, `[?i]` safe index | ✅ |
 | `Pre` | `?root.a.b` safe navigation over the whole path | ✅ |
 | `Pre` | `fn(?v)` / `?fn(v)` call only if present | ✅ |
-| `A` | `?=` assign if empty, `?+=` conditional read-add-write | ✅ |
-| `A` | `=?` / `:=?` wrap value as `Opt<T>` | ✅ |
+| `St` | `?=` assign if empty, `?+=` conditional read-add-write | ✅ |
+| `St` | `=?` / `:=?` wrap value as `Opt<T>` | ✅ |
 | `B` mod | `a +? b` overflow results in Nothing | ✅ |
 | `B` | `a ?? b` fallback | ✅ |
-| `Dir` | `#?` compile-time warning | ✅ (a softer form of `#!`) |
+| `St` | `#?` compile-time warning | ✅ (a softer form of `#!`) |
 | `B` | `c ? a ; b` ternary | ✅ "maybe a, otherwise b" |
 | `B` | `c ? a : b` ternary | ❌ `:` collides with type annotations. Now `c ? a ; b`. |
-| match | `x: T if cond ->` match guard | ✅ (was `x: T ? cond ->`, which collided with `T?`) |
-| `A` | `?=` "read-test-write (locking?)" | ❌ Collided with conditional assign. |
+| `Pat` | `x: T if cond ->` match guard | ✅ (was `x: T ? cond ->`, which collided with `T?`) |
+| `St` | `?=` "read-test-write (locking?)" | ❌ Collided with conditional assign. |
 | `B` | `x?false?.y` default value in safe navigation | ⚠️ Drop; use `x?.y ?? false` |
 
 ### `!`: Error / attention
@@ -73,11 +87,11 @@ Several contexts can only be told apart by whitespace, so whitespace has to be p
 | `B` mod | `a +! b` overflow results in an Error | ✅ |
 | `B` mod | `a +!! b` overflow throws an exception | ✅ "double error": escalated from value to exception |
 | `B` | `a !! b` error fallback (twin of `??`): `parse(s) !! 0` | ❓ Reserved. Shorthand for a `match` with one catch-all error arm. Exceptions too? |
-| `A` | `=!` / `:=!` wrap value as `Err<T>` | ✅ |
+| `St` | `=!` / `:=!` wrap value as `Err<T>` | ✅ |
 | `Pre` | `fnErr(!a)` wrap argument as `Err<T>` | ✅ |
-| `Dir` | `#!` compile-time error | ✅ |
-| `Dir` | `#! fn: ...` compile-time function | ❌ Collided with compile-time error. Now `#fn: ...` (see `#`) |
-| `A` | `!=` "read-error-write" | ❌ Undefined. |
+| `St` | `#!` compile-time error | ✅ |
+| `St` | `#! fn: ...` compile-time function | ❌ Collided with compile-time error. Now `#fn: ...` (see `#`) |
+| `St` | `!=` "read-error-write" | ❌ Undefined. |
 | `Post` | factorial | ❌ Not the error concept. Library: `n.Factorial()`. |
 
 ### `:`: Is-a / has type
@@ -86,11 +100,11 @@ Several contexts can only be told apart by whitespace, so whitespace has to be p
 |--|--|--|
 | `T` | `name: Type` declaration | ✅ |
 | `T` | `fn: (p: U8): U8` function signature and return type | ✅ |
-| `T` | `MyStruct: Base` derive / based on | ✅ |
-| `A` | `:=` declare with inferred type | ✅ |
+| `T` | `MyType: Base` based on: a structure embeds its base, a reference-struct derives from its base (see [Composition](../lang/structures.md#composition)) | ✅ |
+| `St` | `:=` declare with inferred type | ✅ |
 | `B` | `x :? T` type test (`Bool`): "has type?", like `v?` "has value?" | ✅ Narrows an immutable `x` afterwards |
 | `B` | `<:` down cast, `:>` up cast, `<:?` optional cast, `:=` / `=:` equals type | ❌ Down cast is conversion syntax `T(x)`, optional cast is `match`, up cast is implicit, type equality is `x#type = T`. `:=` already declares, `<` is structural. |
-| `Dir` | `#label:` compile-time label | ✅ (declares a name) |
+| `St` | `#label:` compile-time label | ✅ (declares a name) |
 | `D` | `[[: Attr]]` decorator target = return value | ✅ |
 | `B` | `::` traits (reserved) | ✅ |
 | `B` | `c ? a : b` ternary else-branch | ❌ Same position as `name : Type`. Now `c ? a ; b` (see `;`). |
@@ -100,12 +114,12 @@ Several contexts can only be told apart by whitespace, so whitespace has to be p
 
 | Ctx | Use | Status |
 |--|--|--|
-| statement | `a = b` assignment (a statement, never an expression) | ✅ |
+| `St` | `a = b` assignment (a statement, never an expression) | ✅ |
 | `B` | `a = b` equality (in an expression) | ✅ |
 | `T` | `p: U8 = 42` default value, `<#T=U8>` template default | ✅ |
-| decl | `Opt1 = 1` enum value, `Alias = Fn` alias, `MyType = Other<T>` type alias | ✅ Undeclared left side means alias (decided semantically) |
-| arg | `fn(p = 42)` named argument | ✅ |
-| `A` | the anchor for all composed assignment operators (see Composition) | ✅ |
+| `St` | `Opt1 = 1` enum value, `Alias = Fn` alias, `MyType = Other<T>` type alias | ✅ Same parse shape as assignment (`name = expression`). Enum values are recognized by the enclosing enum declaration; alias vs assignment is decided by name resolution (an undeclared left side means alias). |
+| `D` | `fn(p = 42)` named argument | ✅ |
+| `St` | the anchor for all composed assignment operators (see Composition) | ✅ |
 
 ### `~`: Approximately / around / cyclic
 
@@ -126,15 +140,15 @@ Two families in distinct contexts: _attached_ (type postfix, prefix, after `=`) 
 | Ctx | Use | Status |
 |--|--|--|
 | `T` | `T^` = `Mut<T>` | ✅ |
-| `A` | `:=^`, `=^`, `:<=^` mutable binding / wrap | ✅ |
+| `St` | `:=^`, `=^`, `:<=^` mutable binding / wrap | ✅ |
 | `Pre` | `fn(^a)` pass as mutable | ✅ |
 | `T` | `(p: ^U8)` prefix form in a parameter | ⚠️ Type operators are postfix. Use `U8^`. |
 | `B` | `a ^ b` bitwise xor | ✅ binary context, spacing rule |
 | `T` | `Struct1 ^ Struct2` type difference | ✅ type-level xor: fields in exactly one of both |
 | `B` | `<^` structural xor (symmetric difference of items or fields) | ✅ See structural family. |
 | `B` | `<^` insert at front | ❌ Library function. |
-| `A` | `^=` xor and write back | ✅ before `=` changes the operation |
-| `A` | `^=` "immutable??" | ❌ Collided with xor-assign. |
+| `St` | `^=` xor and write back | ✅ before `=` changes the operation |
+| `St` | `^=` "immutable??" | ❌ Collided with xor-assign. |
 
 ### `|`: Union / or, and as a delimiter: fence
 
@@ -144,19 +158,19 @@ Two families in distinct contexts: _attached_ (type postfix, prefix, after `=`) 
 |--|--|--|
 | `B` | `a \| b` bitwise or | ✅ union of bits |
 | `T` | `Struct1 \| Struct2`, `fld: U8 \|` memory union | ✅ ❓ Keep memory unions at all on .NET? |
-| enum | `opt1 \| opt2` single-choice options | ✅ |
+| `St` | `opt1 \| opt2` single-choice options | ✅ |
 | `B` | set union | ❌ Plain `\|` is not defined on sets. Use structural `<\|`. |
 | `B` | `\|\|` cascading or (`c = 42 \|\| 101`) | ❓ Parked. Suggestion: drop, use `c in (42, 101)`. Needs `c = (42 \|\| 101)` grouping, unlike any other binary operator. |
 | `D` | `\|x\|` capture | ✅ fence around captured state |
 | `D` | `\|\|x, y\|\|` master capture | ✅ |
-| `A` | `\|+=\|` interlocked operation | ✅ fence around the operation |
+| `St` | `\|+=\|` interlocked operation | ✅ fence around the operation |
 | `B` mod | `a +\| b` saturate | ✅ hits the wall |
 | `B` | `\|<` `>\|` rotate | ✅ wall the bits wrap around |
 | `B` | `\|>` pipe | ❌ Neither union nor fence. Use dot-call on the first parameter: `42.fn3().fn2()`. |
 | `B` | `<\|` with / structural union (items or fields) | ✅ union. See structural family. |
 | `B` | `<\|` insert child at front | ❌ Tree operations are library functions. |
 | `B` | `<\|` reverse pipe, zip | ❌ Collided with insert child. Zip is a library function. |
-| `A` | `:=\|` wrap-around conversion | ❌ Removed from [conversion](../lang/conversion.md). |
+| `St` | `:=\|` wrap-around conversion | ❌ Removed from [conversion](../lang/conversion.md). |
 
 ### `&`: Intersection / and
 
@@ -181,7 +195,7 @@ Two families in distinct contexts: _attached_ (type postfix, prefix, after `=`) 
 | `B` | `/%` divide and remainder | ✅ |
 | `B` mod | `a +% b` wrap around | ❌ Modifiers are never arithmetic symbols. Wrap is `+~`. |
 | `T` | `T%` = `Atom<T>` | ❌ Not modular. Write `Atom<T>`. |
-| `A` | `=%` wrap value as `Atom<T>` | ❌ Follows `Atom`. |
+| `St` | `=%` wrap value as `Atom<T>` | ❌ Follows `Atom`. |
 | `D` | `[**%n]` parallel with max n threads | ⚠️ Drop (library). |
 
 ### `*`: Multiply, and as a pattern: all
@@ -192,7 +206,7 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 |--|--|--|
 | `B` | `a * b` multiply, `**` power | ✅ |
 | `D` | `[*]` enumerator over all items, `[**]` parallel | ✅ ❓ library? |
-| use | `System.*` all of the namespace | ✅ |
+| `St` | `System.*` all of the namespace | ✅ |
 | `T` | `T*` = `Ptr<T>` | ❌ Not "all". Write `Ptr<T>`. |
 | `Pre` | `fn(*a)`, `=*` wrap as `Ptr<T>` | ❌ Follows `Ptr`. |
 
@@ -201,9 +215,9 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 | Ctx | Use | Status |
 |--|--|--|
 | `B` | `+` add, `-` subtract | ✅ |
-| `Pre` | `-a` negate, `-[0..5]` reversed range | ✅ |
+| `Pre` | `-a` negate, `-(0..5)` reversed sequence | ✅ |
 | `Pre` | `+a` "absolute?" | ⚠️ Undefined. ❓ |
-| `R` | `#value += "Abc"` starts with, `=+` ends with, `+=+` contains, and the `-` negations | ❓ Coherent "joined at this end" but shares characters with mutating `+=`. Acceptable only because `R` is a separate context. |
+| `Pat` | `#value += "Abc"` starts with, `=+` ends with, `+=+` contains, and the `-` negations | ❓ Coherent "joined at this end" but shares characters with mutating `+=`. Acceptable only because `Pat` is a separate position from `St`. |
 
 ### `/`: Divide / split
 
@@ -211,7 +225,7 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 |--|--|--|
 | `B` | `a / b` divide, `//` root | ✅ |
 | `B` | `</` split into chunks | ✅ structural divide |
-| `D` | `[0..10 / 2]` range step | ✅ divide the range into steps |
+| `D` | `(0..10 / 2)` sequence step | ✅ divide the sequence into steps. The step is always positive, reverse with `-(…)`. Not on index ranges (for now). |
 | `B` | `/<+` join with path separator | ⚠️ Library. Drop. |
 
 ### `<` `>`: Order / direction
@@ -241,8 +255,8 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 | `B` | `c..add(4)..sub(2)` fluent cascade | ❌ Removed. Use a `\|c\|` capture scope. |
 | `Pre` | `...x` spread | ✅ unpacks a sequence |
 | `L` | decimal point `1.0` | ✅ Float literals always have an integer and a decimal part (no `1.` or `.42`), so `[1..4]` and `42.fn()` lex correctly. |
-| `D` | `(0..10)` range in list syntax | ✅ No collision now the cascade is gone: `..` always means range. |
-| decon | `a, ..rest := ...` | ⚠️ Use `...rest` |
+| `D` | `(0..10)` number sequence, `[0..10]` index range | ✅ No collision now the cascade is gone: `..` always means range. `()` makes data, `[]` selects (see [Range](../types/range.md)). |
+| `St` | `a, ..rest := ...` | ⚠️ Use `...rest` |
 | `Post` | `a.!` `a.?` wrapper conversions | ⚠️ `=!` / `=?` exist. Drop. |
 
 ### `,` and `;`: Separators
@@ -257,29 +271,29 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 
 | Ctx | Use | Status |
 |--|--|--|
-| name | `_` discard (`_ = fn()`, `(_: U8)`) | ✅ |
+| `Op` | `_` discard (`_ = fn()`, `(_: U8)`) | ✅ |
 | `L` | digit separator `0xFF_FF`, identifier separator `My_Fn` (ignored) | ✅ |
-| value | `return _`, `o = _` Nothing | ✅ |
-| decl | `Age: U8 _`, `fn: () _` nothing follows | ✅ |
+| `Op` | `return _`, `o = _` Nothing | ✅ |
+| `St` | `Age: U8 _`, `fn: () _` nothing follows | ✅ |
 | `T` | `fn<_, Str>` infer this one | ✅ |
-| lambda | `_.Name` implicit parameter | ✅ |
-| decl | `MyAlias = _` empty (weak) alias | ✅ |
-| name | `_id` leading underscore = private to the module (all identifiers) | ✅ A leading `_` is not ignored when matching: it marks private. It is not a different name: `_id` and `id` cannot be declared in one scope. Inner `_` are still ignored. |
+| `Op` | `_.Name` implicit parameter | ✅ |
+| `St` | `MyAlias = _` empty (weak) alias | ✅ |
+| `Op` | `_id` leading underscore = private to the module (all identifiers) | ✅ A leading `_` is not ignored when matching: it marks private. It is not a different name: `_id` and `id` cannot be declared in one scope. Inner `_` are still ignored. |
 
 ### `#`: Compile time
 
 | Ctx | Use | Status |
 |--|--|--|
-| `Dir` | `#module`, `#use`, `#pub` and other directives | ✅ |
-| `Dir` | `#_` comment (ignore at compile time), `##` comment with warning | ✅ |
-| `Dir` | `#!` error, `#?` warning, `#$` info | ✅ |
-| `Dir` | `#label:` compile-time label | ✅ |
+| `St` | `#module`, `#use`, `#pub` and other directives | ✅ |
+| `St` | `#_` comment (ignore at compile time), `##` comment with warning | ✅ |
+| `St` | `#!` error, `#?` warning, `#$` info | ✅ |
+| `St` | `#label:` compile-time label | ✅ |
 | `D` | `<#T>` template parameter, `(#count: U16)` template value parameter | ✅ |
 | `Post` | `a#size`, `T#max` intrinsic attributes | ✅ |
-| `R` | `#value > 0` type and parameter rules | ✅ |
+| `Pat` | `#value > 0` type and parameter rules | ✅ |
 | `Pre` | `#code := 0` compile-time variable, `#fn(x)` compile-time call, `#if` | ✅ |
 | `Pre` | `#$name` name as string | ✅ |
-| `Dir` | `#fn: ...` compile-time function | ✅ (was `#! fn:`, which collided with `#!` error) |
+| `St` | `#fn: ...` compile-time function | ✅ (was `#! fn:`, which collided with `#!` error) |
 | `Post` | `.#type` vs `#type` | ⚠️ Pick one: `a#type` |
 
 ### `$`: String
@@ -290,7 +304,7 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 | `Pre` | `$Name` canonical string constant | ✅ |
 | `Pre` | `$"..."` resource string | ✅ ❓ |
 | `L` | `` `$ `` literal `$` | ✅ |
-| `A` | `$=` | ⚠️ Undefined. Drop. |
+| `St` | `$=` | ⚠️ Undefined. Drop. |
 
 ### `@`: Compiler extension
 
@@ -303,7 +317,7 @@ Core: _hand over to a compiler extension_.
 | `Pre` | `@inline()` compiler function | ❌ Compile-time hint: a decorator (see [meta](../compiler/meta.md)) |
 | `Pre` | keyword escape (`@if` as a name) | ❌ Use a quoted name `''if''` |
 | `L` | disable string formatting | ❌ `` ` `` escapes exist. |
-| decl | `@recurseFn:` recursive marker | ❌ `[[Recursive]]` or `rec` keyword ❓ ([functions](../lang/functions.md)) |
+| `St` | `@recurseFn:` recursive marker | ❌ `[[Recursive]]` or `rec` keyword ❓ ([functions](../lang/functions.md)) |
 | `T` | `T@` = `Atom<T>` / `Mem<T>` | ❌ Two meanings, neither an extension. Write `Atom<T>` / `Mem<T>`. |
 
 ### `'` `"` `` ` ``: Quoting
@@ -314,8 +328,8 @@ Core: _hand over to a compiler extension_.
 | `L` | `''.>>.''` quoted (special-character) name, `''if''` keyword escape | ✅ |
 | `L` | `"..."` string, `"""..."""` raw / multi-line | ✅ |
 | `L` | `` ` `` escape character inside strings | ✅ |
-| name | `prime'` identifier suffix | ⚠️ `f(p', 'x')` lexes `', '` as a character. Drop. |
-| match | `` `@` `` regex pattern | ⚠️ Drop. |
+| `Op` | `prime'` identifier suffix | ⚠️ `f(p', 'x')` lexes `', '` as a character. Drop. |
+| `Pat` | `` `@` `` regex pattern | ⚠️ Drop. |
 
 ### Brackets
 
@@ -356,7 +370,7 @@ Former type symbols: `T&` Ref ❌, `T%` Atom ❌, `T*` Ptr ❌, `T>` Def ❌, `T
 | `and` `or` `not` `xor` | logic | logical, and (proposed) bitwise on integers | ⚠️ `loop a in x and b in y` loop combinators ❓, `v? or 101` value fallback (result is not `Bool`; use `??`) ❓ |
 | `or` | union | `Struct1 or Struct2` constrained variant | ✅ |
 | `and` | union | `Struct1 and Struct2` type addition | ⚠️ Contradicts "no multiple inheritance" ([structures](../lang/structures.md)). ❓ |
-| `in` | membership | `x in arr`, `x in [0..9]`, `x in pi ~ m` | ✅ ⚠️ `loop n in r` iterates. Inside `loop`, `in` always means iteration. |
+| `in` | membership | `x in arr`, `x in (0..9)`, `x in pi ~ m` | ✅ ⚠️ `loop n in r` iterates. Inside `loop`, `in` always means iteration. |
 | `is` | type / pattern test | `x is T`, `c is >= 'a' and =< 'z'` (single pattern, `Bool`) | ❓ Explored only (from C#). Type test is `:?`. Value patterns: see `\|\|` cascading or. |
 | `as` | cast | `x as T` (`Opt<T>`) | ❓ Explored only (from C#). Optional cast is `match`. |
 
@@ -378,7 +392,7 @@ cond  structural   + - * / % ...  overflow        assign value / type
 | Base operator | `+ - * / % ** // << >> ...` | The operation |
 | Overflow modifier | `\|` saturate, `~` wrap, `!` error, `!!` exception, `?` nothing | What happens on overflow (none = compiler profile). Never an arithmetic symbol. |
 | `=` | `=` | Write the result back (read - operate - write) |
-| Value/type modifier | `! ? ^` after `=` | Wrap the assigned value: `=?` Opt, `=!` Err, `=^` Mut |
+| Value/type modifier | `! ? ^` after `=` | Wrap the assigned value: `=?` Opt, `=!` Err. `=^` declares a mutable variable (see [Structure Assignment](../lang/assignment.md#structure-assignment)) |
 
 Rule: **a modifier before `=` changes the operation, a modifier after `=` changes the value.**
 So `?=` = assign if empty, `=?` = assign wrapped as optional. `+=` = add and write back.

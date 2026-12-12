@@ -74,15 +74,12 @@ The compiler tries to resolve the name by what fits. If it is ambiguous, it is a
 
 ```csharp
 fn: ()
-    use mod1        // load at runtime?
     #use mod1   // load at compile-time?
     s = Struct1     // from mod1
         ...
 ```
 
-The advantage of specifying `use` in a local scope is that the code unit (type, function etc.) can be moved (refactoring) to a different file without the dependencies needing to be reviewed and file-level usings to be added.
-
-Does loading at runtime (`use`) require the containing function to have an `Err<T>` return type? Will the program be aborted when the module is not found or can it be handled gracefully? (yes)
+The advantage of specifying `#use` in a local scope is that the code unit (type, function etc.) can be moved (refactoring) to a different file without the dependencies needing to be reviewed and file-level usings to be added.
 
 ```csharp
 fn: ()

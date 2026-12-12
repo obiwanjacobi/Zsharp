@@ -29,7 +29,8 @@ You can [join the Z# Discord server](https://discord.gg/5r9YMXHrYU).
 - [ ] [FSM syntax? (will match do?)](fsm.md)
 - [ ] RingBuffer type?
 - [ ] Set type (set-theory)?
-- [ ] All files included in assembly by default.
+- [x] All files included in assembly by default.
 - [x] Folders are namespaces (structure is 1:1)
-- [ ] No struct inheritance, only containment: `_: BaseStruct`
+- [x] No struct inheritance, only containment: `_: BaseStruct`
+- [ ] Add some sort of customization (lambda) to object mapping
 - [ ] 

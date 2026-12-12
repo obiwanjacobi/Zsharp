@@ -67,21 +67,20 @@ Casting is switching to another type the instance/object supports.
 
 You cannot cast a 64-bit integer to a 32-bit integer - they are not the same type or one is not implemented by the other.
 
-You can cast an instance of a struct to its base type it derives from.
+You can cast an instance of a reference-struct to its base type it derives from.
 
 ```csharp
-MyType1
+MyType1: Ref
     fld1: U8
     fld2: Str
 
-MyType2 : MyType1
+MyType2: MyType1
     extraField: Str
 
 v = MyType2
     ...
 t1: MyType1 = v
 
-t2 := t1.TryMyType2()    // try-cast converter
 t2 := t1 as MyType2      // keyword
 // t2: Opt<MyType2>
 
