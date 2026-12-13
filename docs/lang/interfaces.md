@@ -6,7 +6,7 @@ Interfaces are the means to polymorphism without using objects (in an OOP sense)
 
 ## Function Interface
 
-Function interfaces are a prototype for a singe function. Usually used as a callback or delegate.
+Function interfaces are a prototype for a single function. Usually used as a callback or delegate.
 
 A named function type.
 
@@ -15,11 +15,9 @@ A function interface declares only one function and does _not_ use the `self` ke
 ```C#
 FunctionInterface: (p1: U16): U8 _
 
-callFn(ptrFn: Ptr<FunctionInterface>): U8
-    return ptrFn(0x4242)
+callFn: (fn: FunctionInterface): U8
+    return fn(0x4242)
 
-fnImpl: FunctionInterface
-// may use declaration for readability
 fnImpl: (p1: U16): U8
     return p1.U8([4..12])
 
@@ -31,251 +29,128 @@ The function interface is simply a function declaration. It ends with a `_` to i
 
 Function interfaces are syntactically different from Object interfaces - so an object interface with one function cannot be mixed up/interchanged with a function interface.
 
+> TBD: The relation between a function interface and `Fn<...>` (see [Functions](functions.md)).
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A .NET delegate type. | A .NET delegate type (`Func`, `Action`, custom delegates) is a function interface. |
+
 ---
 
 ## Object Interface
 
-> TBD Not sure about the interface 'type' with functions in its scope.
+An object interface declares one or more functions (and optionally fields) that a type must have. It is the means to polymorphism. The interface block is the interface type; the functions in it are its members.
 
-Object interfaces are a template for one or more functions. Usually used as a means to polymorphism.
-
-An object interface can declare one or more functions. It must have the `self` keyword as a first parameter.
-
-```C#
-ObjectInterface<#S>
-    lowByte: (self: S, p1: U16): U8 _
-    hiByte: (self: S, p1: U16): U8 _
+```csharp
+Shape<#S>
+    name: Str                               // field: a required, read-only property
+    area: (self: S): F64 _                  // self-bound: an instance member
+    scale: (self: Mut<S>, factor: F64) _    // mutable self
+    describe: (self: S): Str => self.name   // with a body: a default implementation
+    unit: (): S _                           // no self: a type function
 ```
 
-The Type of `self` is set as a template parameter, for it is not known (or fixed) at this point.
+`#S` is a template parameter for the type of `self`. It is used at compile time and does not appear in the .NET signature. A function without a body ends with `_`.
 
-Also note that there is no implementation `_`.
+- A **field** requires a property with the same name and type (read-only, unless the interface field is `Mut`).
+- A function with **`self`** is an instance member. `Mut<S>` gives mutable access to the instance.
+- A function with a **body** is a default implementation: a type that does not implement it gets this one.
+- A function **without `self`** is a [type function](functions.md#type-functions) the type must have (a static interface member).
 
-An interface can have more template parameters however:
+An interface can have more template parameters, and the normal template parameter restrictions can be applied:
 
-```C#
+```csharp
 TemplateInterface<#S, #T>
     lowByte: (self: S, p1: U16): T _
     hiByte: (self: S, p1: U16): T _
-```
 
-Normal template parameter restrictions can be applied:
-
-```csharp
-// recommended way to restrict self
-MyStruct
-    ...
+// can only be implemented on MyStruct (if MyStruct is a reference-struct: also on derived reference-structs)
 RestrictedInterface<#S: MyStruct>
     lowByte: (self: S, p1: U16): U8 _
-    hiByte: (self: S, p1: U16): U8 _
-// The interface can only be implemented on MyStruct (if MyStruct is a reference-struct: also on derived reference-structs).
 
+// can only be implemented on types that also implement TemplateInterface
 CompanionInterface<#S: TemplateInterface>
     fn: (self: S, p1: U8): Str _
-// The interface can only be implemented on types that also implement TemplateInterface.
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A .NET interface. Functions with `self` become instance methods (`this` for `self`); an immutable `self` on a structure becomes a `readonly` member. Fields become properties. Default implementations become default interface methods; for a structure the compiler copies the body into the structure (calling a default interface method on a struct boxes it). Functions without `self` go into a second, generic interface `Shape<TSelf> : Shape where TSelf : Shape<TSelf>` as `static abstract` members, because an interface with static abstract members cannot be used as a value type. | A .NET interface is an object interface: its methods are self-bound functions, its properties fields, its static abstract members type functions and its default methods default implementations. |
 
 ---
 
 ### Implement an interface
 
-```C#
-MyInterface<#S>
-    interfunc: (self: S, p: U8) _
+A type implements an interface implicitly: by having all its functions (and fields). The functions are matched on name, template parameters, parameter types and return type. The `self` parameter type must match exactly.
 
-MyStruct
-    ...
-// function name must match and template parameters must satisfy restrictions (none here)
-interfunc: (self: MyStruct, p: U8)
-    ...
+```csharp
+Circle: Mut
+    name: Str
+    radius: F64
 
-// make struct instance
-s = MyStruct
-    ...
-
-// will check if all interface functions are implemented for MyStruct
-// it is a 'pointer' to the interface
-a: MyInterface = s
-
-// call (both the same)
-a.interfunc(42)         // because 'self'
-interfunc(a, 42)
+area: (self: Circle): F64 => 3.14 * self.radius * self.radius
+scale: (self: Mut<Circle>, factor: F64)
+    self.radius = self.radius * factor
+Circle.unit: (): Circle => { name = "unit", radius = 1.0 }
+// no describe: the default implementation is used
 ```
 
-The interface implementation functions are matched based on the function name, template parameters, function parameter types and its return type. The `self` parameter type may be derived from other types but must match exactly.
+A compile time error is generated when an interface is used for a type that does not fully implement it.
 
-A compile time error is generated when the compiler detects that an interface is not fully implemented for a specific type of `self`.
+A type of another assembly implements an interface through self-bound functions that are extension methods. A .NET interface cannot be implemented by extension methods, so the compiler generates a wrapper type that implements the interface and calls the functions.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A type compiled in the project gets every interface (visible in the project) it fully implements: `struct Circle : Shape<Circle>`. A type of another assembly is wrapped in a generated class that implements the interface. | A .NET type implements the interfaces it declares. |
+
+---
+
+### Using an interface
+
+An interface is used as a template restriction or as a value.
+
+As a restriction, the function works on the instance itself: no copy, and with `Mut` the instance can be changed. Type functions are called on the type parameter.
+
+```csharp
+grow: <T: Shape>(s: Mut<T>)
+    s.scale(2.0)
+
+makeUnit: <T: Shape>(): T => T.unit()
+
+c :=^ Circle { name = "c", radius = 2.0 }
+grow(c)                         // c.radius = 4.0
+u := makeUnit<Circle>()
+```
+
+As a value, calls are dispatched at runtime. A structure is copied into the interface value, so that copy must be explicit with `<=`. A reference-struct is assigned with `=`.
+
+```csharp
+a: Shape <= c                   // structure: explicit copy
+r: Shape = sq                   // reference-struct: no copy
+
+a.scale(2.0)                    // changes the copy in a, not c
+shapes: Array<Shape> = (a, r)
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A restriction becomes a generic constraint (`where T : Shape<T>`): a constrained call without boxing, `Mut<T>` a `ref` parameter. A value is an interface reference; a structure is boxed. | n/a |
 
 ---
 
 ### Test for Interface Implementation
 
-How to test dynamically (at runtime) if an object implements an interface?
+At runtime, an interface is tested with `match`:
 
 ```csharp
-// interface definition
-MyInterface<#S>
-    fn1: (self: S, p: U16): U8 _
-
-// struct definition
-MyStruct
-    ...
-
-// interface implementation on MyStruct
-fn1: (self: MyStruct, p: U16): U8
-    ...
-
-// MyStruct instance initialization
-s = MyStruct
-    ...
-
-// non-optional interface type will Error if not implemented
-i: MyInterface = s
-// optional interface type will be 'Nothing' is not implemented
-o: MyInterface? = s
-
-// test before use
-if o
-    a := o.fn1(42)
+check: (x: Any): Str
+    return match x
+        s: Shape -> s.describe()
+        _ -> "not a shape"
 ```
 
-The compiler has to check if the specified `self` type has implementation for all the functions of the interface.
+> TBD: A compile-time test (a `#` meta query) if a type implements an interface.
 
-Here are the options:
-
-```csharp
-MyInterface<#S>
-    interfunc: (self: S, p: U8) _
-
-s: Struct
-    ...
-
-// non-optional => Error if not exists
-i: MyInterface = s
-// optional => 'Nothing' if not exists
-o: MyInterface? = s
-
-// use builtin functions for runtime checking
-b := s.Is<MyInterface<Struct>>()     // retval: Bool
-i := s.As<MyInterface<Struct>>()     // cast/convert (Opt<T>)
-
-// use intrinsic/pragma for compile time checking
-b := s?#MyInterface<Struct>  // similar to check if field exists
-```
-
----
-
->TBD
-
-Allow interface definition with types?
-
-```csharp
-ObjectInterface<#S, #T>
-    fld1: U8
-    fld2: Str
-    fn1: (self: S, p1: U16): U8 _
-    fn2: (self: T, p1: U16): U8 _
-```
-
----
-
->TBD
-
-Interfaces as traits. Traits are aspects or attributes of an object.
-
-`IHandleMessages`, `IProvideConfiguration`, `IConvertToString`, `ISerialize`...
-
----
-
-Interface Jackets: a wrapper around something else that implement a certain interface. Think Extension Methods for objects/interfaces.
-I think Swift uses protocol for this?
-
----
-
-> TBD
-
-Static interfaces?
-
-An interface on a type definition (not an instance).
-Derived reference-structs can override functions and call 'base' implementations.
-
-```csharp
-// as a specialized template?
-TypeInterface<MyRefStruct>
-    staticFn: (p: U8): U8
-        // implementation here
-
-TypeInterface<DerivedFromMyRefStruct>
-    staticFn: (p: U8): U8
-        // call 'base' as normal 'static' function
-        return MyRefStruct.staticFn(p)
-```
-
----
-
-> TBD
-
-A set of template types and functions that can be instantiated as a whole.
-Could be used to implement patterns or mechanisms.
-
-```csharp
-// define a group
-WithParent<T> {     // syntax?
-    Parent: T
-    hasParent: <T>(self: T): Bool
-        ...
-    trySetParent(self: T, parent: T): Bool
-        ...
-}
-
-// use with custom type
-MyStruct : WithParent<MyStruct>
-    fld1: U8
-
-p := MyStruct
-s := MyStruct
-
-if not s.hasParent()
-    s.trySetParent(p)
-
-// access extra field
-s.Parent        // set to p
-```
-
----
-
-## Behavior
-
-> TBD
-
-Often the behavior of a function or interface is overlooked or ignored.
-An interface is a contract, not just of the programmatic structure but also of it's (expected) behavior.
-We would need something like (.NET) code-contracts to be able to tag (interface) functions with rules it will respect.
-
-Simple pre- and post-conditions would be a start:
-
-```csharp
-fnContract: (p: Str): I32
-    // syntax TBD
-    #p is not null or empty     // pre-condition
-    #fnContract > 0 and < 100   // post-condition
-    ...
-```
-
-The compiler could generate additional (test) code to enforce the rules.
-Pre-conditions would be parameter validation and post-conditions would be an unit test.
-See also [Parameter Validation in Functions](functions.md#parameter-validation).
-
-It is much harder to define the behavior of a function it has on state or the logical relation of it's return values.
-
----
-
-> TBD
-
-Pivot the interface and function?
-
-Have an interface with a lot of different methods or have different interfaces with one method?
-
-SupportEditing.Enabled vs. SupportEnabled.Editing
-
----
+| .NET emits | .NET imports |
+| -- | -- |
+| A type pattern: `x switch { Shape s => ..., _ => ... }`. | n/a |

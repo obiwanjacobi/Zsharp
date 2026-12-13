@@ -471,6 +471,41 @@ templateFn:<Bool, #T>(s: Bool, t: T): Str
 
 ---
 
+## Template Groups
+
+> TBD
+
+A set of template types and functions that can be instantiated as a whole.
+Could be used to implement patterns or mechanisms.
+
+```csharp
+// define a group
+WithParent<T> {     // syntax?
+    Parent: T
+    hasParent: <T>(self: T): Bool
+        ...
+    trySetParent(self: T, parent: T): Bool
+        ...
+}
+
+// use with custom type
+MyStruct : WithParent<MyStruct>
+    fld1: U8
+
+p := MyStruct
+s := MyStruct
+
+if not s.hasParent()
+    s.trySetParent(p)
+
+// access extra field
+s.Parent        // set to p
+```
+
+> Collides with [Embedding](structures.md#embedding): embedding copies fields, not functions. Needs more work.
+
+---
+
 ## Generics
 
 For .NET interoperability we need to distinguish between .NET generics and Z# compile-time template parameters.
