@@ -3,30 +3,29 @@
 How are the various Z# language constructs represented in .NET.
 Are there any features that do not map to C# in any way?
 
-Z# | .NET (C#) | Parent
---|--|--
-project [name] | namespace [name] | Assembly [name]
-folder [name] | namespace [project].[folder].[...] | project namespace
-module [name] | public static class [name] | (folder) namespace
-\<module w/o exports> | private static class [name] | (folder) namespace
-partial module file | partial static class [name] | (folder) namespace
-pub function [name] | public static [name] | module class
-function [name] | private static [name] | module class
-function [name] (self) | private \<Self> [name] | Self class
-pub function [name] (self) | public \<Self> [name] | Self class
-pub struct [name] | public struct [name] | module class
-- or - | public record [name] | module class
-struct [name] | private struct [name] | module class
-- or - | private record [name] | module class
-pub enum [name] | public enum [name] | module class
-enum [name] | private enum [name] | module class
-pub type [name] | public struct [name] | module class
-- or - [name] | public record [name] | module class
-type [name] | public struct [name] | module class
- \- or - | Primitive .NET Type |
-module variable [name] | private static {Type} [name] | module class
-function variable [name] | local {Type} [name] | static method
-function self parameter | this parameter | static method
+| Z# | .NET (C#) | Parent |
+| -- | -- | -- |
+| project [name] | namespace [name] | Assembly [name] |
+| folder [name] | namespace [project].[folder].[...] | project namespace |
+| module [name] | public static class [name] | (folder) namespace |
+| \<module w/o exports> | private static class [name] | (folder) namespace |
+| partial module file | partial static class [name] | (folder) namespace |
+| pub function [name] | public static [name] | module class |
+| function [name] | private static [name] | module class |
+| function [name] (self) | private \<Self> [name] | Self class |
+| pub function [name] (self) | public \<Self> [name] | Self class |
+| pub structure [name] | public struct [name] | module class |
+| structure [name] | private struct [name] | module class |
+| pub reference-struct [name] | public (sealed) class [name] | module class |
+| reference-struct [name] | private (sealed) class [name] | module class |
+| pub enum [name] | public enum [name] | module class |
+| enum [name] | private enum [name] | module class |
+| pub type [name] | public struct [name] | module class |
+| type [name] | private struct [name] | module class |
+| \- or - | Primitive .NET Type | |
+| module variable [name] | private static {Type} [name] | module class |
+| function variable [name] | local {Type} [name] | static method |
+| function self parameter | this parameter | static method |
 
 ---
 
@@ -43,17 +42,13 @@ Hidden function prefixes:
 
 ## Struct
 
-A value type or struct in .NET cannot be inherited. Z# defined structs with base types can be written out where the base fields are duplicated in the derived type (in order).
-
-For polymorphism in Z#, the compiler has to check if the fields (in order) match those of the requested type. This leans towards duck-typing in that if the fields match - you must be the same type, which is also how Z# handles interfaces: if the functions match, you must be the same interface.
+See [Composition](../lang/structures.md#composition): a structure becomes a .NET `struct`, and embedded fields are fields of the `struct` itself.
 
 For Custom Data Types like `MyType: U8` where a struct derives from a native Type, we may need to introduce a hidden field (starts with '`_`') with a fixed name (like `_base`).
 
 ---
 
 ## TODO
-
-First problem is the .NET Reference and Value Types. Although initially Z# aimed to favor structs as value types, it might be a good idea to implement a Z# struct as C# records, that is reference types with value semantics.
 
 Related to this is Z#'s notion of the `Ptr<T>` wrapper type. I cannot see a good way to manage object references per variable reference when .NET attaches this semantic to the (reference) type. A variable to a reference type cannot ever not-be a reference (pointer). A value type can be passed by reference though. Ptr was never intended as an unmanaged interop memory pointer (* in C#).
 
@@ -65,7 +60,7 @@ The second problem is error handling. Z# has no support for exceptions (as of ye
 - arrays
 - Imm\<T>
 - Opt\<T>
-- Bit\<n>
+- Bits(n)
 - Ptr\<T>
 - Range/Iter/Slice (Span\<T>)
 - Union Types may be difficult (OneOf library on github?)

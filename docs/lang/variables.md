@@ -26,7 +26,7 @@ s := "zlang"    // s is of type Str and has value 'zlang'
 b := true       // b is of type Bool and has value true
 ```
 
-If no explicit type is given the initialization value is used to infer the smallest type from it. The `Bit<T>` type is never considered.
+If no explicit type is given the initialization value is used to infer the smallest type from it. The `Bits(n)` type is never considered.
 
 These are not valid:
 

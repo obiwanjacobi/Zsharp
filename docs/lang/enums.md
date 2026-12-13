@@ -87,7 +87,7 @@ And now `StrEnum.Low` is the value `"Low"`, the same as the name of the enum opt
 Lets do bits:
 
 ```C#
-MyEnum: Bit<4>      // 4-bits wide
+MyEnum: Bits(4)     // 4-bits wide
     opt1 = 0x1
     opt2 = 0x2
     opt3 = 0x4
@@ -95,7 +95,7 @@ MyEnum: Bit<4>      // 4-bits wide
     optx = 0x10    // error: too large!
 ```
 
-Using the `Bit<T>` base type suggests that you are working with flags.
+Using the `Bits(n)` base type suggests that you are working with flags.
 
 Floating point types can also be used. The auto-numbering interval for floating points is `1.0`.
 

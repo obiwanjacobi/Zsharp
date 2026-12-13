@@ -24,7 +24,7 @@ A special operator is used to access them: `#`
 | `#size` | The size in bytes the type takes up in memory.
 | `#default` | Default value for the type.
 | `#mask` | Mask for retrieving a bit field value.
-| `#offset` | Byte offset from the start of a structure to a field.
+| `#bitOffset` | Position of the lowest bit of a bit field in the bit storage of a structure.
 | `#expr` | Expression that was passed as a parameter (tracing)
 | `#caller` | name of the caller of the function (tracing)
 
@@ -46,11 +46,11 @@ U8#min      // 0
 U8#max      // 255
 U8#name     // 'U8'
 
-Bit<3>#size // 1
-Bit<3>#bits // 3
-Bit<3>#min  // 0
-Bit<3>#max  // 7
-Bit<3>#name // 'Bit3'
+Bits(3)#size // 1
+Bits(3)#bits // 3
+Bits(3)#min  // 0
+Bits(3)#max  // 7
+Bits(3)#name // 'Bits3'
 ```
 
 > Perhaps have a very short version of `#$name` (no space) for it will be used most often. (`#` = compile-time, `$` = string)

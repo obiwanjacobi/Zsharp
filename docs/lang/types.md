@@ -235,19 +235,21 @@ This type maps to the .NET `bool`.
 
 ### Bits
 
-The `Bit` type is parameterized to specify the number of bits the value contains.
+The `Bits` type is parameterized with the number of bits the value contains. The parameter is a compile-time value, not a type: `Bits(n)`.
 
-Here the example declares a `Bit` type that contains 4 bits (nibble):
+Here the example declares a `Bits` type that contains 4 bits (nibble):
 
 ```C#
-b: Bit(4)
+b: Bits(4)
 ```
 
-When `Bit`s are stored, the closest fitting data type is used. So a `Bit(6)` would take up a single byte `U8`, while a `Bit(12)` would take up two bytes `U16`. `Bit`s are always interpreted as unsigned and stored in the lower bits of the storage type. The upper unused bits are reset to zero.
+When `Bits` are stored, the closest fitting data type is used. So a `Bits(6)` would take up a single byte `U8`, while a `Bits(12)` would take up two bytes `U16`. `Bits` are always interpreted as unsigned and stored in the lower bits of the storage type. The upper unused bits are reset to zero.
 
-This type maps the .NET `System.Collections.BitArray` or `System.Collections.Specialized.BitVector32`. Possibly some of `System.Numerics.BitOperations` will be used for some of the operations.
+In a structure, bit fields are packed together, see [Bit Fields](structures.md#bit-fields).
 
-> Perhaps rename the type to `Bits` and reserve `Bit` to perform masking operations?
+| .NET emits | .NET imports |
+| -- | -- |
+| The smallest fitting unsigned integer (`byte` ... `UInt128`). | n/a |
 
 ---
 
@@ -346,8 +348,8 @@ The idea here that you can define the information your application deals with wi
 ```csharp
 Age: U8 _           // no rules
 PersonName: Str
-    #length < 100   // rules
-    #length > 0
+    # value.Length < 100   // rules
+    # value.Length > 0
 ```
 
 ```csharp
@@ -435,14 +437,14 @@ Custom Data types cannot have any fields. A struct can be composed of fields usi
 
 ```C#
 Age: U8
-    #value = 0
-    #value = (2..101)   // Range syntax
+    # value = 0
+    # value = (2..101)   // Range syntax
 Mode: Str       // this would be a Str-Enum...
-    #value = "A"
-    #value = "B"
-    #value = "C"
+    # value = "A"
+    # value = "B"
+    # value = "C"
 Length: I16
-    #value > 0
+    # value > 0
 ```
 
 > overload/override value setter (assignment operator?) to do custom validation? Can this code be generated at compile-time by the compiler?
@@ -484,7 +486,7 @@ a := MyType(42)  // passes all rules
 
 ```csharp
 SmallType: U8
-    #value = (0..4)     // 0,1,2,3
+    # value = (0..4)     // 0,1,2,3
 
 a := SmallType(42)       // Error: does not pass rules
 ```
@@ -506,38 +508,40 @@ The rules that can be defined after the type declaration narrow the value range 
 
 By default the specified rules are ANDed together in that all the specified rules must pass before a value assignment will succeed.
 
+The rules use the same mechanism as [Field Validation](structures.md#field-validation): a generated validation function is called before the value is assigned, and a failed rule is an `Error`.
+
 > How to create ORed rules?
 
 ```csharp
 CustomDataType: U8
-    #value > 10 or #value = 0
+    # value > 10 or value = 0
 ```
 
 > Support ranges as constraint values.
 
 ```csharp
 CustomDataType: U8
-    #value = (1..43)    // 1 - 42
+    # value = (1..43)    // 1 - 42
 ```
 
 String-rules may need extra features to match different aspects of the value. The goal is NOT to create a Regular Expression engine, but just cover the basic stuff. For complex validation a custom validation function (override) has to be defined.
 
 ```csharp
 CustomDataType: Str
-    #value += "Abc"     // starts with
-    #value =+ "Abc"     // ends with with
-    #value +=+ "Abc"    // contains
-    #value -= "Abc"     // does not start with
-    #value =- "Abc"     // does not end with
-    #value -=- "Abc"    // does not contain
-    #value <> "Abc"     // not equal to
+    # value += "Abc"     // starts with
+    # value =+ "Abc"     // ends with with
+    # value +=+ "Abc"    // contains
+    # value -= "Abc"     // does not start with
+    # value =- "Abc"     // does not end with
+    # value -=- "Abc"    // does not contain
+    # value <> "Abc"     // not equal to
 ```
 
 > TBD: do we want a custom error message text to go with the rule?
 
 ```csharp
 CustomDataType: Str
-    #length =< 100, "Too long"
+    # value.Length =< 100, "Too long"
 ```
 
 ---
@@ -575,7 +579,10 @@ Several wrapper types are used to add meaning to other types.
 | `Opt<T>` | T or Nothing |
 | `Ptr<T>` | Pointer to T |
 | `Mut<T>` | T is Mutable |
+| `Imm<T>` | T is guaranteed immutable: no mutable alias exists (see [Immutable Types](#immutable-types)) |
 | `Atom<T>` | Atomic access |
+| `Volatile<T>` | Volatile access (see [Volatile](assignment.md#volatile)) |
+| `Params<T>` | Variable number of parameters (see [Functions](functions.md#variable-number-of-parameters)) |
 | `Async<T>` | Asynchronous function (return type) |
 | `Mem<T>` | Heap allocated (TBD) |
 | `In<T>` | In parameter (TBD) |
@@ -593,6 +600,23 @@ A wrapper type cannot be nested in itself (for now): `Opt<Opt<T>>`, `Mut<Mut<T>>
 `Ptr` is discussed in more detail [here](pointers.md).
 
 `Ref` is discussed in more detail [here](reference.md).
+
+### Type Markers
+
+In a type definition, a wrapper in the base type position is a marker on the type being defined (see [Type Manipulation](#type-manipulation)). The relation to the base type follows the normal rules: a structure embeds its base type, a reference-struct derives from it.
+
+| Marker | Meaning | Applies to |
+| -- | -- | -- |
+| `Ref` | Reference type: a reference-struct (see [Reference-structs](structures.md#reference-structs)) | root types |
+| `Ref<T>` | Reference-struct that embeds structure `T` | structures |
+| `Mut` / `Mut<T>` | The fields of instances can be changed (see [Mutability](structures.md#mutability)) | structures, reference-structs |
+| `Id<T>` | Identity object: `=` compares the instance, not the fields (see [Equality](structures.md#equality)) | reference-structs |
+| `Open<T>` | Can be derived from (see [Inheritance](structures.md#inheritance)) | reference-structs |
+| `Abstract<T>` | TBD: can be derived from, cannot be created | reference-structs |
+
+Markers can be combined: `Open<Id<Mut<Ref>>>`. The order of markers does not matter.
+
+> These markers and the way they stack may change.
 
 ---
 
@@ -679,7 +703,7 @@ MyStruct: Mut
 
 | .NET emits | .NET imports |
 | -- | -- |
-| Erases `Mut<T>` and emit `T`: a `Mut` type has plain fields, an immutable type `readonly` fields; a `Mut` structure parameter is a `ref` parameter, an immutable one an `in` parameter; nested positions (`List<Mut<T>>`, return types) get a `MutableAttribute` attribute. | A .NET type with writable fields or setters is a `Mut` type; its `readonly` fields and get-only properties stay read-only (see [Assignment](assignment.md)). |
+| Erases `Mut<T>` and emit `T`: a `Mut` type has properties with a setter, an immutable type get-only properties with `init`; a `Mut` structure parameter is a `ref` parameter, an immutable one an `in` parameter; nested positions (`List<Mut<T>>`, return types) get a `MutableAttribute` attribute. | A .NET type with writable fields or setters is a `Mut` type; its `readonly` fields and get-only properties stay read-only (see [Assignment](assignment.md)). |
 
 ### Immutable Types
 
@@ -764,7 +788,7 @@ s2 := s.With({ fld1 = 42 })  // explicit function call
 
 See [Structural Operators](../lexical/operators.md#structural-operators).
 
-> TBD: type validation after construction? This is a general issue...
+Validation rules are checked before an instance is created (see [Field Validation](structures.md#field-validation)).
 
 In all these cases the period of time that the new instance is mutable (when a new instance is created and the old and the new values are copied in) is managed by the compiler and shielded from the developer/program.
 
@@ -898,8 +922,6 @@ MyType: (p: U8): MyType!
 
 t := try MyType(42)
 ```
-
-Struct will probably be .NET `record struct`s and cannot be returned by `ref`.
 
 Passing parameters to the base type.
 
@@ -1192,6 +1214,8 @@ MyValue: Struct1 <& Struct2         // value type
 MyRef: Ref<Struct1 <& Struct2>      // reference type
 ```
 
+The operators work on the fields of any type, structures and reference-structs alike. Basing a structure on another structure is the same operation: `MyDerived: MyStruct` with a block of fields is `MyDerived: MyStruct <+ { ... }` (see [Embedding](structures.md#embedding)). To make a structure with the fields of a reference-struct, use an operator: `MyStruct: MyRefStruct <+ { ... }`. The shorthand `MyDerived: MyRefStruct` derives a reference-struct (see [Reference-structs](structures.md#reference-structs)).
+
 > TBD: `Ref<T>` on a type that already is a reference type: a compile error?
 
 > TBD: Do the transformations `T?` and `Mut<T>` keep the kind of `T` (a reference type stays a reference type)?
@@ -1202,7 +1226,7 @@ MyRef: Ref<Struct1 <& Struct2>      // reference type
 
 | .NET emits | .NET imports |
 | -- | -- |
-| A new type with the copied fields, without a base type relation to the source types. TBD: a value type becomes a .NET `struct` and a `Ref<...>` type a class? | n/a |
+| A new type with the copied fields, without a base type relation to the source types. A value type becomes a .NET `struct`, a `Ref<...>` type a class. | n/a |
 
 ---
 

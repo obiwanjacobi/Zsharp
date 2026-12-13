@@ -1456,3 +1456,651 @@ From [Assignment](lang/assignment.md#deconstructing-function-parameters). Resolv
 ```C#
 // what if the param count does not match array item count?
 ```
+
+### Structures Cleanup
+
+From [structures.md](lang/structures.md). Replaced by containment (structures are not substitutable), `...` deconstruction, `()` for lists and `{}` for structures, and the mutability model (`Mut` types, `=^` variables).
+
+A name and a set of fields is required in order to define a structure. Structures (that do not derive) cannot be empty - have no fields.
+
+// MyStruct : MyBase
+s : MyBase = MyStruct
+    field1 = 42
+    field2 = "42"
+```
+
+> Use `{}` for object syntax?
+> Use `()` for list syntax?
+
+// deconstruct - creates new vars
+(fld1, fld2) := a        // -or- (confusing: list-operator)
+fld1, fld2 := a
+fld1, fld2 := ...a       // spread operator?
+
+- Have a different syntax for accessing mutable and immutable data. The source code will tell you explicitly. Not sure about the details.
+
+### Field Lists
+
+Replaced by [Field Lists](lang/structures.md#field-lists): in order, by name or mixed; `{ }` takes the expected type; the block form only in declarations.
+
+From [structures.md](lang/structures.md), instances:
+
+```csharp
+// syntax?
+fn({field1 = 42, field2 = "42"})
+fn(MyStruct 
+    field1 = 42
+    field2 = "42")
+```
+
+From [structures.md](lang/structures.md), Tables:
+
+> Find a way to allow to easily define tables of data using struct types in an array.
+
+If we allow this, then we can also move towards easy structure instantiation (ala JS/Json).
+
+```csharp
+// TODO: a different syntax is used here!
+// or any combination of these??
+```
+
+From [structures.md](lang/structures.md), Anonymous Structures:
+
+> We want to line up the syntax (and semantics) with the parameters of a function call. Adopting a global rule that 'field-lists' (tuples, function params, deconstructs etc) can be build in-order or named or a combination (see function parameters). Array initialization too? `arr = (1, 2, 3, 4)` - has no field names!
+
+From [functions.md](lang/functions.md), Parameter Containers:
+
+```csharp
+a := { s := "42", p := 42 }
+```
+
+### Map Literals and .NET Construction
+
+Replaced by indexer entries in a [field list](lang/structures.md#field-lists) (`{ ["k"] = 1 }`) and .NET construction by name.
+
+From map.md:
+
+> TBD what would be the syntax to declaratively define a map?
+
+```csharp
+map := ["key1" = 1, "key2" = 2, "key3" = 42]
+map := {
+    "key1" = 1
+    "key2" = 2
+    "key3" = 42
+}
+```
+
+From map.md:
+
+```csharp
+// use tuple syntax to create maps?
+// How is this not a struct?
+m := {p1 = 42, p2 = "42"}
+// special syntax?
+m := {p1 <= 42, p2 <= "42"}
+m := {p1 .= 42, p2 .= "42"}     // for structs specifically?
+fn(m)
+```
+
+From map.md:
+
+> Current model: object literals initialize fields with `=` (`{ fld1 = 42 }`). `<=` is the mapping operator, not a field initializer. The map literal syntax is open (Symbol Charter, open decision 10).
+
+From map.md:
+
+```csharp
+// use array/list syntax to create maps? (associative arrays)
+m := (a = 42, b = "42")
+// or object syntax?
+m := {p1 = 42, p2 = "42"}
+// or special object syntax?
+m := {p1 <= 42, p2 <= "42"}  // '<=' is reserved for mapping!
+m := {p1 = 42; p2 = "42"}    // different separator?
+```
+
+From structures.md, Field Lists .NET table:
+
+| Named arguments become C# named arguments. Values in order and mixed values are matched to the slots at compile time. | The field order of a .NET type is not reliable: create a .NET type from values by name. |
+
+From structures.md, intro .NET imports cell:
+
+A .NET `struct` is a structure: create it by setting its fields by name. TBD: how a .NET constructor with parameters is called.
+
+From symbols.md, `[ ]` row:
+
+map literal `["k" = 1]` ❓
+
+From symbols.md, Open Decisions:
+
+10. Map literal: `{ "k" = 1 }`, `[ "k" = 1 ]`, or constructor only?
+
+From interop/zsharp.md:
+
+> How do you instantiate a new instance of a .NET class?
+
+### Embedding as a Part
+
+Replaced by [Embedding](lang/structures.md#embedding): `_` copies the field definitions; the embedded type is gone after the definition. Name the field to refer to it as a whole. Unions (shared memory) in structures parked.
+
+From structures.md, Embedding:
+
+When the contained field is named `_`, the fields of the contained structure are on the defining structure itself:
+
+From structures.md, Embedding:
+
+> TBD: To reach an embedded structure as a whole, name the field instead of using `_`?
+
+From structures.md, Composition:
+
+> Unions in structures are not supported at this moment. C#15 does support unions.
+
+From structures.md, Composition .NET table:
+
+A contained or embedded structure becomes a field of that `struct`. TBD: the .NET name of a `_` field?
+
+From interop/dotnet.md, Struct:
+
+A value type or struct in .NET cannot be inherited. Z# defined structs with base types can be written out where the base fields are duplicated in the derived type (in order).
+
+For polymorphism in Z#, the compiler has to check if the fields (in order) match those of the requested type. This leans towards duck-typing in that if the fields match - you must be the same type, which is also how Z# handles interfaces: if the functions match, you must be the same interface.
+
+### Basing a Structure on a Reference-struct
+
+Replaced: basing a type on a reference-struct derives a reference-struct; a structure with its fields uses a structural operator.
+
+From structures.md, Embedding:
+
+A structure does not satisfy an interface through the functions of a structure it embeds. A reference-structure does.
+
+From structures.md, Embedding:
+
+A structure cannot be based on a reference-struct: `MyStruct: MyRefStruct` is a compile error.
+
+From types.md, Structural Type Construction .NET table:
+
+| A new type with the copied fields, without a base type relation to the source types. TBD: a value type becomes a .NET `struct` and a `Ref<...>` type a class? | n/a |
+
+### Closed Types and Record Emit
+
+Replaced by the `Open` marker ([Inheritance](lang/structures.md#inheritance)) and the `Id` marker ([Equality](lang/structures.md#equality)).
+
+From structures.md, Reference-structs:
+
+> TBD: default to 'closed' structured and explicitly 'opening' them up for inheritance. Syntax is iffy.
+
+```csharp
+// Any looks weird
+MyStruct: Open<>
+MyStruct: Open<Any>
+    ...
+
+OpenDerived: MyStruct+      // open type-operator?
+OpenDerived: Open<MyStruct>
+    ...
+
+// closed even if MyStruct is open
+ClosedDerived: MyStruct
+    ...
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A reference-struct becomes a .NET class. TBD: a `record` class or not? Inheritance becomes .NET inheritance. | A .NET class is used as a reference-struct and can be derived from. |
+
+### Record Mentions
+
+Outdated: a structure is a .NET `struct`, a reference-struct a class (see [Reference-structs](lang/structures.md#reference-structs)).
+
+From types.md, Type Constructors:
+
+Struct will probably be .NET `record struct`s and cannot be returned by `ref`.
+
+From templates.md:
+
+Depending on our choice of how to represent Z# structs in .NET - which will probably be `record`s, a `class` constraint will be added by default. If the compiler can determine it is safe for value types as well (for example in Z# structs), it can be omitted (only when no explicit type restriction was specified).
+
+### Bit Fields
+
+Replaced: `Bit<T>` renamed to `Bits(n)`; the compiler packs all bit fields together; `#bitOffset` and `#mask`; bit fields are always properties in .NET.
+
+From structures.md, Bit Fields:
+
+## Bit Fields
+
+> This needs to be revised for .NET interop.
+
+A structure can contain bit fields using the `Bit<T>` type.
+
+So the following example will only take up 1 byte:
+
+```C#
+MyStruct
+    field1: Bit<2>      // bit 0-1
+    field2: Bit<3>      // bit 2-4
+    field3: Bit<3>      // bit 5-7
+```
+
+Bit fields can be combined with other types.
+
+```C#
+MyStruct
+    field1: Bit<2>
+    field2: Bit<4>
+    field3: Bit<4>
+    other: U8
+    field4: Bit<4>
+    field5: Bit<4>
+```
+
+The resulting structure has 3 bytes worth of bit fields and one byte for the other field.
+
+> What will be the #offset for a bit field? (byte-offset/bit-offset)
+
+| .NET emits | .NET imports |
+| -- | -- |
+| TBD: a backing integer field with generated properties that mask and shift the bits. | n/a: .NET has no bit fields. |
+
+From types.md, Bits:
+
+### Bits
+
+The `Bit` type is parameterized to specify the number of bits the value contains.
+
+Here the example declares a `Bit` type that contains 4 bits (nibble):
+
+```C#
+b: Bit(4)
+```
+
+When `Bit`s are stored, the closest fitting data type is used. So a `Bit(6)` would take up a single byte `U8`, while a `Bit(12)` would take up two bytes `U16`. `Bit`s are always interpreted as unsigned and stored in the lower bits of the storage type. The upper unused bits are reset to zero.
+
+This type maps the .NET `System.Collections.BitArray` or `System.Collections.Specialized.BitVector32`. Possibly some of `System.Numerics.BitOperations` will be used for some of the operations.
+
+> Perhaps rename the type to `Bits` and reserve `Bit` to perform masking operations?
+
+From meta.md, attributes table (`#offset` parked: structures use `LayoutKind.Auto`, so .NET decides the byte layout at runtime and the compiler cannot supply a byte offset):
+
+| `#offset` | Byte offset from the start of a structure to a field.
+
+### Fields Emitted as Fields
+
+Replaced: all fields are emitted as .NET properties; passing a property to a `Mut` parameter and storing through a contained structure are TBD (compiler-generated copies).
+
+From structures.md, intro .NET table:
+
+Creating an instance sets its fields at construction. Default values become field initializers.
+
+From structures.md, Composition .NET table:
+
+A contained structure becomes a field of that `struct`. Embedded fields are fields of the `struct` itself.
+
+From structures.md, Mutability .NET table:
+
+| An immutable structure becomes a `readonly struct`, an immutable reference-struct a class with `readonly` fields. A `Mut` type has plain fields. |
+
+From structures.md, Field Indexing .NET table:
+
+Dot notation and `s[MyStruct#fld2]` become a field access.
+
+From structures.md, Bit Fields:
+
+> TBD: More than 128 bits of bit fields: can a field cross the boundary between two storage units?
+
+From structures.md, Bit Fields:
+
+MyStruct#field2#mask        // 0b11100
+```
+
+From structures.md, Bit Fields:
+
+A bit field has no address of its own: passing it to a `Mut` parameter, `Ref<T>` or a `Ptr` is a compile error.
+
+From assignment.md, field store .NET table:
+
+| A store into the field of the instance. For a structure it goes into the variable's own storage, or through the `ref` of a `Mut` parameter. |
+
+From assignment.md, Structure Assignment .NET table:
+
+An immutable structure parameter is an `in` parameter, a `Mut` structure parameter a `ref` parameter. |
+
+From assignment.md, Atomic Type .NET table:
+
+Other types become a runtime `Atom<T>` holding the value and a `System.Threading.Lock`; `Lock()` returns its scope and a capture block becomes a `lock`. |
+
+From assignment.md, Volatile .NET table:
+
+| A `Volatile<T>` field becomes a .NET `volatile` field.
+
+From types.md, Mut<T> .NET table:
+
+| Erases `Mut<T>` and emit `T`: a `Mut` type has plain fields, an immutable type `readonly` fields;
+
+### Nested Declaration
+
+Replaced: a nested type is an ordinary type (visibility and mutability of its containing type), referenced as `Outer.Nested`; anonymous nested types use `{ ... }`.
+
+From structures.md:
+
+## Nested Declaration
+
+Structures can be declared in a nested fashion:
+
+```csharp
+Struct
+    nested: NestedStruct
+        fld1: U8
+        fld2: Str
+    name: Str
+```
+
+However the `NestedStruct` type is not available outside the structure it was declared in.
+
+> TBD: Can the nested type be anonymous?
+
+```csharp
+Struct
+    nested
+        fld1: U8
+        fld2: Str
+    name: Str
+```
+
+Nested inside a function? (yes)
+
+```csharp
+someFn: (p: U8)
+    LocalStruct     // only visible inside this function
+        fld1: U8
+        fld2: Str
+    
+    s : LocalStruct =    // use it
+        fld1 = 42
+        fld2 = "42"
+
+    ...
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A nested type becomes a `private` nested .NET type. A type declared in a function becomes a `private` type next to the function. | TBD: how a public nested .NET type is referenced (`Outer#Nested`?). |
+
+### Runtime Field Access
+
+Replaced: accessing a field by a runtime name is a library function (reflection).
+
+From structures.md, Field Indexing:
+
+```csharp
+name = ...
+f2 := s[name]          // indexed by name at runtime time/reflection (variable)
+s[name] = 42
+// Error if field with 'name' does not exist? What if the field type is incompatible with the value type? Auto-Convert?
+```
+
+From structures.md, Field Indexing .NET table:
+
+TBD: `s[name]` through reflection or a generated lookup?
+
+### Reference Sub-structures
+
+Replaced: a nested type is referenced as `Outer.Nested`.
+
+From structures.md, Field Indexing:
+
+> TBD: Reference sub-structures
+
+```csharp
+Struct
+    nested: NestedStruct
+        fld1: U8
+        fld2: Str
+    name: Str
+
+// declares a var 'sub' that has the type of 'NestedStruct' (also works with anonymous nested types)
+sub : Struct#nested
+```
+
+## Anonymous Structures Emit
+
+From [structures.md](lang/structures.md#anonymous-structures). Resolved: emitted as `ValueTuple` (as C#), positional, names inferred from variables, always immutable.
+
+> `.NET` makes a distinction between (two types of) tuples and anonymous types - Z# does not. We do need to choose how Z# is going to leverage these .NET Tuples in the code generation.
+
+```csharp
+// C# does this (not for ValueTuple though):
+x.Item1 // Error: Item1 does not exist
+```
+
+| TBD: a `ValueTuple` (field names recorded by attribute, as C# does) or a generated `struct`? |
+
+## Transformation (Mapping)
+
+From [structures.md](lang/structures.md#transformation-mapping). Replaced: `<=` maps by name for the easy cases; anything custom is a conversion function called by name. Kept here as a starting point for a mapping library.
+
+> TBD
+
+Allow fields of one structure to be mapped easily to fill fields of another structure.
+
+> What operator to use? `<=`?
+
+```csharp
+s1 : Struct1
+// manual
+s2 : Struct2 =
+    fld1 = s1.x
+    fld2 = s1.y
+
+// by convention
+s2: Struct2 <= s1
+```
+
+Transform using a custom Type and rules/constraints?
+
+Requires some library plumbing code.
+
+```csharp
+// marker type for compiler
+Transform<T1, T2>
+    ...
+// these functions are templates where the mapping rules are compiled into
+transform: <T1, T2>(self: Transform<T1, T2>, source: T1): T2
+    ...
+reverseTransform: <T1, T2>(self: Transform<T1, T2>, source: T2): T1
+    ...
+```
+
+```csharp
+// Transform is the compiler supported marker type.
+MapS1ToS2: Transform<Struct1, Struct2>
+    #Struct2.fld1 = #Struct1.x
+    #Struct2.fld2 = #Struct1.y
+
+// transform: <T: Transform<S, D>, S, D>(self: T, source: S): D
+s2 := MapS1ToS2.transform(s1)
+// reverseTransform: <T: Transform<S, D>, S, D>(self: T, source: D): S
+s1 := MapS1ToS2.reverseTransform(s2)
+
+// additive api: allows parameters to be passed to multiple transformations
+
+// transform: <T: Transform<S, D>, S, D>(self: T, source: S, destination: D)
+MapS1ToS2.transform(s1, s2)
+// reverseTransform: <T: Transform<S, D>, S, D>(self: T, source: D, destination: S)
+MapS1ToS2.reverseTransform(s2, s1)
+```
+
+```csharp
+// Transform could support all kinds of hooks (overrides)
+afterTransform: (self: MapS1ToS2)
+    self.Target.fld3 = self.Source.z.Str()
+
+// execution of these hooks would not be obvious!
+```
+
+Rule base mapping could use specific operators to indicate what rules to use for normal or reverse mapping.
+
+```csharp
+// Transform<Source, Destination>
+MapStruct1Struct2: Transform<Struct1, Struct2>
+    #Struct2.fld1 <= #Struct1.x     // src => dest
+    #Struct2.fld2 <=> #Struct1.y    // src => dest and reverse
+    #Struct2.fld3 => #Struct1.z     // dest => src
+```
+
+> TBD: More complex mappings:
+
+- Splitting or joining fields?
+- Conditional mapping/logic?
+- External dependencies?
+- Calling helpers for transformation?
+- Nested objects/object trees?
+
+```csharp
+CustomFn1: (Struct1 self): U16
+    ...
+Deconstruct2
+    x: U16
+    z: U16
+CustomFn2: (Struct2: self): Deconstruct2
+    ...
+CustomFn3: (Struct1: self, x: U16, y: U16)
+    ...
+
+// Transform<Source, Destination>
+MapStruct1Struct2: Transform<Struct1, Struct2>
+    // CustomFn1 yields mapping result
+    #Struct2.fld1 <= #Struct1.CustomFn1
+    // CustomFn2's result is deconstructed onto target fields
+    #Struct2.CustomFn2 => #Struct1.x, Struct1.z
+    // CustomFn3 receives 2 parameters
+    #Struct2.CustomFn3 <= #Struct1.x, Struct1.y
+```
+
+```csharp
+MapStruct1Struct2: Transform<Struct1, Struct2>
+    // match fields by name (2-way)
+    #Struct1 <=> #Struct2
+```
+
+If no mapping rule structure is defined the field names are matched on a 1:1 basis in both directions using [Identifier](..\lexical\identifiers.md) name matching rules.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| TBD: mapping code generated at compile time, no runtime reflection. | TBD: mapping works on .NET types through their public fields and properties. |
+
+## Dependent Field Validation
+
+Replaced by [Field Validation](lang/structures.md#field-validation): `#` rule lines, a generated static validation function called before any state change, failure is an `Error`; the same mechanism for data type constraints and parameters.
+
+From structures.md:
+
+## Dependent Field Validation
+
+Add validation rules between fields. For example: `#fld1 > fld2`
+
+When/how are these rules enforced?
+
+```csharp
+MyStruct
+    fld1: U8
+    fld2: Str
+    // the length of the string must be less than value of fld1
+    #fld2.Length < fld1
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| TBD: checks generated where fields are set (construction, assignment). | n/a |
+
+From functions.md:
+
+> TBD
+
+Some way to do basic parameter validation in a structured manner.
+
+```csharp
+fn: |c|<T>(p1: U8, p2: Str): Bool
+    // same rules as for types?
+    #p1 =< 42
+    #p2.Length < 100
+    ...
+```
+
+These validation rules could then be emitted as a separate function that can be inlined at the call site to prevent 'expensive' calls only to find out the params were not valid.
+This is only useful when the calls are expensive enough, so not for normal in process calls that require no dispatching, marshalling or any other type of processing. Then the validation is done inside the function.
+
+From types.md:
+
+> TBD: type validation after construction? This is a general issue...
+
+## Type Functions
+
+Resolved: `MyStruct.Fn:` declares a type function (static), called as `MyStruct.Fn(...)`; static extension members for types from other assemblies; factories are called by name; the validation function is `validate`.
+
+From functions.md:
+
+> TBD
+
+Type Functions
+
+Functions that live inside the namespace of a type.
+Static methods in C#.
+
+To avoid a clash with alternate syntax for bound functions - where the typename indicates the type of the `self` parameter. Not needed if the syntax can be parsed and the symbols resolved.
+
+```csharp
+MyStruct
+    ...
+
+// use 'namespace' syntax?
+MyStruct.Fn: (p: U8): Bool
+    ...
+
+// call
+b := MyStruct.Fn(42)
+```
+
+From functions.md:
+
+Alternate syntax?
+
+```csharp
+// implicit self
+MyStruct.boundFn: (p: U8)
+    // still use the 'self' keyword
+    self.fld1 = p
+    // or a shortened version?
+    .fld1 = p
+```
+
+From functions.md:
+
+TBD: a static factory method (`Create`) as a type constructor function: the rules.
+
+From structures.md:
+
+> TBD: the name and call syntax of the validation function (static type functions are TBD, see [Functions](functions.md)).
+
+From functions.md, Type Bound (Self):
+
+Alternate syntax?
+
+```csharp
+// isolate explicit self from params
+boundFn: (self: MyStruct)(p: U8)
+    self.fld1 = p
+    // or a shortened version?
+    .fld1 = p
+```
+
+## Inline Hierarchical Data
+
+Merged into the "Declarative code" TBD in [functions.md](lang/functions.md#tbd).
+
+From structures.md:
+
+> TBD
+
+- Allow YAML/JSON/XAML/XML to be used inline for declaring hierarchical data? Not sure how to separate the YAML/JSON/XAML/XML syntax from the Z# syntax.
+
+This is different from literal `@Xml` compiler extension code. This is about writing it down in a structured way.

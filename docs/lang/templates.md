@@ -313,6 +313,18 @@ fn: <#T>(#ptr: Ptr<T>)
     ...
 ```
 
+> TBD: A field as a template parameter (probably yes): code written once that works on a field chosen by the caller, using a compile-time field reference (see [Field Indexing](structures.md#field-indexing)).
+
+```csharp
+sumField: <T, #F>(items: Array<T>): U32
+    total :=^ 0
+    loop item in items
+        total = total + item[F]     // F is a field reference
+    return total
+
+sumField<Order, Order#amount>(orders)
+```
+
 ---
 
 ### Code Template Parameters (inlining)
@@ -478,8 +490,6 @@ hybrid<#T, G>   // emits 'hybrid<G>'
 ```
 
 The .NET `where` constraints can be specified on generic parameter as restrictions in the same way as on template parameters.
-
-Depending on our choice of how to represent Z# structs in .NET - which will probably be `record`s, a `class` constraint will be added by default. If the compiler can determine it is safe for value types as well (for example in Z# structs), it can be omitted (only when no explicit type restriction was specified).
 
 ---
 

@@ -34,7 +34,7 @@ s.field1 = 42
 
 | .NET emits | .NET imports |
 | -- | -- |
-| A store into the field of the instance. For a structure it goes into the variable's own storage, or through the `ref` of a `Mut` parameter. | A .NET type with writable fields or setters is a `Mut` type; its `readonly` fields and get-only properties stay read-only. Assigning a property calls its setter. An `init` setter can only be used when the instance is created. Assigning through a property that returns a struct is a compile error (it would change a copy). |
+| A property setter call. TBD: a store into a field of a contained structure (`s.inner.fld = 42`) changes the copy that the property returns: the compiler writes the copy back? Or: `internal` backing fields that compiled Z# code uses directly (a real `ref` within the assembly; copies only across assemblies)? | A .NET type with writable fields or setters is a `Mut` type; its `readonly` fields and get-only properties stay read-only. Assigning a property calls its setter. An `init` setter can only be used when the instance is created. Assigning through a property that returns a struct is a compile error (it would change a copy). |
 
 ```C#
 z := MyStruct
@@ -203,7 +203,7 @@ fnErr: (p: Mut<ImmStruct>)  // error! ImmStruct is an immutable type
 
 | .NET emits | .NET imports |
 | -- | -- |
-| A structure assignment is a .NET `struct` copy, a reference-struct assignment a reference copy. `<=` on a structure is a plain .NET `struct` copy; on a reference-struct it creates a new instance with the fields copied. An immutable structure parameter is an `in` parameter, a `Mut` structure parameter a `ref` parameter. | A .NET `struct` is copied and a .NET class is assigned by reference, as with Z# structures and reference-structs. An imported .NET `struct` with fields that are not `readonly` is a mutable type. An immutable version of it is a new Z# type. |
+| A structure assignment is a .NET `struct` copy, a reference-struct assignment a reference copy. `<=` on a structure is a plain .NET `struct` copy; on a reference-struct it creates a new instance with the fields copied. An immutable structure parameter is an `in` parameter, a `Mut` structure parameter a `ref` parameter. TBD: a property cannot be passed by `ref`: the compiler copies the value in and writes it back when the function returns? Or: `internal` backing fields that compiled Z# code uses directly (a real `ref` within the assembly; copies only across assemblies)? (passing `s.inner` to a `Mut` parameter) | A .NET `struct` is copied and a .NET class is assigned by reference, as with Z# structures and reference-structs. An imported .NET `struct` with fields that are not `readonly` is a mutable type. An immutable version of it is a new Z# type. |
 
 ---
 
@@ -317,7 +317,7 @@ When the block exits early (an error or a `return`), the changes made so far rem
 
 | .NET emits | .NET imports |
 | -- | -- |
-| For scalars supported by `Interlocked`, `Atom<T>` is erased: assignment, `Exchange`, `ExchangeIf` and `\|+=\|` become `Interlocked` calls. Other types become a runtime `Atom<T>` holding the value and a `System.Threading.Lock`; `Lock()` returns its scope and a capture block becomes a `lock`. | .NET has no atomic wrapper type. `Interlocked`, `Monitor` and `Lock` are used as normal library calls. |
+| For scalars supported by `Interlocked`, `Atom<T>` is erased: assignment, `Exchange`, `ExchangeIf` and `\|+=\|` become `Interlocked` calls. Other types become a runtime `Atom<T>` holding the value and a `System.Threading.Lock`; `Lock()` returns its scope and a capture block becomes a `lock`. TBD: `Interlocked` needs a `ref` to the backing field of an `Atom<T>` property. | .NET has no atomic wrapper type. `Interlocked`, `Monitor` and `Lock` are used as normal library calls. |
 
 ---
 
@@ -335,7 +335,7 @@ Reads have acquire and writes release semantics, as in .NET. A full memory fence
 
 | .NET emits | .NET imports |
 | -- | -- |
-| A `Volatile<T>` field becomes a .NET `volatile` field. For 64-bit types, which C# does not allow as `volatile`, reads and writes become `Volatile.Read` and `Volatile.Write`. | A .NET `volatile` field is a `Volatile<T>`. |
+| A `Volatile<T>` field becomes a property over a .NET `volatile` backing field. For 64-bit types, which C# does not allow as `volatile`, reads and writes become `Volatile.Read` and `Volatile.Write`. | A .NET `volatile` field is a `Volatile<T>`. |
 
 ---
 

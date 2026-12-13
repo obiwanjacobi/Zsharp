@@ -35,7 +35,7 @@ A third level, the operand categories (arithmetic, logical, string, structural, 
 | Binary | `B` | Between two operands, with a space on both sides | `a + b` |
 | Postfix | `Post` | Directly after an operand (no space) | `v?`, `a#size` |
 | Operand | `Op` | Where a name or value stands | `_`, `_id`, `_.Name` |
-| Pattern | `Pat` | A `match` arm or a `#` rule line: an operator may have no left operand | `> 100 ->`, `#value > 0` |
+| Pattern | `Pat` | A `match` arm or a `#` rule line: an operator may have no left operand | `> 100 ->`, `# value > 0` |
 | Statement | `St` | At statement level: assignments composed around `=`, declarations, directives | `a += b`, `o :=? v`, `Opt1 = 1`, `#module` |
 
 ### Zones
@@ -217,7 +217,7 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 | `B` | `+` add, `-` subtract | ✅ |
 | `Pre` | `-a` negate, `-(0..5)` reversed sequence | ✅ |
 | `Pre` | `+a` "absolute?" | ⚠️ Undefined. ❓ |
-| `Pat` | `#value += "Abc"` starts with, `=+` ends with, `+=+` contains, and the `-` negations | ❓ Coherent "joined at this end" but shares characters with mutating `+=`. Acceptable only because `Pat` is a separate position from `St`. |
+| `Pat` | `# value += "Abc"` starts with, `=+` ends with, `+=+` contains, and the `-` negations | ❓ Coherent "joined at this end" but shares characters with mutating `+=`. Acceptable only because `Pat` is a separate position from `St`. |
 
 ### `/`: Divide / split
 
@@ -290,7 +290,7 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 | `St` | `#label:` compile-time label | ✅ |
 | `D` | `<#T>` template parameter, `(#count: U16)` template value parameter | ✅ |
 | `Post` | `a#size`, `T#max` intrinsic attributes | ✅ |
-| `Pat` | `#value > 0` type and parameter rules | ✅ |
+| `Pat` | `# value > 0` type and parameter rules | ✅ |
 | `Pre` | `#code := 0` compile-time variable, `#fn(x)` compile-time call, `#if` | ✅ |
 | `Pre` | `#$name` name as string | ✅ |
 | `St` | `#fn: ...` compile-time function | ✅ (was `#! fn:`, which collided with `#!` error) |
@@ -336,8 +336,8 @@ Core: _hand over to a compiler extension_.
 | Symbol | Core | Uses | Outliers |
 |--|--|--|--|
 | `( )` | list | parameters, arguments, tuples, list / array literals, grouping (a one-element list is its element), `ptr()` call as function object | ✅ |
-| `[ ]` | select from | index, range, slice, `[?i]`, `[*]` | ⚠️ `[x]` captures (old docs, use `\|x\|`), `[1..6)` interval notation (breaks bracket matching, drop), map literal `["k" = 1]` ❓ |
-| `{ }` | structure | anonymous structs / tuples, object construction, `{s + o}` object logic | ⚠️ `{ }` as escape from indentation (drop), `WithParent<T> { }` group (drop) ❓ map literal |
+| `[ ]` | select from | index, range, slice, `[?i]`, `[*]` | ⚠️ `[x]` captures (old docs, use `\|x\|`), `[1..6)` interval notation (breaks bracket matching, drop), map literal `["k" = 1]` (drop: `{ ["k"] = 1 }`) |
+| `{ }` | structure | anonymous structs / tuples, object construction, field lists (in order, by name, mixed), map literals with indexer entries `{ ["k"] = 1 }`, `{s + o}` object logic | ⚠️ `{ }` as escape from indentation (drop), `WithParent<T> { }` group (drop) |
 | `[[ ]]` | decorator | `[[Attr]]`, `[[p: Attr]]`, `[[: Attr]]` | ✅ ❓ alternatives kept open (see below) |
 | `[< >]` | .NET code attribute | `[<Serializable>]` an attribute _type_ (`<>` = type) | ✅ ❓ |
 | `[( )]` | function decorator | `[(Trace)]` a decorator that _is_ a function: code injection (`()` = call) | ✅ ❓ |
@@ -450,5 +450,5 @@ These are the cases where the same characters end up with two meanings in the sa
 7. ~~Operators for `Ref<T>`, `Atom<T>`: new symbols or none?~~ ✅ None. Only `?` `!` `^` are type operators (see Type operators).
 8. ~~`|>` pipe: allowed exception in the `|` family?~~ ✅ No pipe. Dot-call works on any first parameter; `self` is only about binding.
 9. ~~`@` as the "compiler extension" symbol: include `@inline` and keyword escape?~~ ✅ `@` only prefixes structured literals. Inline is a decorator, keyword escape is `''if''`.
-10. Map literal: `{ "k" = 1 }`, `[ "k" = 1 ]`, or constructor only?
+10. ~~Map literal: `{ "k" = 1 }`, `[ "k" = 1 ]`, or constructor only?~~ ✅ A field list with indexer entries: `{ ["k"] = 1 }`.
 11. Cascading `||` / `&&` (and `is` value patterns): keep, or use `in` with values, ranges and lists of ranges (`c in (['a'..'z'], ['A'..'Z'])`)? Parked.

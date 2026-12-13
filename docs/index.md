@@ -33,4 +33,5 @@ You can [join the Z# Discord server](https://discord.gg/5r9YMXHrYU).
 - [x] Folders are namespaces (structure is 1:1)
 - [x] No struct inheritance, only containment: `_: BaseStruct`
 - [ ] Add some sort of customization (lambda) to object mapping
-- [ ] 
+- [ ] Bring back open/closed struct hierarchy from parked.
+- [ ] Fix struct var initialization: `s := Struct` or variants of this.

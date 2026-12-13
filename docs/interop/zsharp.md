@@ -133,7 +133,7 @@ Public static methods are normal functions with the name of the class prefixed t
 
 Public extension methods are represented as self-bound (this) functions (if we can detect those).
 
-> How do you instantiate a new instance of a .NET class?
+A .NET class is created with a [field list](../lang/structures.md#field-lists) (constructor parameters and members by name) or a type constructor function: `Map<Str, U8>(42)`.
 
 Call the Constructor function: `o: MyObj = MyObj(42)`.
 

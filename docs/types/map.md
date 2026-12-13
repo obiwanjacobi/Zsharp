@@ -19,16 +19,25 @@ indexer: <K, V>(self: Map<K, V>, key: K, val: V)
 
 ## Map Initializers
 
-> TBD what would be the syntax to declaratively define a map?
+A map is initialized with a [field list](../lang/structures.md#field-lists) of indexer entries: `[key] = value`.
 
 ```csharp
-map := ["key1" = 1, "key2" = 2, "key3" = 42]
-map := {
-    "key1" = 1
-    "key2" = 2
-    "key3" = 42
-}
+m: Map<Str, U8> = { ["key1"] = 1, ["key2"] = 2, ["key3"] = 42 }
+m := { ["key1"] = 1, ["key2"] = 2 }     // inferred: Map<Str, U8>
+m: Map<Str, U8> =
+    ["key1"] = 1
+    ["key2"] = 2
 ```
+
+Without an expected type, the map type is inferred from the entries. When it cannot be inferred, it is a compile error. A bare name is always a field, never a key: `{ key1 = 1 }` is not a map.
+
+Construction parameters are passed to the type constructor function: `m := Map<Str, U8>(42)` (capacity).
+
+> TBD: Combining construction parameters and a field list.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| Indexer sets after construction, like a C# index initializer. | Any .NET type with an indexer can be initialized with `[key] = value` entries. |
 
 ---
 
@@ -68,12 +77,7 @@ Allow maps to be passed as parameters to any function.
 fn: (p1: U8, p2: Str)
     ...
 
-// use tuple syntax to create maps?
-// How is this not a struct?
-m := {p1 = 42, p2 = "42"}
-// special syntax?
-m := {p1 <= 42, p2 <= "42"}
-m := {p1 .= 42, p2 .= "42"}     // for structs specifically?
+m := { ["p1"] = 42, ["p2"] = "42" }
 fn(m)
 
 fn2: (p1: U8, p2: Str, p3: U16?)
@@ -86,20 +90,14 @@ fn2(m)
 > Keys MUST match field (struct) or parameter (function) names! (cannot fully check at compile time)
 > Throw errors or not?
 >
-> Current model: object literals initialize fields with `=` (`{ fld1 = 42 }`). `<=` is the mapping operator, not a field initializer. The map literal syntax is open (Symbol Charter, open decision 10).
+> Current model: object literals initialize fields with `=` (`{ fld1 = 42 }`) and indexer entries with `[key] = value`. `<=` is the mapping operator, not a field initializer.
 
 ---
 
 Allow map syntax to be equal to object syntax - as a dynamic object.
 
 ```csharp
-// use array/list syntax to create maps? (associative arrays)
-m := (a = 42, b = "42")
-// or object syntax?
-m := {p1 = 42, p2 = "42"}
-// or special object syntax?
-m := {p1 <= 42, p2 <= "42"}  // '<=' is reserved for mapping!
-m := {p1 = 42; p2 = "42"}    // different separator?
+m := { ["a"] = 42, ["b"] = "42" }
 
 // what is the syntax for accessing dynamic properties?
 x := m.a

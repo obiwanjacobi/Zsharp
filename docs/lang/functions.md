@@ -237,6 +237,8 @@ namedFn(42, p2 = 0x4242)        // ok, p in order, rest named
 namedFn(0x4242, p = 42)         // ok, unnamed is only one left
 ```
 
+Arguments are a field list, see [Field Lists](structures.md#field-lists).
+
 ---
 
 ### Variable number of parameters
@@ -392,7 +394,7 @@ fn: (p: U8, s: Str)
     ...
 
 // anonymous type
-a := { s := "42", p := 42 }
+a := { s = "42", p = 42 }
 fn(...a)
 
 // map (syntax undetermined)
@@ -514,20 +516,20 @@ Some types could have default validations without the code having to explicitly 
 - `Enum` (interop): validate standard .NET Enum values to lie inside the defined range.
 - more?
 
-> TBD
-
-Some way to do basic parameter validation in a structured manner.
+Parameters are validated with rules, the same mechanism as [Field Validation](structures.md#field-validation): a line starting with `#` is a rule.
 
 ```csharp
-fn: |c|<T>(p1: U8, p2: Str): Bool
-    // same rules as for types?
-    #p1 =< 42
-    #p2.Length < 100
+fn: (p1: U8, p2: Str): Bool
+    # p1 =< 42
+    # p2.Length < 100
     ...
 ```
 
-These validation rules could then be emitted as a separate function that can be inlined at the call site to prevent 'expensive' calls only to find out the params were not valid.
-This is only useful when the calls are expensive enough, so not for normal in process calls that require no dispatching, marshalling or any other type of processing. Then the validation is done inside the function.
+The compiler generates a validation function with the same parameters. It is called before the function body runs, and callers can call it themselves. A failed rule is an `Error`.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A validation method with the same parameters (same accessibility as the function), called at the start of the method. | n/a |
 
 ### Parameter Inference
 
@@ -834,25 +836,6 @@ boundFn(s)
 | -- | -- |
 | A self-bound function is a member method of the type when the type is compiled in the same project. Otherwise it is an extension method. | Instance methods and extension methods of .NET types are self-bound functions. |
 
-Alternate syntax?
-
-```csharp
-// implicit self
-MyStruct.boundFn: (p: U8)
-    // still use the 'self' keyword
-    self.fld1 = p
-    // or a shortened version?
-    .fld1 = p
-```
-
-```csharp
-// isolate explicit self from params
-boundFn: (self: MyStruct)(p: U8)
-    self.fld1 = p
-    // or a shortened version?
-    .fld1 = p
-```
-
 ---
 
 ### Self Type Navigation
@@ -1134,6 +1117,29 @@ FunctionCall: (self: Struct1)   // or operator by name
 
 ---
 
+## Type Functions
+
+A type function lives in the namespace of a type. It has no `self` parameter. It is declared at module level, outside the type block (inside the block it would read as a field).
+
+```csharp
+MyStruct
+    ...
+
+MyStruct.Fn: (p: U8): Bool
+    ...
+
+// call
+b := MyStruct.Fn(42)
+```
+
+Access follows the same rules as other module functions. A type function of a template type is declared as `MyStruct<T>.Fn`.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A static method of the type when the type is compiled in the same project. Otherwise a C# 14 static extension member. | A .NET static method is a type function: `Console.WriteLine("")`. A static factory method is called by name: `Map.Create(...)`. |
+
+---
+
 ## Type Constructor and Conversion Functions
 
 A function with the same name as a (struct) type is considered a Type Constructor function. A conversion function is considered a variation of a type construction function.
@@ -1159,6 +1165,10 @@ MyType: (self: MyType, merge: Mut<Opt<MyType>>): MyType
 ThatType: (self: MyType): ThatType
 ThatType: (self: MyType, p: U8): ThatType
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| TBD: a .NET constructor or a static factory method? | A .NET constructor is a type constructor function: `Map<Str, U8>(42)`. A static factory method is a [type function](#type-functions), called by name: `Map.Create(...)`. |
 
 ---
 
@@ -1411,7 +1421,7 @@ Example progress reporting with event callback:
 
 ```csharp
 IntPercent: U8
-    #value = (0..101)   // 0-100
+    # value = (0..101)   // 0-100
 ProgressEventArg
     progress: IntPercent
 ProgressEvent<T>: (self: T, arg: ProgressEventArg) _
@@ -2010,6 +2020,8 @@ https://github.com/apple/swift-evolution/blob/main/proposals/0289-result-builder
 
 > not having to use `()` on function calls with one parameter could be a help here.
 
+Also: writing hierarchical data inline (YAML/JSON/XAML/XML-like) in a structured way, as Z# code. The pure-data part is covered by [field lists](structures.md#field-lists) (nested `{ }`, the block form, `[key] =` entries). Open is the function-call part: children created by calls, and loops and conditions inside the tree. See also the embedded DSLs in [Literals](../lexical/literals.md).
+
 ---
 
 Allow functions that have no literal implementation but a generator is called during compilation to supply the implementation. Works with decorators and weak functions references? (Same as Roslyn Source Generators)
@@ -2029,29 +2041,6 @@ Temporal coupling to function execution. Disconnect the availability of the call
 
 A call to a function is queued (persisted or not).
 The calling site continues when a response is received.
-
----
-
-> TBD
-
-Type Functions
-
-Functions that live inside the namespace of a type.
-Static methods in C#.
-
-To avoid a clash with alternate syntax for bound functions - where the typename indicates the type of the `self` parameter. Not needed if the syntax can be parsed and the symbols resolved.
-
-```csharp
-MyStruct
-    ...
-
-// use 'namespace' syntax?
-MyStruct.Fn: (p: U8): Bool
-    ...
-
-// call
-b := MyStruct.Fn(42)
-```
 
 ---
 
