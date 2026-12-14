@@ -618,6 +618,47 @@ Markers can be combined: `Open<Id<Mut<Ref>>>`. The order of markers does not mat
 
 > These markers and the way they stack may change.
 
+> TBD. For some templates the parameter is more important in understanding the code than the templated-type. This is especially true for wrapper templated-types.
+
+```csharp
+// this is fine, the template param is the item type.
+list : List<I8> = (1, 2, 3, 4)
+
+// Here the type changes (to Atom) because we want some 'service' (atomicity) for our value.
+// But the U8 value is still the most important aspect of the code.
+val : Atom<U8> = 42
+
+// wrapper-type operators help restore the focus to the type of the value,
+// but only Opt (?), Err (!) and Mut (^) have one. Atom<T> is written by name.
+val : U8^
+
+// but combining multiple wrapper types makes it cryptic
+// (mutable optional U8 or error)
+val : U8?^!
+
+// what if we could reverse order for wrapper-types
+// and cascade combine multiple of them?
+// syntax to be determined:
+val : U8.<Atom, Opt, Ptr, Mut>
+```
+
+### Compile-time Types
+
+Types that exist only in the compiler. They are never emitted and can only be used for `#` (compile-time) parameters and compile-time code. Their names start with `Meta`.
+
+| Type | Value | Substituted as |
+| -- | -- | -- |
+| `MetaProperty<T, V>` | A field of `T` with value type `V`: `Order#amount` | The field access: `item.amount` |
+| `MetaFn<...>` | A function | A direct call to a runtime function; a compile-time only (`#`) function is copied in as a local function (see [Code Template Parameters](templates.md#code-template-parameters-inlining)). The signature notation follows `Fn<>` (see [Functions](functions.md)). |
+
+- Types are passed in `< >`: there is no compile-time type value.
+- A `Meta` type in a runtime position (a runtime parameter, a field, a variable) is a compile error.
+- In runtime code a field reference is only used through a library function, which the compiler emits as .NET reflection: `propertyOf(Order#amount)` becomes `typeof(Order).GetProperty("Amount")`.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| Nothing: the values are substituted at compile time. | n/a |
+
 ---
 
 ### Types Operators
@@ -855,6 +896,8 @@ MyType = OtherType<Complex<U8>, Str>
 ```
 
 During compilation all references to type aliases are replaced with their original types. Compiler-issues _are_ reported using the original type alias name.
+
+Aliases are declared at module level only, not inside code blocks or function bodies (there `x = y` is an assignment).
 
 ---
 

@@ -159,6 +159,8 @@ MyDerived
 
 Only one structure can be used as a base type. Several structures can be embedded with `_` fields.
 
+> TBD: `MyDerived: MyStruct` followed by fields looks like inheritance, which structures do not have. Disallow adding fields under a structure base: `MyStruct: Struct _` (no fields) stays a new distinct type with the same fields (like `Age: U8 _`), and fields are added with `_: Struct` or `Struct <+ { ... }`. Affects the base example above, the note in [Structural Type Construction](types.md#structural-type-construction) and `MyStruct<#T>: T` in [Templates](templates.md#structure-templates).
+
 A name clash between embedded fields, or between an embedded field and a field of the defining structure, is a compile error.
 
 A structure that contains or embeds another structure is not that structure: `MyDerived` cannot be used where a `MyStruct` is expected.
@@ -377,11 +379,11 @@ f1 := s.fld1             // dot notation
 f2 := s[MyStruct#fld2]   // indexed by name(of) at compile time (metadata)
 ```
 
-Accessing a field by a name that is only known at runtime is done with a library function (reflection).
+Accessing a field by a name that is only known at runtime is done with a library function (reflection): `propertyOf("MyProperty")`.
 
 The type of a nested field is referenced as `Outer.Nested` (see [Nested Declaration](#nested-declaration)): `sub: Struct.NestedStruct`.
 
-> TBD: The compile-time form `s[MyStruct#fld2]` is for a field as a template parameter (see [Templates](templates.md#non-type-template-parameters)).
+The compile-time form `s[MyStruct#fld2]` is for a field as a template parameter: `MyStruct#fld2` is a [`MetaProperty`](types.md#compile-time-types) (see [Templates](templates.md#code-template-parameters-inlining)).
 
 | .NET emits | .NET imports |
 | -- | -- |

@@ -786,7 +786,7 @@ aliasFn = fn
 aliasFn(42)
 ```
 
-Aliases are syntactic sugar that are resolved at compile time.
+Aliases are syntactic sugar that are resolved at compile time. Aliases are declared at module level only, not inside code blocks or function bodies (there `x = y` is an assignment).
 
 ---
 

@@ -2344,3 +2344,174 @@ Pre-conditions would be parameter validation and post-conditions would be an uni
 See also [Parameter Validation in Functions](functions.md#parameter-validation).
 
 It is much harder to define the behavior of a function it has on state or the logical relation of it's return values.
+
+## Templates
+
+From [templates.md](lang/templates.md). Resolved: compile-time values in `( )` with `#`, types in `< >`; rule lines for metadata restrictions; CRTP on a reference-struct.
+
+As well as
+
+```csharp
+CRTP<T>
+    Super: T
+
+Usage : CRTP<Usage>
+    //Super: Usage
+```
+
+Restrict the template parameter based on metadata (traits?).
+
+```csharp
+// restricting on metadata?
+// Type rules syntax? See Custom Data Types
+// Two '#' chars looks weird
+TemplateType<#T#bits=8>  // '=' conflicts with parameter default
+    field: T
+
+// in combination with parameter default
+TemplateType<#T#bits(8)=U8>  // not same as type rules syntax
+    field: T
+
+// special custom data type syntax?
+ParamType:
+    #bits = 8
+// apply rules to T and have parameter default (U8)
+TemplateType<#T: ParamType=U8>
+    field: T
+```
+
+fn<#T>(#ret: T): T
+    return ret
+
+// Can we infer T?
+n := fn<42>()        // n: U8 = 42
+s := fn<"Hello">()   // s: Str = 'Hello'
+
+Dimensioning data structures. Structure parameters.
+
+```csharp
+DataStruct(#count: U16):
+    Names: Str[count]           // <= TDB
+    Names: Array<Str>(count)    // or this?
+
+// both type template and compile-time parameter
+DataStruct<#T>(#init: T):
+    fld1: T = init
+
+s := DataStruct<U8>(42)
+
+// can structures also have normal parameters?
+// interpret this as a primary constructor?
+// No: we have syntax for constructing a struct
+DataStruct(count: U16):
+    Names: Str[count]           // <= TDB
+    Names: Array<Str>(count)    // or this?
+
+//!!!! ambiguous syntax
+// function calls look the same as type instantiation
+s := MyStructure<U8>(42)    // type init
+f := MyFunction<U8>(42)     // function invocation
+
+// fix by changing the type syntax
+s : MyStructure<U8>(42) = { ... }   // type init
+f := MyStructure(42)                // constructor/convertor function
+```
+
+> We don't have syntax for statically dimensioning an array (list), yet!
+
+```csharp
+sumField: <T, #F>(items: Array<T>): U32
+    total :=^ 0
+    loop item in items
+        total = total + item[F]     // F is a field reference
+    return total
+
+sumField<Order, Order#amount>(orders)
+```
+
+> TBD
+
+- Generics: Auto extract a non-generic base representation that contains all non-generic code of a templated generic definition. This extraction considers all types and their (self) bound functions without any generic parameters. The result would be a C# base class with all the non-generic members and derived from that the specific generic class with all the generic members. Perhaps have a code decorator to opt-in into this 'feature'.
+
+From templates.md, Type Template Parameter Inference (replaced by an example without the parked `Transform`):
+
+Can we get this to work also?
+
+```csharp
+transform: <T: Transform<S, D>, S, D>(self: T, source: S): D
+
+// from the specified 'T' the 'S' and 'D' types are inferred.
+
+t: Transform<Struct1, Struct2> = ...
+s1 := ...
+s2 := transform(t, s1)
+```
+
+## Compile-time Types
+
+Resolved: own `Meta*` compile-time types (`MetaProperty<T, V>`, `MetaFn`), only for `#` parameters; runtime reflection through a library function. See [Compile-time Types](lang/types.md#compile-time-types).
+
+> TBD: A field as a template parameter (probably yes), a special case of a code template parameter: code written once that works on a field chosen by the caller, using a compile-time field reference (see [Field Indexing](structures.md#field-indexing)).
+
+> TBD: The compile-time form `s[MyStruct#fld2]` is for a field as a template parameter (see [Templates](templates.md#code-template-parameters-inlining)).
+
+From templates.md (covered by inference from a restriction; unapplied templates are not allowed):
+
+> TBD
+
+Allow for multiple/nested levels of type params?
+
+```csharp
+MyType<#M<#T>>    // requires M to have one T
+    ...         // use M and T?
+```
+
+With restrictions:
+
+```csharp
+MyType<#M: Struct<#T: OtherStruct>>
+```
+
+From templates.md (covered by inference from a restriction, Template Alias and Template Parameter Defaults):
+
+> TBD
+
+Usage of the same template parameter at different places.
+
+```csharp
+// usage
+MyType<OtherType<SameType1, SameType2>, SameType1, SameType2> myType
+
+// type template alias
+MyOtherType<T1, T2> = MyType<OtherType<T1, T2>, T1, T2>
+// usage of alias
+MyOtherType<SameType1, SameType2> myOtherType
+
+// use template param as default for other template param
+ReuseType<T1, T2=T1>
+    ...
+```
+
+From templates.md, Code Template Parameters (resolved: runtime function called directly, `#` function copied in as a local function):
+
+> TBD
+
+Have a code block be substituted for a (non-type) template parameter: a [`MetaFn`](types.md#compile-time-types). Depends on `Fn<>` (see [Functions](functions.md)).
+For that we need a compile-time code reference / function pointer.
+
+The goal is to insert code into a template that is compiled as a new whole. The function will (probably) be inserted into the template instantiation as a local function.
+
+```csharp
+// takes a (non-type) function template parameter 'as code'
+repeat: (c: U8, #fn: Fn<U8>)
+    loop n in (0..c)
+        fn(n)   // need '#'? => no
+
+// optionally use # to not emit the fn in the binary
+#doThisFn: (p: U8)
+    ...             // <= body is inserted into the template
+
+// compiled as a new function (body)
+repeat(42, doThisFn)
+// will execute doThisFn (body) 42 times (p=0-41)
+```
