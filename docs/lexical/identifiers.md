@@ -54,7 +54,7 @@ This allows some language features where an identifier/label/symbol refers to so
 | Label | Code | Type | Description |
 | -- | -- | -- | -- |
 | var | `x: U8` | Type | Variable declaration |
-| fn | `fn: (p: U8): U8` | FunctionType | Function declaration |
+| fn | `fn: (p: U8) -> U8` | FunctionType | Function declaration |
 | struct | `MyStruct` | Type | Structure declaration |
 | field | `fld: U8` | Type | Field declaration |
 | loop | `#outer: loop 42` | LocationType | Loop identifier* |
@@ -76,6 +76,12 @@ Identifiers are the same when:
 - `_` are ignored (removed) when comparing, except a leading `_` (see [Private](#private)).
 
 > TBD: exclude function names from having to match case of first letter of function name? That would allow for fully adapting your own naming conventions - at least for functions. Types still have to start with a capital first character.
+>
+> TBD: Matching names between two declarations. Several places match by name ignoring case: deconstruction by name ([Assignment](../lang/assignment.md#deconstructing-a-structure), `field1, field3 = ...s` from `Field1`, `Field3`), spreading fields into .NET parameters ([Assignment](../lang/assignment.md#deconstructing-function-parameters)) and .NET constructor parameters versus members ([Structures](../lang/structures.md#field-lists), `name` versus `Name`). With the identifier rules (first letter exact) a lower case variable or parameter never matches an upper case field. Options:
+>
+> - A. Identifier rules everywhere: these examples have to change, and spreading a field into a parameter only works when the first letter matches.
+> - B. Identifier rules for names written in code (named arguments, field lists); ignore case only where the compiler matches the names of two declarations (spread, deconstruction, .NET constructors).
+> - C. Identifier rules, with one exception: the first letter is also ignored when a parameter or variable name is matched to a field or property name.
 
 ---
 
@@ -84,14 +90,14 @@ Identifiers are the same when:
 Using a discard `_` in an identifier is ignored during matching.
 
 ```csharp
-My_Function: (p: U8)
+My_Function: (p: U8) =
     ...
 
 Myfunction(42)  // calls My_Function
 
 //----
 
-Myfunction: (p: U8)
+Myfunction: (p: U8) =
     ...
 
 My_Function(42)  // calls Myfunction
@@ -100,10 +106,10 @@ My_Function(42)  // calls Myfunction
 When an identifier only consists of a discard `_` it indicates it is not used.
 
 ```csharp
-myFn: (_: U8): U8    // param not used
+myFn: (_: U8) -> U8 =    // param not used
     ...
-_ = myFn(42)        // return value not used
-
+_ := myFn(42)       // return value not used
+ok := Int32.TryParse("42", _)   // out value not used (see Out Parameter Call Styles in Functions)
 ```
 
 ### Private
@@ -129,7 +135,7 @@ s.[intellisense does not show _id outside the module]
 A reference to a private identifier must also use the leading `_`.
 
 ```csharp
-fn: (self: MyStruct): U32
+fn: (self: MyStruct) -> U32 =
     return self._id     // ok
     return self.id      // error! 'id' is private: use '_id'
 ```
@@ -140,9 +146,9 @@ Module-level symbols are private by default anyway and are made public with `#pu
 > Do we want to give meaning to identifiers ending with a `_`? Could we use this for weak-functions (or weak-anything)?
 
 ```csharp
-_privateFn: ()
+_privateFn: () =
     ...
-publicFn: ()
+publicFn: () =
     ...
 ```
 
@@ -182,7 +188,7 @@ Fully qualified names in code are resolved during compilation.
 
 ```csharp
 // this should not require an #use statement
-fn: ()
+fn: () =
     System.Console.WriteLine("Hello World")
 ```
 
@@ -222,11 +228,11 @@ To interop with .NET properties the `get_` and `set_` prefixes are used to targe
 
 ```csharp
 // static property
-get_MyProp: (): U8
+get_MyProp: () -> U8 =
     return 42
 
 // instance property
-get_MyProp: (self: MyStruct): U8
+get_MyProp: (self: MyStruct) -> U8 =
     return self.field1
 
 // call static property
@@ -253,7 +259,7 @@ Almost all identifiers can be aliased, given a new name that is resolved at comp
 An Alias is created by assigning it an existing identifier.
 
 ```csharp
-Fn: (p: U8)
+Fn: (p: U8) =
     ...
 
 MyAlias = Fn
@@ -276,8 +282,6 @@ MyEmptyAlias(42)
 ```
 
 - How do we know what type this alias represents (function, struct etc)?
-
-- Can aliases be exported from a module or are they always local to the module they're declared in?
 
 - do we want an operator for aliases where the symbol-name being aliased is not in scope?
     `=` => both symbol name and alias are in scope. `alias = symbolName`

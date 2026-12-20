@@ -35,3 +35,4 @@ You can [join the Z# Discord server](https://discord.gg/5r9YMXHrYU).
 - [ ] Add some sort of customization (lambda) to object mapping
 - [x] Bring back open/closed struct hierarchy from parked.
 - [ ] Fix struct var initialization: `s := Struct` or variants of this.
+- [ ] Change fun type signature to use `->` for return.

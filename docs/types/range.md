@@ -175,14 +175,14 @@ flt := (0.0..1.0 / 0.2)  // 0.0, 0.2, 0.4, 0.6, 0.8
 
 ```csharp
 Iter<S, T>      // interface
-    Next: (self: S): Bool _
-    Current: (self: S): T _
+    Next: (self: S) -> Bool = _
+    Current: (self: S) -> T = _
 ```
 
 ```csharp
-GetIter: <T>(self: Array<T>, rng: Range?): Iter<T>
-GetIter: <T>(self: List<T>, rng: Range?): Iter<T>
-GetIter: <T>(self: Slice<T>): Iter<T>
+GetIter: <T>(self: Array<T>, rng: Range?) -> Iter<T>
+GetIter: <T>(self: List<T>, rng: Range?) -> Iter<T>
+GetIter: <T>(self: Slice<T>) -> Iter<T>
 ```
 
 ```csharp
@@ -190,13 +190,13 @@ ArrIter<T>
     arr: Ptr<Array<T>>
     i: U8
 
-Next: <T>(self: ArrIter<T>)
+Next: <T>(self: ArrIter<T>) =
     if self.arr()#Count > self.i
         i = i + 1
         return true
     return false
 
-Current: <T>(self: ArrIter<T>)
+Current: <T>(self: ArrIter<T>) =
     return self.arr()[self.i]
 ```
 

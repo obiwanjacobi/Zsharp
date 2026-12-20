@@ -69,7 +69,7 @@ Arithmetic, comparison, bitwise and logical operators.
 | `%%` | ArithmeticModulo | Modulo (negative numbers) |
 | `( )` | - | Infix Operator Precedence, Function Call, List Literal, Tuple/deconstruct |
 | `=` | IsEqual | Equals (value equality, `is` for identity?) |
-| `<>` | IsNotEqual | Not Equals (value inequality, `is not` for identity?) |
+| `<>` | IsNotEqual | Not Equals |
 | `>` | IsGreaterThan | Greater than |
 | `<` | IsLesserThan | Smaller than |
 | `>=` | IsGreaterEqual | Greater or Equal |
@@ -168,7 +168,7 @@ So instead of `if c = 42 or c = 101` you can write something like `if c = 42 || 
 | `!!` | Possible Exception (on return type) TBD |
 | `?` | Optional variable or parameter/return value / boolean operator / fallback |
 | `?=` | Optional variable conditional assignment |
-| `->` | Match case continuation / Line continuation (instead of indent) / fun decl return type (instead of `:`)? |
+| `->` | Match case continuation / Line continuation (instead of indent) / return type of a function signature |
 | `#` | (Type) Attribute access / Execute at compile-time |
 | `#` | Compile-time code definition |
 | `#!` | Compile-time error |
@@ -204,13 +204,13 @@ x := o ?+ a
 > TBD: chaining bools with `?` => No, use `or`.
 
 ```csharp
-tryFn(p: U8): Bool
+tryFn: (p: U8) -> Bool =
     ...
 
 b = tryFn(42) or tryFn(101)
 
 // self-bound example
-tryFn(self: Str, p: U8): Bool
+tryFn: (self: Str, p: U8) -> Bool =
     ...
 
 s := "42"
@@ -236,7 +236,7 @@ To be determined:
 | `$` | to-string / auto-constant string checked by compiler / String formatting parameter |
 | `!` | reserved (factorial?) |
 | `?.` | Safe Navigation |
-| `=>` | used in mapping / some sort of (forward) assignment? (implies?) |
+| `=>` | lambda: `(p) => body` |
 | `<=` | map structure / assign struct properties / copy instance |
 | `()` | Function Object operator |
 | `<=>` | Swap operator? / bi-directional mapping operator |
@@ -269,6 +269,8 @@ x := root.collection[?0]    // x: Opt<T>
 ```
 
 Use of safe navigation (in any form) always results in an Optional `Opt<T>` that is nothing if the path could not be navigated completely.
+
+The prefix form is the same mechanism as calling with optional arguments: `?fn(v)` skips the call when an optional argument is missing (see [Optional Parameters](../lang/functions.md#optional-parameters)). A prefix `?` on an expression makes it skip when any optional value in it is missing.
 
 Expression Type of safe navigation - specifying a default value:
 
@@ -588,7 +590,7 @@ people := { Name = arr.>Name, Age = arr.>Age }
 ```csharp
 // Does it work the same with functions?
 
-fn: (self: Person): Str
+fn: (self: Person) -> Str =
     return "$self.Name is $self.Age years old."
 
 // returns "'name' is 'age' years old." for all persons in the array
@@ -597,7 +599,7 @@ names := arr.>fn
 // Do we allow more function parameters?
 
 // 'self' param is array item-type
-fn: (self: Person, magic: U8): Str
+fn: (self: Person, magic: U8) -> Str =
     return "$self.Name called with $magic."
 
 // calls fn with magic=42 for all persons in the array
@@ -683,15 +685,9 @@ opt :=? a    // opt: Opt<U8>
 mut: Mut<U8>    // declare mutable
 mut =^ a
 
-// as parameters inline
-fnErr(!a)
-fnOpt(?a)
-fnImm(^a)
-
-// or named parameters
-fnErr(err =! a)
-fnOpt(opt =? a)
-fnImm(imm =^ a)
+// as parameters: a plain value passes to an Err<T> / Opt<T> parameter without a marker
+fnErr(a)
+fnOpt(a)
 ```
 
 > Or are these conversions implicit? No.

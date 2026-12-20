@@ -23,7 +23,7 @@ Error types and exception types are distinct type hierarchies: an `Error` type i
 The `!` on the return type indicates the function can return an error.
 
 ```csharp
-errorFn: (): U8!
+errorFn: () -> U8! =
     return Error("Failed")
 ```
 
@@ -39,7 +39,7 @@ voidFn: ()!
 A function without `!` cannot return an error.
 
 ```csharp
-noErrorFn: ()
+noErrorFn: () =
     return Error("Failed")  // error! no error return type
 ```
 
@@ -50,7 +50,7 @@ noErrorFn: ()
 The `!!` on the return type documents that the function may throw an exception.
 
 ```csharp
-exceptionFn: (): U8!!
+exceptionFn: () -> U8!! =
     ArgumentException("Not good", "param1").throw()
 ```
 
@@ -70,10 +70,10 @@ ArgumentException(message="Not good", paramName="param1").throw()
 When the result of a function call is not matched, its value is used as the plain type `T`. If the call fails, the failure is passed on to the caller.
 
 ```csharp
-couldWork: (): U8!
+couldWork: () -> U8! =
     ...
 
-myFunc: (): Bool!
+myFunc: () -> Bool! =
     b := couldWork()    // b: U8 (not Err<U8>)
     use(b)              // only reached when couldWork succeeded
 ```
@@ -83,7 +83,7 @@ myFunc: (): Bool!
 An `Err` value can only propagate if the calling function can return it: its return type must also be `!`. Otherwise it is a compile error and the error must be handled with a `match`.
 
 ```csharp
-noErrorFn: (): Bool
+noErrorFn: () -> Bool =
     b := couldWork()    // error! unhandled Err: match it or mark the function '!'
 ```
 
@@ -140,7 +140,7 @@ Handling failures of multiple statements together (the former `try` block). That
 
 ```csharp
 // using local functions as scope
-steps: (): U8!
+steps: () -> U8! =
     a := step1()
     b := step2(a)
     return step3(b)
@@ -161,7 +161,7 @@ v := match
 A shorthand for "on any error use this value". The twin of `??` for optionals. This does not cover exceptions.
 
 ```csharp
-parse: (s: Str): U8!
+parse: (s: Str) -> U8! =
     ...
 
 // only for Err<T> errors, not exceptions.

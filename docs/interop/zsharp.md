@@ -154,9 +154,9 @@ We probably don't need a `Ref<T>` if we handle Reference Types and Value Types t
 o = Object()    // ref type
 i = Unit32(42)  // (native) value type
 
-fnByVal: (o: Object, i: Uint32)
+fnByVal: (o: Object, i: Uint32) =
     ...
-fnByRef: (o: Ptr<Object>, i: Ptr<Uint32>)
+fnByRef: (o: Ptr<Object>, i: Ptr<Uint32>) =
     ...
 
 // will make copies of both o and i
@@ -183,7 +183,7 @@ import System
 MyType: Object
     MyExtraField: U8
 
-MyType: (self: MyType, p: U8)
+MyType: (self: MyType, p: U8) =
     Object(self)        // call base class constructor
     ...
 ```
@@ -200,35 +200,51 @@ For each .NET class that has public (protected) members an implicit interface is
 
 - Z# does not allow fields on interfaces.
 
-> Overriding virtual / new Methods
-
-A Z# function bound to the derived class `self`, with the exact same name (Identifier) and parameters will override the base implementation.
-
-```csharp
-import System
-
-MyStruct: Object
-
-ToString(self: MyStruct): Str
-    // cast self to base type to call base fn
-    return ToString(self.Object())
-
-o: Object = MyStruct
-    ...
-
-s = o.ToString()    // calls ToString on MyStruct
-```
-
-- what if the overridden method is not virtual (error?)
-- what if calling base method is not available or not the direct base class (but deeper)? => Error!
-
-Implementing a (C#) `new` function to replace an old function on a class is not supported. Simply give the new function a (slightly) different name. Or allow it implicitly or give a warning or add keyword/decorator?
+> Overriding virtual / new Methods: see [Inheritance and Virtual Members](#inheritance-and-virtual-members).
 
 > .NET class method overloads.
 
 - what type of method resolving is required?
 - can it all be done at compile time?
 - should we give overloaded methods a special name to differentiate between them (method, method1, method2)?
+
+### Inheritance and Virtual Members
+
+How the C# inheritance variations show up in Z# (see [Overriding Self Bound Functions](../lang/functions.md#overriding-self-bound-functions)).
+
+| C# | Z# |
+| -- | -- |
+| `class C` (not sealed) | An open reference-struct (`Open<Ref>`): C# classes are open by default. |
+| `sealed class C` | A closed reference-struct (`Ref`). |
+| `abstract class C` | An abstract reference-struct: can be derived from, cannot be created. TBD: see `Abstract<T>` in [Structures](../lang/structures.md#inheritance). |
+| `static class C` | A module: only type functions, no instances. |
+| `virtual M()` | `self: Open<C>` |
+| `abstract M()` | `self: Open<C>` without a body (`= _`). |
+| `override M()` | An override with `self: Open<C>` (stays open). |
+| `sealed override M()` | An override with `self: C` (closed). |
+| `abstract override M()` (abstract again) | An override with `self: Open<C>` without a body. |
+| Non-virtual `M()` | `self: C` |
+| `new M()` (hiding) | TBD: hiding is a compile error in Z# code. Which member does a Z# call use: the one of the static type, as in C#? |
+| Covariant return (`override Derived M()`) | An override can return a more derived type. |
+| `virtual` / `abstract` properties and indexers | The accessors as functions with an `Open` self. |
+| Explicit interface implementation (`void IFoo.M()`) | TBD: only callable through the interface. How does Z# implement two interfaces with the same member? |
+| Default interface method | A default implementation (see [Interfaces](../lang/interfaces.md)). |
+| `static abstract` / `static virtual` interface members | Type functions in an interface (see [Interfaces](../lang/interfaces.md)). |
+| `virtual` / `abstract event` | TBD: with the events TBD (see [Event Handlers](../lang/functions.md#event-handlers)). |
+
+## Accessibility
+
+How the C# accessibility levels show up in Z#. Z# has `#pub` (public) and a leading `_` (private to the module), see [Pub](../modules/pub.md).
+
+| C# | Z# |
+| -- | -- |
+| `public` | Visible. |
+| `internal` | Not visible. TBD: visible with `InternalsVisibleTo` for the Z# assembly? |
+| `protected` | TBD: Z# has no `protected`. Visible to the self-bound functions of a Z# reference-struct that derives from the type (to override and to call the base implementation)? |
+| `protected internal` | As `protected` (from another assembly). |
+| `private protected` | Not visible (from another assembly). |
+| `private` | Not visible. |
+| `file` | Not visible. |
 
 ## Interfaces
 

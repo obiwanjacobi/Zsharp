@@ -38,13 +38,28 @@ a: U8 = "zlang" // error! Str cannot be 'converted' to U8
 The names of a variable must be unique inside the root scope they're used in:
 
 ```C#
-myFunc: ()          // root scope
+myFunc: () =          // root scope
     a: U8           // ok, a
     if true
         a: U8       // error! a is shadowed
 ```
 
 Root scopes are usually function-scope or for 'global' variables it is file-scope.
+
+---
+
+## Declare in a Call
+
+A variable for an `Out` argument can be declared in the call with `:=^`: a mutable variable that takes the type of the parameter (see [Out Parameter Call Styles](functions.md#out-parameter-call-styles)). It is in scope after the call, like a variable declared on its own line.
+
+```C#
+ok := Int32.TryParse("42", i:=^)    // declares i: I32
+// i = 42
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| The variable becomes a local passed as `out` (C# `out var`). | n/a |
 
 ---
 
@@ -104,16 +119,16 @@ The lifetime of any variable can be global, in the sense that the variable maint
 
 ```csharp
 // cannot see it uses global state in capture...
-fn: (): U8
+fn: () -> U8 =
     // global state accessed locally
     ::global: U8 = 42       // syntax?
     return global
 
-fn2: [global]()     // error!
+fn2: () = |global|     // error!
     ...
 
 // use capture to declare?
-fn: [global: U8](): U8
+fn: (): U8 = |global: U8|
     global += 1
     return global
 ```
@@ -123,10 +138,10 @@ fn: [global: U8](): U8
 > TBD
 
 ```csharp
-fn: (p: U8): Str
+fn: (p: U8) -> Str =
     st := 42    // how to declare a 'global' variable that is only reachable in function scope?
 
-fn: [_st: U8](p: U8): Str   // hidden capture? (requires type)
+fn: (p: U8): Str = |_st: U8|   // hidden capture? (requires type)
     use_st
 ```
 
@@ -139,6 +154,20 @@ fn: [_st: U8](p: U8): Str   // hidden capture? (requires type)
 See this as local parameter dependency injection for functions.
 
 This helps with passing necessary but non-informative parameters.
+
+> Note: The function declares a regular parameter (for example `ct: CancellationToken`); the call site may leave it out and the value comes from the context.
+>
+> - Overlap with [default parameter values](functions.md#default-parameter-values): a default is also evaluated at the call site, but its names are resolved at the function declaration. A context value is resolved at the call site.
+
+```csharp
+fn: (p: U8, c: Context) -> U8 =
+    ...
+
+c: Context =
+    ...
+fn(42, c)   // explicit
+fn(42)      // c comes from the context
+```
 
 `with` keyword starts a scope that contain the specified type instances. A list of instances can be specified separated by a comma (default list separator).
 
@@ -185,9 +214,9 @@ y := 101
 > Can `self` parameters also come from context? Is there a reason to prohibit that?
 
 ```csharp
-fn: (self: MyStruct, p: U8)
+fn: (self: MyStruct, p: U8) =
     ...
-pred: (p: U8): Bool
+pred: (p: U8) -> Bool =
     return p = 42
 
 s := MyStruct
@@ -243,14 +272,14 @@ log2: Logger = ...
 
 // no capture or params needed for context vars
 
-fn1: ()
+fn1: () =
     Ctx.LogInfo("Hello from fn1")
     // but in the end it is a runtime operation...
     // compiler will manage context-scopes (restore on fn return)
     #Ctx.Log = log2
     fn2()
 
-fn2: ()
+fn2: () =
     Ctx.LogInfo("Hello from fn2")
 ```
 
@@ -266,7 +295,7 @@ fn2: ()
 Have variables that are processed at compile time to drive the result of compiled code.
 
 ```csharp
-rtFn: (p: U8)    // runtime function (in binary)
+rtFn: (p: U8) =    // runtime function (in binary)
     ...
 
 #code := 0;    // # => compile-time var

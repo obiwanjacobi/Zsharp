@@ -108,13 +108,13 @@ The idea here is that the last expression value in the function body is automati
 See this used in functional languages, but also Rust.
 
 ```csharp
-fn1: (): Bool
+fn1: () -> Bool =
     true
 
-fn2: (p: U8): Bool
+fn2: (p: U8) -> Bool =
     p = 42
 
-fn3: (): Bool
+fn3: () -> Bool =
     fn1()
 ```
 
@@ -264,10 +264,10 @@ Loop with lambda?
 
 ```csharp
 loop i in (0..10)
-    (i) -> log("Now at {i}.`n")
+    (i) => log("Now at {i}.`n")
 
 // short syntax?
-loop (0..10) (i) -> log("Now at {i}.`n")
+loop (0..10) (i) => log("Now at {i}.`n")
 ```
 
 Loop with Function?
@@ -498,7 +498,7 @@ exit(err)           // throw exception
 `fn`, `co`, `iter` etc.. are enum values.
 
 ```csharp
-fn: (p: U8): U8
+fn: (p: U8) -> U8 =
     if p == 0 -> exit()     // abort program
     c: U8
     loop n in (0..p)
@@ -519,7 +519,7 @@ Downside is that this does not work with nested loops for instance.
 > TBD: a way to continue or break a specific outer loop in case of nested loops - or - specifying `exit()` with a variable / symbol name that identifies the instance of what to exit
 
 ```csharp
-loopFn: (p: U8)
+loopFn: (p: U8) =
     #lp1: loop n in (0..p)   // compile time label the loop?
         loop i in (0..9)
             if n + i = 42 -> exit(n)       // continue
@@ -540,23 +540,23 @@ Does the .NET compiler (or runtime) already do branchless optimization?
 
 ```csharp
 // instead of
-greater: (a: I8, b: I8): I8
+greater: (a: I8, b: I8) -> I8 =
     if a > b
         return a;
     else
         return b;
 
 // branchless (plain syntax)
-greater: (a: I8, b: I8): I8
+greater: (a: I8, b: I8) -> I8 =
     return a * I8(a > b) + b * I8(b >= a)
 
 // what syntax?
 // or let our compiler do an auto tranform?
-greater: (a: I8, b: I8): I8
+greater: (a: I8, b: I8) -> I8 =
     return (a > b) -> a, (b >= a) -> b
 
 // match?
-greater: (a: I8, b: I8): I8
+greater: (a: I8, b: I8) -> I8 =
     return match (a, b)
         (a > b) -> a
         (b >= a) -> b

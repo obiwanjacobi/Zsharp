@@ -5,10 +5,14 @@ In general converting to a type is done by using the target type name to convert
 This is very similar to [Type Constructors](types.md#Type-Constructors), which are also functions with the same name as the Type to be created. Conversion functions are seen as a special type of constructor (or factory) function. One thing that is special about them is that the first parameter is a `self` parameter of the source Type to convert from.
 
 ```csharp
-TargetType: (self: SourceType): TargetType
-TargetType: (self: SourceType, bits: Range): TargetType
-TargetType: (self: SourceType, other: X): TargetType
+TargetType: (self: SourceType) -> TargetType
+TargetType: (self: SourceType, bits: Range) -> TargetType
+TargetType: (self: SourceType, other: X) -> TargetType
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A conversion function becomes a type function `From` on the target type: a static method when the target type is in the same project, otherwise a C# 14 static extension member (see [Type Constructor and Conversion Functions](functions.md#type-constructor-and-conversion-functions)). | A static `From` method is a type function, called by name: `TargetType.From(x)`. TBD: `explicit` / `implicit` operators of .NET types. |
 
 ---
 
@@ -135,7 +139,7 @@ v: U8 = (1000 / 200).U8()
 Return type is an `Opt<T>` of the target type.
 
 ```csharp
-TryTargetType(self: SourceType, ...): TargetType?
+TryTargetType: (self: SourceType, ...) -> TargetType?
 ```
 
 ---
@@ -145,8 +149,8 @@ TryTargetType(self: SourceType, ...): TargetType?
 Force a conversion even if the meaning of the result changes.
 
 ```csharp
-ForceTargetType(self: SourceType, ...): TargetType
-DoTargetType(self: SourceType, ...): TargetType
+ForceTargetType: (self: SourceType, ...) -> TargetType
+DoTargetType: (self: SourceType, ...) -> TargetType
 ```
 
 ---

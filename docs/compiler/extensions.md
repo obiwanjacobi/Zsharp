@@ -100,12 +100,12 @@ The `self` structures that are defined mainly provide type information of the de
 Decorator functions are run at compile time (_are they?_) and should therefor use the `#` at the implementation definition to make sure the code is compile-time execution ready and are not compiled into the binary.
 
 ```C#
-#MyFnDecorator: (self: FunctionInfo, p: U8)
+#MyFnDecorator: (self: FunctionInfo, p: U8) =
     ...
 
 // the self parameter is passed implicitly
 [[MyFnDecorator(42)]]   // mark it here too?
-SomeDecoratedFn: ()
+SomeDecoratedFn: () =
     ...
 ```
 
@@ -145,7 +145,7 @@ A way to add decorators to a function or struct without needing to change that s
 
 ```csharp
 // from a 3rd party lib
-someFunction: (p: U8): U8
+someFunction: (p: U8) -> U8
 
 [[someFunction:FnDecorator]]
 [[someFunction:p:ParamDecorator]]

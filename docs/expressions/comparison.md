@@ -31,7 +31,7 @@ b := (a <> 42)?                 // :-)
 > Because both the `Equals` and the `Assignment` operators use the '`=`' symbol, it is not possible to assign values inside a comparison expression.
 
 ```C#
-myFunc: (): U8
+myFunc: () -> U8 =
     ...
 
 if a = myFunc()      // error! a is undeclared

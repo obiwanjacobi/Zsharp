@@ -1844,7 +1844,7 @@ TBD: `s[name]` through reflection or a generated lookup?
 
 ### Reference Sub-structures
 
-Replaced: a nested type is referenced as `Outer.Nested`.
+Replaced: a nested type is referenced as `Outer.Nested`. Brought back as a [member reference](lang/types.md#member-references) in Field Indexing.
 
 From structures.md, Field Indexing:
 
@@ -2515,3 +2515,1382 @@ repeat: (c: U8, #fn: Fn<U8>)
 repeat(42, doThisFn)
 // will execute doThisFn (body) 42 times (p=0-41)
 ```
+
+## Functions: Parameters, Returns and Overriding
+
+From [functions.md](lang/functions.md). Resolved: `#` overloads for literals; `Mut<T>` is the ref parameter (also for scalars), `Ref` only defines reference-structs; anonymous structures `{ }` for multiple return values; `_ := fn()` to ignore a result; functions are not virtual by default.
+
+> TBD: What about dotnet _out_ and _ref_ parameters?
+
+> `Ptr<T>` will probably be targeted toward representing an unsafe C# memory pointer. `Ref<T>` will be used to represent a managed reference (not the reference type).
+
+> TBD: it would be nice to be able to see if a variable or parameter was an literal value. Then specific logic could be applied in these cases. For instance, when a parameter is a literal, the result of the function could be made immutable?
+But that should probably be an overload of the function. And then we could use a specific type something like `Lit<T>` for the parameter type.
+
+```csharp
+// normal function
+fn: (p: U8): U8
+    ...
+
+// overload for mutable (out) argument
+fn: (p: Mut<U8>): U8
+    ...
+
+// overload for constant/literal argument
+fn: (p: Lit<U8>): U8
+    ...
+
+u: U8 = 42
+v := fn(u)   // calls normal function
+
+w: Mut<U8> = 42
+x := fn(w)   // calls mutable overload
+
+z := fn(42)  // calls the constant overload
+```
+
+- Require specifying the parameter name when a literal is used?
+
+> TBD: Does this also hold for scalar values (`p: Mut<U8>` changes the caller's variable)? Then `Mut<T>` and `Ref<T>` overlap for scalars (see below).
+
+### Out and ByRef Parameters
+
+There are several wrapper types that can be used for this.
+
+```C#
+// in parameter
+fn: (p: U8)
+    ...
+// mutable parameter
+fn: (p: Mut<U8>)
+    ...
+// out parameter
+fn: (p: Out<U8>)
+    ...
+// in/out parameter
+fn: (p: Ref<U8>)
+    ...
+```
+
+> TBD: If we assume immutable types by default and have a `Mut<T>` for mutable data, then a `Mut<T>` would represent an out parameter, `Ref<T>` a ref parameter and a normal type as a constant parameter.
+
+Alternative for out parameters is to return it as a return value.
+If multiple out parameter and/or return values exist, the return type becomes a tuple.
+
+```csharp
+// import
+// C# bool TryParse(string, out int)
+
+result := TryParse("42")
+b, i := result
+// b = true
+// i = 42
+
+// - or ? -
+option := TryParse("42")
+// option.Value = 42
+// otherwise 'nothing'
+```
+
+```csharp
+// immutable / constant parameter
+fn: (p: U8)
+    ...
+// out parameter
+fn: (p: Mut<U8>)
+    ...
+// ref (in/out) parameter
+fn: (p: Ref<U8>)
+    ...
+```
+
+That would make `Ref<T>` be also a `Mut<T>`?
+How does `ref` differ between Value and Reference types?
+
+// use an explicit struct for retval
+MyFunc(p: U8, p2: U16): MyStruct
+    return Mystruct
+        field1 = p
+        field2 = p2
+
+```csharp
+// use a tuple/anonymous struct for retval
+MyFunc(p: U8, p2: U16): (field1: U8, field2: U16)       // list notation
+    field1 = p      // this suggests named return values are mutable :-(
+    field2 = p2
+    return field1, field2
+
+MyFunc(p: U8, p2: U16): {field1: U8, field2: U16}       // object notation
+    return {
+        field1 = p
+        field2 = p2
+    }
+
+// unnamed return fields?
+MyFunc(p: U8, p2: U16): (U8, U16)
+    return p, p2
+
+// not a tuple?
+MyFunc(p: U8, p2: U16): U8, U16
+    return p, p2
+```
+
+> TBD: If can use `{}` for return value objects, can we also use them for function param objects? `fn: {p: U8, s: Str} -> {flag: Bool, length: U8}` - this would generate a params object and a return object for `fn`.
+
+> TBD: The switch from `Imm<T>` to `Mut<T>` takes away a good way to express self-const-ness.
+Is there another way to indication (non)const-ness?
+
+constFn: (self: MyStruct, p: U8): Str       // Imm is default
+constFn: (self: Imm<MyStruct>, p: U8): Str  // explicit (TBD)
+
+> How does mutability of self relate to byValue parameter passing?
+
+> `.NET`: When the type of the `self` parameter is being compiled, the function is generated as a class method. If the `self` type is external the function is generated as an extension method.
+
+### Overriding Self Bound Functions
+
+> TBD: How would that work?
+
+Type resolution is based on the type of the instance (self). If there is no function available for the (more) specialized type, its parent (base) type is used. If no function is available at all it is an error. This is compile-time resolution of polymorphism.
+
+We could also have a template that would select the correct type of function to be called at compile-time. Several options exist.
+
+> To have 'real' polymorphism, overload resolution needs to take place at runtime. .NET uses method tables linked to the (type of) instance of the object. We lack that explicit relation and we would need a dispatch function that determines the instance type and knows what functions to call on it. We could compile these self-bound functions into an object member representation in .NET, though...
+
+Manual polymorphism would make the call based on a specific list of functions.
+
+> How would you reference functions with the same name but different `self` types...?
+
+```csharp
+fn: (self: Struct1)
+    ...
+fn: (self: Struct2)
+    ...
+fn: (self: Struct3)
+    ...
+
+s = Struct2
+    ...
+
+// invented syntax for
+// - naming a function with different self types
+// - a functional operator to choose 'fn' from the list
+(fn:<Struct1>, fn:<Struct2>, fn:<Struct3>) >>? s.fn()
+// would call: 'fn: (self: Struct2)'
+
+// have a dedicated function for selecting the correct fn to call
+Visit(s, (fn:<Struct1>, fn:<Struct2>, fn:<Struct3>))
+```
+
+If `fn: (Struct2)` was not in the list, resolution would proceed based on how these structs were derived.
+
+This resolution takes place at run-time. That also allows the function list to be built up dynamically.
+
+## Call-site Mutation Marker
+
+Resolved: postfix `^` at the call site (`fn(x^)`, `s^.fn()`), required by default (compiler profile), also for `Out`, only on the root of a chain. The old prefix `fn(^a)` (wrap as mutable) is replaced.
+
+From lang/functions.md:
+
+> TBD
+
+It would be nice to see a difference on the caller site if a function is mutating the self instance or not. This would make understanding code easier.
+The idea is similar to that .NET requires out parameter using the `out` keyword on the caller site.
+
+```csharp
+constFn: (self: MyStruct, p: U8): Str
+    ...
+nonConstFn: (self: Mut<MyStruct>, p: U8): Str
+    ...
+
+s :=^ MyStruct
+    ...
+
+a := s.constFn(42)     // will not change s
+b := s.nonConstFn(42)  // will change s
+
+// syntax: to indicate the object is being changed?
+b := s<.nonConstFn(42) // '<' also used in mapper and object concatenation
+b := s*.nonConstFn(42) // '*' don't associate numeric operators? Pointer?
+b := s!.nonConstFn(42) // '!' it's not an error, but it does draw attention
+b := s&.nonConstFn(42) // '&' as a reference, or use the Ref<T> type?
+b := Ref<s>.nonConstFn(42) // use the Ref<T> type?
+```
+
+From lexical/symbols.md:
+
+| `Pre` | `fn(^a)` pass as mutable | ✅ |
+
+From lexical/operators.md:
+
+// as parameters inline
+fnErr(!a)
+fnOpt(?a)
+fnImm(^a)
+
+From lexical/operators.md:
+
+fnImm(imm =^ a)
+
+## Function Declaration Syntax
+
+Replaced: functions follow the variable syntax `name: Signature = body`, `->` for the return type, captures after `=`, `= _` for no implementation, lambdas use `=>`. From functions.md (after the automatic migration of the examples):
+
+Here is the full syntax of a function:
+
+```txt
+functionName: InterfaceName |captures|<template>(parameters): returnType
+```
+
+`functionName`: (optional) All functions except lambdas (anonymous -inline- functions) have a name. Standard [Identifier](../lexical/identifiers.md) rules apply. Only lambdas do not need a name because they are declared inline at the location they're used.
+
+`InterfaceName`: (optional) When basing the type of the function of off a function interface. In that case the declaration of the `types`, `parameters` and `returnType` may be repeated for readability. The function interface name is a type name so it starts with an upper case first letter.
+
+`[captures]`: (optional) This captures variables external to the function for its execution. For 'normal' function these would be global variables. For lambda's these could be function-local variables that are used inside the lambda. Captures are only specified on function declarations (implementation), not on function (type) interfaces or at the call site. The name of the capture refers to a variable (or parameter) and that name is also used in the function's implementation. Comma separated.
+
+`<template>`: (optional) Template or Generic Parameters that the function uses in its implementation. Type parameters must start with a upper case first letter. Template parameters are prefixed with a `#`. Comma separated.
+
+`(parameters)`: (optional) By-value parameters the function acts on. Comma separated.
+
+`returnType`: (optional) The Type of the function result. `Void` if not specified.
+
+> TBD: we may be able to drop the '`:`' before the return type - or use `->`?.
+
+```csharp
+// not showing implementation
+fn: ()
+fn: () -> U8
+fn: (p: U8)
+fn: (p: U8) -> U8
+
+fn: <#T>() -> T
+fn: <#T>(p: T)
+fn: <#T, #R>(p: T) -> R
+fn: <G>() -> G
+fn: <G>(p: G)
+fn: <G, R>(p: G) -> R
+
+// capture on fn impl
+fn: <T>(p: T) -> Bool = |c|        // by val
+fn: <T>(p: T) -> Bool = |c.Ref()|  // by ref
+
+fn: InterfaceName
+// interface impl with capture
+fn: InterfaceName |c|
+// repeated function type decl with capture
+fn: InterfaceName |c.Ref()|<T>(p: T): Bool
+
+// TBD
+// function type from object interface
+fn: InterfaceName.funcName
+// function name and type from object interface
+fn: InterfaceName&  // syntax?
+```
+
+> How to differentiate `fn: InterfaceName` from struct definition? => Has no field names.
+
+> TBD: change the syntax to reflect how we use variables? `fn: (p: U8) -> U8 = ...`. That would mean only adding the `=`. If we have a constant/immutable assignment... Perhaps also change the location of the capture? capture is part of the code block?
+
+```csharp
+fn: () =    // like variable syntax?
+    ...
+
+x: U8 = 42
+fn: () =
+    |x|         // capture just like normal code?
+        ...     // extra indent...
+
+// infer function type?
+// TBD: lambda like syntax (arrow function)
+fn := (p) //: Bool -> inferred from return statement
+    return (p = 42) // p: U8 -> inferred from '42'
+```
+
+> TBD: alternate syntax in line with variable declaration: `fn: <#T, G>(p: U8) -> Bool = |c| ...`
+
+From functions.md (function types):
+
+Function Pointer as function argument syntax:
+
+```csharp
+filter: (predicate: (p: U8): Bool) =
+    ...
+filter: (predicate: Fn<(p: U8) -> Bool>) =
+    ...
+filter: (predicate: Fn<U8, Bool>) =
+    ...
+```
+
+## Function Type
+
+A function type is a type that describes the signature of a function.
+
+```csharp
+fn: (p: U8) -> U8     // FunctionType = '(U8): U8'
+fn: <G>(p: U8, s: G) -> Bool // FunctionType = '<G1>(U8, G): Bool'
+fn: <G, #T>(p: T, s: G) -> Bool // FunctionType = '<G1T1>(T, G): Bool'
+```
+
+> TBD: Because we use `->` as an indication of the return of the match-expression, perhaps we should also use `->` as the return in a function type? `(p: U8) -> U8`
+
+Generic and template types will be encoded into the function type.
+Function types with Template type parameters are open types and cannot be instantiated.
+
+Function types can be declared separately from the function implementation.
+
+```csharp
+// syntax?
+ft := Fn<(U8) -> U8>
+```
+
+Function Types can be derived from and specialized.
+
+```csharp
+// syntax?
+ft := Fn<(U8) -> U8>
+ftd := Fn<(U8) -> U8> : ft        // no difference? What does this do!?
+```
+
+From functions.md (Lambdas, replaced by `(p) => body` with captures after `=>`):
+
+## Lambdas
+
+A lambda is a nameless function declared inline at the place where it is called, usually through a function pointer callback on another function.
+
+It follows the same makeup as a normal function except that there is no function name.
+
+```csharp
+// typical lambda syntax
+ForEach<T>(self: Array<T>, fn: Act<T, U8>)
+
+// ptr to fn will work
+arr.ForEach(myCallback)
+// like match, but different (no capture)
+arr.ForEach((v, i) -> log("At {i}: {v}"))
+```
+
+```csharp
+CallBack: (p: U8) = _
+Call: (fn: Ptr<Callback>) =   // without Ptr<T>?
+    ...
+
+sum: U16
+// capture by-ref (ptr)
+Call([sum.Ptr()](p) -> sum() = sum() + p)
+// use indent to allow multiple lines
+Call([sum.Ptr()](p)
+    sum() = sum() + p
+    ...
+)
+```
+
+> Lambda's should use the same syntax (for Funtion Type) as used for normal functions.
+
+Lambda could be a nameless (function type) definition that can have parameters being applied to it...
+
+```csharp
+// (p: U8): Str 
+(p) -> Str(p)       // how to apply 42?
+((Fn)(p) -> Str(p))(42)         // WTF!
+Fn<(p) -> Str> -> Str(p)(42)      // ??
+```
+
+From lang/types.md:
+
+### Function Type
+
+The function type `Fn<T>` is used when the type of a function is used in code but no [Function Interface](interfaces.md#Function-Interface) is available.
+
+```csharp
+// returns a void function (fn: ())
+makeFn(p: U8): Fn
+    ...
+
+f := makeFn(42)
+f()         // call returned function
+```
+
+Note that the type of a function has a specific syntax:
+
+`<generic-types>(parameter-types): return-type`
+
+> Templates? In order to incorporate Templates two flavors of FunctionTypes must exist: a compile-time and a run-time version. The compile-time version contains information about template-parameters (type parameters and normal parameters). The run-time version only contains information about generic type-parameters and normal parameters.
+
+```csharp
+// returns a function that takes one param (U8) and returns a Str
+makeFn(p: U8): Fn<(U8) -> Str>
+// returns a function that takes two params (Str and U8) and returns a Bool
+makeFn(p: U8): Fn<(Str, U8) -> Bool>
+// returns a function that takes one param (U8) and has no return
+makeFn(p: U8): Fn<(U8)>
+```
+
+This type will map to the .NET `Func<T>` and `Action<T>` types depending on the return type.
+
+From lang/capture.md:
+
+> TBD: have the function capture syntax look exactly the same as the block-capture. `fn: (p: U8) -> U8 = |c| ...`
+
+From lang/interfaces.md:
+
+> TBD: The relation between a function interface and `Fn<...>` (see [Functions](functions.md)).
+
+From expressions/match.md:
+
+> TBD: Because we use `->` as an indication of the return of the match-expression, perhaps we should also use `->` as the return in a function type? `(p: U8) -> U8`
+
+## Return Values
+
+From [functions.md](lang/functions.md#return-values). Resolved: names through an anonymous structure only; `Void` is "no value" (.NET `void`); return-position rules dropped.
+
+Named return values as implicit variables / return expression:
+
+> TBD: A named return value (as in a tuple) where this name can be referenced from within the function implementation. Maybe even as a way to assign a value. It could exist as an implicit local variable in the function scope. How would this interact with the `return` keyword. Would this work better with a return expression - where the last expression/value determine the return value.
+
+```csharp
+fn: (p: U8) -> (retval: U8) =
+    retval = p          // this would set the return value
+fn: (p: U8) -> (retval: U8) =
+    p           // return expression
+fn: (p: U8) -> (retval: U8) =
+    return p    // return statement
+
+fn: (p: U8) -> (retval1: U8, retval2: Str) =
+    retval1 = p
+    retval2 = Str(p)
+fn: (p: U8) -> (retval1: U8, retval2: Str) =
+    (p, Str(p))             // return expression
+fn: (p: U8) -> (retval1: U8, retval2: Str) =
+    return (p, Str(p))      // return statement
+```
+
+`Void` as a functional `Unit` type:
+
+> In light of .NET interop we need to rethink this.
+
+Z# doesn't have a Void type in the typical conventional sense. It adopts the functional `Unit` type that can have only one value (itself). That way there need to be no difference between functions that return nothing and functions that do return something. If a function has nothing to return, its return-type is implicit `Unit`.
+
+We call this Unit type `Void`.
+
+```csharp
+MyFn: (p: U8) = // return Void
+    ...
+
+v := MyFn(42)    // legal?: v => Void   => nah
+// can't do anything with 'v'
+```
+
+Another scenario is with constrained union types.
+
+```csharp
+// this is actually an Opt<U8>
+RetType: Void or U8
+MyFn: (p: U8) -> RetType =    // return Void or U8
+    ...
+
+v := MyFn(42)    // v => Void or U8
+x := match v
+    Void => 0
+    n: U8 => n
+// x = 0 when return was Void
+```
+
+The example above should be handled the same as if the return type would be an `Opt<U8>`.
+
+The true purpose is to not have to distinct between function with or without a return value, especially when taking pointers and/or lambda's (see below).
+
+How to interop with actual dotnet void methods?
+
+## Function Overloads
+
+From [functions.md](lang/functions.md#function-overloads). Replaced by a TBD: an overload set from aliases with the same name.
+
+Compose overloads by combining existing functions.
+
+```csharp
+intToString: (i: I32) -> Str =
+    ...
+boolToString: (b: Bool) -> Str =
+    ...
+
+// a list of overloads (syntax?)
+toString := (intToString, boolToString)
+
+s := toString(42)        // intToString
+s := toString(true)      // boolToString
+```
+
+From types.md, Type Constructor Overloading:
+
+A Type Constructor function can be overloaded - normal functions can only be overloaded based on the self parameter.
+
+## Recursive Functions
+
+From [functions.md](lang/functions.md#recursive-functions). Resolved: no marker by default, optional `[[Recursive]]` warning, self tail calls as loops.
+
+A recursive function is a function that (eventually) calls itself.
+
+> TBD: Allow to specify a maximum depth?
+>
+> Can the compiler analyze how deep the recursion will go?
+>
+> TBD: add explicit syntax to allow a function to be called recursively. Add syntax for marking `fn` as recursive to guard against accidental type or function name mismatches.
+
+Is it a function Type annotation (no) or a function Name annotation (yes)?
+
+```csharp
+[<Recursive>]               // decorator
+recurseFn: (p: U8) -> U8 =      // recursive marked fun
+    // exit condition here...
+    return recurseFn(p)     // no extra syntax on call?
+```
+
+> What if multiple functions are involved in the recursion? All should be marked?
+>
+> What happens to captures in a recursive function? The point of capture should not surprise with 'wrong' values.
+
+## Function Parameters
+
+From [functions.md](lang/functions.md#parameters). The by-ref parameter is `Mut<T>`; every parameter has its own type (a shorthand collides with untyped lambda parameters).
+
+```C#
+byref: (ptr: Ptr<U8>) =     // pointer as by-ref parameter
+    ...
+
+v := 42
+byref(v.Ptr())            // call with ptr to value
+```
+
+> TBD: Omit parameter type when they multiple parameters share the same type?
+
+```csharp
+// p1: U8, p2: U8, p3: Str
+add: (p1, p2: U8, p3: Str) -> U16 =
+    ...
+```
+
+## Function Type from an Object Interface
+
+From [functions.md](lang/functions.md). Resolved: a member reference `X#member` in the signature position.
+
+> TBD: A function type from an object interface: `fn: InterfaceName.funcName`, `fn: InterfaceName&`?
+
+## Optional Parameters
+
+Resolved: `fn(?v)` / `?fn(v)` call only if present (result `R?`); a plain value passes to `T?` / `Err<T>` without a marker; prefix `?a` / `!a` wrapping dropped.
+
+From functions.md, Optional Parameters:
+
+### Optional Parameters
+
+Optional function parameters can be specified using the optional symbol `?` or `Opt<T>`.
+
+```C#
+hasParam: (p: Opt<U8>) -> Bool
+hasParam: (p: U8?) -> Bool =
+    return p    // error! implicit cast not allowed
+    return p?   // but there is a special syntax
+```
+
+> TBD: cancel calling a function when parameter is not available? (`Opt<T>` chaining)
+
+```csharp
+fn: (p: U8) =
+    ...
+
+v: Opt<U8>  // not set
+
+// do not call function if v is not set.
+fn(v?)  // conflicts with bool operator '?'
+fn(?v)  // control on which param
+?fn(v)  // any and all params
+
+// shorthand for
+if v?
+    fn(v)
+```
+
+---
+
+From operators.md, Data Type Wrapper Conversion Assignment Operators:
+
+```csharp
+// as parameters inline
+fnErr(!a)
+fnOpt(?a)
+
+// or named parameters
+fnErr(err =! a)
+fnOpt(opt =? a)
+```
+
+## Default Parameter Values
+
+From [functions.md](lang/functions.md#default-parameter-values). Parked: a capture as a default value is a flawed concept.
+
+```csharp
+// reference capture as default value
+fn: (p: U8 = 42, q: U8 = x) = |x|
+    ...
+```
+
+## Out Parameter Call Styles
+
+From [functions.md](lang/functions.md#out-parameter-call-styles). Resolved: compiler-managed call styles for `out` parameters.
+
+> TBD: How an imported .NET method with `out` parameters is called: as a return value (an anonymous structure, or `Opt<T>` for `TryParse`-style methods)?
+
+```csharp
+// import
+// C# bool TryParse(string, out int)
+
+result := TryParse("42")
+b, i := ...result
+// b = true
+// i = 42
+
+// - or -
+option := TryParse("42")
+// option.Value = 42
+// otherwise 'nothing'
+```
+
+From [optional.md](lang/optional.md). Replaced by the call styles:
+
+All .NET Try-methods are to be wrapped in an extension method that returns an `Opt<T>`.
+
+## Parameter Containers
+
+From [functions.md](lang/functions.md#parameter-containers). Resolved: spread of anonymous types and structures (by name, extra fields ignored), duck typing with a template, `fn#parameters` as a TBD. Parked: a map as a parameter container (a spread is expanded at compile time) and the original texts.
+
+Use anonymous types or Tuples, Structs and Maps (Dictionaries) as a parameter container.
+
+```csharp
+// map (syntax undetermined)
+m := { p := 42, s := "42" }
+fn(...m)
+```
+
+Original template trick syntax:
+
+```csharp
+fn: <#A>(A args)
+    x := args.param1
+    y := args.param2
+
+s = MyStruct
+    ...
+
+// Type A (MyStruct) must have param1 and param2 fields
+fn(s)
+```
+
+> TBD
+
+Interpret the function parameters `(param: U8)` as a tuple. That means that all functions have only one actual param, which is a single tuple and is passed by reference (as an optimization), but by value conceptually.
+
+All the parameters need to be read-only. This does not mean you cannot pass a pointer and change the content that it points too - that still works.
+
+We could auto-generate a struct for each function's parameters and allow that struct to be created, initialized and used as the function's only parameter. Although that would encourage functions with a large number of parameters - something we don't want...
+
+Associate a parameters structure with a function.
+
+```csharp
+// function with parameters
+fn: (p: u8, s: Str) =
+    ...
+
+// compiler based
+p := fn#parameters
+    p = 42
+    s = "42"
+
+// as real struct
+// 'fn' is namespace?
+p := fn.Parameters
+    p = 42
+    s = "42"
+
+// call
+fn(p)
+fn(...p)    // spread?
+// same as
+fn(42, "42")
+```
+
+> Also support list (ordered), map (key-value) and stack as a parameters object - or easy conversions?
+
+Will there be an automatic overload of `fn` (using an immutable ptr to the parameter structure instance) or does the compiler unpack the structure at the call site to call the original function?
+
+> Will overloaded functions share one parameter structure with all the parameters - or - each have an individual parameter structure? (can we overload structs?) => No
+
+> The compiler generated option should allow being mapped from a real object.
+
+## Implicit Parameters
+
+From [functions.md](lang/functions.md). Parked: context parameters (filled in implicitly at the call site). The call-site idea continues in [Context Variables](lang/variables.md#context-variables).
+
+> TBD
+
+- Implicit arguments at call site (context/capture)?
+- Implicit parameters at declaration? - no, decl is always explicit; capture, or context params
+
+- Related to context variables?
+- What is the difference between Implicit/Context parameters and Captures?
+- What syntax to use?
+
+```csharp
+// declarations
+fn: (p: U8, c: Context) -> U8 // as last parameter
+fn: (p: U8, _c: Context) -> U8 // '_' means hidden
+fn: (p: U8)(c: Context) -> U8 // explicit syntax
+
+// invocation
+c: Context =
+    ...
+fn(42, c)   // explicit
+fn(42)   // implicit
+```
+
+> TBD For implicit parameter on the call site we can use the `with` keyword or a capture to indicate what instances to use for the implicit parameters. See also [Context Variables](variables.md#context-variables).
+
+## Parameter Inference
+
+From [functions.md](lang/functions.md). Parked. Options explored: (A) no parameter inference for named functions, only lambdas; (B) an untyped parameter `fn: (p) = ...` is shorthand for a template `fn: <#T>(p: T) = ...`; (C) infer one type from the body (unreliable). Note: `inferredFn :=` with a block body collides with `:=` (declares a variable).
+
+> TBD Can the parameters (and return type) of a function be inferred from the function body and/or the specified arguments?
+
+```csharp
+//inferredFn: (p: U?): Bool
+inferredFn :=
+    return p = 42
+
+inferredFn(4242)
+```
+
+> How will the size of `p` be determined?
+
+> How will the parser know the difference between a variable and a function? (use val/var keyword)
+
+## Overload Set from Repeated Aliases
+
+From [functions.md](lang/functions.md#function-overloads). Replaced: an overload set is an alias for a list of functions, `toString = (intToString, boolToString)`.
+
+> TBD: Compose overloads from existing functions: several (module level) aliases with the same name form an overload set. A compiler trick; not emitted.
+
+```csharp
+toString = intToString
+toString = boolToString
+```
+
+## Event Handlers: No Support
+
+From [functions.md](lang/functions.md#event-handlers). Obsolete: events will get support.
+
+No specific support for events. Use Function Interfaces and callback function pointers.
+
+## Recursion Depth and Tail Calls
+
+From [functions.md](lang/functions.md#recursive-functions). Parked: unmarked recursion is allowed, as in C#. Options explored for the depth: a depth counter, a stack check at entry (`RuntimeHelpers.TryEnsureSufficientExecutionStack()`) returning an `Error`, or nothing. For `tail.`: never, automatically within a recursion cycle (not with a `Mut` reference to a local or an active `defer`), or opt-in `[[TailCall]]`.
+
+> TBD: A maximum recursion depth, for instance `[[Recursive(1000)]]`: a hidden depth counter that returns an `Error` when exceeded instead of overflowing the stack. The compiler cannot analyze the depth in general.
+
+> TBD: Emit the IL `tail.` prefix for other tail calls?
+
+
+## Recursive Functions Chapter
+
+From [functions.md](lang/functions.md). Parked: the whole chapter. Recursion is allowed without a marker, as in C#.
+
+A recursive function is a function that (eventually) calls itself. Recursion, including mutual recursion, is allowed without a marker.
+
+A compiler profile option can warn on recursion that is not marked with the `[[Recursive]]` decorator (guards against accidental recursion, for instance an overload call that resolves to the function itself). With that option on, every function in a recursion cycle is marked. The decorator marks the function name, not its type.
+
+```csharp
+[[Recursive]]
+recurseFn: (p: U8) -> U8 =
+    // exit condition here...
+    return recurseFn(p)     // no extra syntax on call
+```
+
+A self tail call (the recursive call is the last thing the function does) is compiled as a loop, so it does not grow the stack. Other tail calls are not guaranteed.
+
+Captures are made when the function value is created. A recursive call does not capture again: every level sees the same captured values (a mutable capture is shared by all levels).
+
+A lambda cannot call itself: the variable it is assigned to does not exist yet when the lambda is created. Use a named (local) function instead.
+
+```csharp
+f := (n: U8) -> U8 => n * f(n - 1)      // error: f is not defined yet
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A normal method call. A self tail call becomes a loop. The `[[Recursive]]` decorator is not emitted. | n/a |
+
+From [compiler/options.md](compiler/options.md), Syntax Options:
+
+- warn on recursion without the `[[Recursive]]` decorator. See [Recursive Functions](../lang/functions.md#recursive-functions).
+
+## Self Type Navigation and Conversion Table
+
+From [functions.md](lang/functions.md#self-type-conversion). Replaced: rules based on `Mut<T>`, the `^` marker, no implicit conversions and safe navigation.
+
+#### Self Type Navigation
+
+Safe navigation over multiple references.
+
+Syntax to test for an Optional to have a value.
+
+```csharp
+boundFn: (self: MyStruct) -> Opt<MyStruct> =
+    ...
+
+s = MyStruct
+    ...
+
+_ := s?.boundFn()?.boundFn()
+```
+
+---
+
+#### Self Type Conversion
+
+When calling a bound function, the 'self' parameter can be used as an 'object' using a dot-notation or simply passed as a first parameter. Matching type-bound functions to their types is done as follows:
+
+> TBD
+
+| Var Type | Self Type | Note |
+| --- | --- | --- |
+| T | T | |
+| T | Ptr\<T> | Function can write to var! |
+| T? | T? | |
+| T? | Ptr\<T?> | Function can write to var! |
+| Ptr\<T> | T | |
+| Ptr\<T> | Ptr\<T> | |
+| Mut\<T> | Mut\<T> | |
+| Mut\<T> | Ptr\<Mut\<T>> | |
+| Ptr<Mut\<T>> | Ptr<Mut\<T>> | |
+
+> This means implicit conversions => something we don't want?
+We may want this conversion in order to reduce noise of transforming self parameter types.
+
+
+## Bound Property
+
+From [functions.md](lang/functions.md). Parked. Options explored: (A) no leaving out `()`, properties only through `get_` / `set_` read as fields (`s.X`, `s.X = v`); (B) leaving out `()` for functions without parameters (collides with `f := fn` as a function value); (C) calls without parentheses with arguments (`fn 42`, parsing ambiguity). The function-and-variable-with-the-same-name example collides with the no-shadowing rule.
+
+> TBD: Allow leaving of `()` when bound function has only one or no other parameters? This collides with taking a delegate: `f := fn` is a function value, not a call (see [Pre-Instantiation](templates.md#pre-instantiation)).
+
+```csharp
+Struct
+    ...
+getX: (self: Struct) -> U8 =
+    ...
+setX: (self: Struct, p: U8) =
+    ...
+
+s: Struct
+v := s.getX      // calls getX(s)
+s.setX v        // calls setX(s, v)
+```
+
+We call this the poor-man's property syntax. Do we require the function name to begin with `get_`/`set_` to match .NET properties? Or can we infer them?
+
+For non-bound functions:
+
+```csharp
+fn: () -> U8 =
+    ...
+
+// no param => no parens
+a = fn
+```
+
+> How does this differ from taking a reference to a function (function pointer)? => it doesn't unless we change taking-a-function_reference syntax.
+
+```csharp
+fn: (p: U8) -> U8 =
+    ...
+
+// one param => no parens
+a := fn 42
+```
+
+Functions and variables can have the same name. If there are no `()` for a function call, how to distinguish between the two?
+
+```csharp
+x: () -> U8 =
+    return 42
+
+x := 42
+
+// x is function or variable?
+q := x       // Error! x is ambiguous
+// fix for function
+q := x()
+// fix for variable
+q := x   // can't!
+```
+
+## Fluent Functions and Double Dispatch
+
+From [functions.md](lang/functions.md). Parked.
+
+### Auto Fluent Functions (from Type Bound)
+
+> TBD: Auto fluent-functions on self type with void return type.
+
+```csharp
+Struct
+    ...
+fn1: (self: Struct) =
+    ...
+fn2: (self: Struct) =
+    ...
+fn3: (self: Struct) =
+    ...
+fn4: (self: Struct) =
+    ...
+
+s: Struct
+s.fn1()     // normal function call
+    .fn2()  // continue with indent
+    .fn3()
+    .fn4()
+```
+
+If return type is not `Void`, the actual return type is used to determine if the next function call is valid (self type). See also Fluent Functions (below).
+
+### Fluent Functions
+
+Fluent functions are possible with type-bound functions that return self or another types where another set of bound function is available for.
+
+```C#
+FnState1
+    ...
+FnState2
+    ...
+
+add: (self: FnState1, v: U8) -> FnState2 =
+    ...
+build: (self: FnState2) -> Array<U8> =
+    ...
+
+s = FnState1        // instantiate root struct
+    ...
+
+arr := s.Add(42)     // chained calls can be spread over multiple lines
+// split before . and use 2 indents (next indent + 1)
+        .Build()
+```
+
+```C#
+add(42).to(arr)
+is(someVar).biggerThan(42)
+does<SomeType>().implement<SomeInterface>()
+does<SomeType>().implementMethod(MethodName)
+can<SomeType>().BeCastedTo<DiffType>()
+```
+
+Allow by default using the 'fluent' self object if no return type
+
+```csharp
+add: (self: Calc, v: U8)
+sub: (self: Calc, v: U8)
+
+c = Calc
+    ...
+
+// only works with self-dot syntax
+c.add(4).sub(2)
+// with scope
+c.add(4)
+    .sub(2)
+
+// capture?
+|c|
+    .add(4)
+    .sub(2)
+
+// with
+with c
+    .add(4)
+    .sub(2)
+
+```
+
+### Double Dispatch / Visitor Pattern
+
+A demonstration on function overloading and resolving them: does the visitor pattern work?
+
+```C#
+// declare data structure to visit
+MyStruct1
+    ...
+MyStruct2
+    ...
+MyStruct
+    field1: MyStruct1
+    field2: MyStruct2
+
+// instantiate data structure to visit
+s = MyStruct
+    ...
+
+// declare visitor struct
+Visitor
+    ...
+
+// instantiate visitor struct
+v = Visitor
+    ...
+
+// 2 visit functions for different data structs
+// these functions could also be on an interface
+visit: (self: Visitor, p: MyStruct1) =
+    ...
+visit: (self: Visitor, p: MyStruct2) =
+    ...
+
+// accept a visitor
+accept: (self: MyStruct, v: Visitor) =
+    v.visit(field1)
+    v.visit(field2)
+
+```
+
+### Fluent Remnants
+
+From functions.md, Return values:
+
+For fluent interfaces where the return value is the same as the `self` type, not handling the return value is not an error.
+
+From functions.md, function traits list:
+
+- Ignore unused retvals (for fluent functions)
+
+## Overriding .NET Methods (old)
+
+From [interop/zsharp.md](interop/zsharp.md). Replaced by [Inheritance and Virtual Members](interop/zsharp.md#inheritance-and-virtual-members) and [Overriding Self Bound Functions](lang/functions.md#overriding-self-bound-functions).
+
+> Overriding virtual / new Methods
+
+A Z# function bound to the derived class `self`, with the exact same name (Identifier) and parameters will override the base implementation.
+
+```csharp
+import System
+
+MyStruct: Object
+
+ToString(self: MyStruct): Str
+    // cast self to base type to call base fn
+    return ToString(self.Object())
+
+o: Object = MyStruct
+    ...
+
+s = o.ToString()    // calls ToString on MyStruct
+```
+
+- what if the overridden method is not virtual (error?)
+- what if calling base method is not available or not the direct base class (but deeper)? => Error!
+
+Implementing a (C#) `new` function to replace an old function on a class is not supported. Simply give the new function a (slightly) different name. Or allow it implicitly or give a warning or add keyword/decorator?
+
+## Function Object
+
+From [functions.md](lang/functions.md). Parked: closures (lambdas with captures) cover the use case; `()` on an instance gets in the way of type constructors and conversions. Options explored: a call operator as an operator function (`[[CallOperator]]`, emitted as `Invoke`), or a structure that implements a function interface passed as `Fn<X>`. The `Ptr` note moved to [Pointers](lang/pointers.md#pointer-as-self).
+
+A function object is where an object can be called as a function with the `()` operator.
+
+```csharp
+Struct1
+    fld1: U8
+    fld2: Str
+
+s = Struct1
+    ....
+
+s()     // how??
+
+// normal function tagged as object function
+[[#ObjectFunction]]
+fn: (self: Struct1) =
+    ...
+
+FunctionCall: (self: Struct1) =   // or operator by name
+    ...
+```
+
+> This is used for dereferencing a `Ptr`. The `Ptr` type has a special `()` operator that calls the `Deref` function.
+
+## Passing Parameters to the Base Type
+
+From [types.md](lang/types.md#type-constructors). Replaced: base constructor parameters are part of the field list of the derived type.
+
+Passing parameters to the base type.
+
+```csharp
+BaseType
+    ...
+BaseType: (p: Str) -> BaseType =
+    ...
+
+MyType: BaseType
+    ...
+MyType: (p: Str) -> MyType =
+    BaseType(p)     // return value?
+    ...
+```
+
+> TBD: do not allow this? There is always but one constructor function that create an instance of a type, even if that type has a base type.
+
+## Illegal Parameter Types
+
+From functions.md (replaced by the compiler profile setting for `Bool` parameters):
+
+> TBD: playing with the idea of making `Bool` an illegal parameter type for an exported (public) function.
+
+```csharp
+illegalFn(b: Bool)
+    ...
+
+// use
+illegalFn(true)     // doesn't say much on intent
+illegalFn(false)
+```
+
+Perhaps allow it but demand naming the parameter?
+
+```csharp
+allowedFn(editable: Bool)
+    ...
+
+// use with named parameter
+allowedFn(editable = true)
+allowedFn(editable = false)
+```
+
+## Exporting Aliases
+
+Replaced by the TBD in [Pub](modules/pub.md#aliasing) (module-public and/or assembly-public aliases).
+
+From templates.md:
+
+Aliases can be exported from a module to be reused within the assembly.
+
+From identifiers.md:
+
+- Can aliases be exported from a module or are they always local to the module they're declared in?
+
+From functions.md:
+
+> TBD: A `#pub` overload set (and a `#pub` alias in general): emit forwarding methods with the alias name so C# can call it? Otherwise it is Z# only.
+
+## Public Local Types
+
+From functions.md (decided: a local type is never public):
+
+> TBD: For public nested types, no special operator would be necessary. There is a question of how public nested (in a function) types would be represented in .NET...
+
+## Value Based Equivalence
+
+From functions.md, Operator Functions (answered by [Equality](lang/structures.md#equality)):
+
+> TBD: Value based equivalence out of the box for custom types?
+
+## Async Function Coloring Syntax
+
+From functions.md, Asynchronous Functions (the `Async<T>` wrapper type is preferred):
+
+> TBD
+
+If we change the function definition syntax we could make async functions without using a special return type.
+
+```csharp
+// new function syntax
+syncFn: (p: U8) -> U8   // syncFn: (p: U8): U8
+    ...
+asyncFn: (p: U8) => U8  // asyncFn: (p: U8): Async<U8>
+    ...
+
+// we could even...
+syncParallelFn: (p: U8) ->> U8  // some sort of sync/parallel function?
+    ...
+asyncParallelFn: (p: U8) =>> U8  // some sort of async/parallel function?
+    ...
+```
+
+> TBD: to eleviate function coloring a different syntax may be preferable.
+
+See also F# computation expressions.
+
+```csharp
+// function still looks like a normal function (new syntax)
+// but <keyword> gives its impl. async characteristics
+asyncFn: (param: U8) -> Str = <keyword>
+    // for async an await syntax has to exist for the caller.
+    // F# uses ! (but that means error in Z#): let! a = ...
+
+// keyword: TBD and can be used for other color-variants too
+//  - task
+//  - async
+//  - co
+```
+
+## Future, Promise and #async
+
+From functions.md, Asynchronous Functions:
+
+> Can we make a `Future<T>` type wrapper that is a bit like `Lazy<T>` where the result is awaited when retrieved?
+
+```csharp
+asyncFn: (p: U8) -> Async<U8> =
+    ...
+// called async and attached to Future<T>
+f: Future<U8> = asyncFn(42)
+// do other stuff
+completed := f.HasCompleted  // Bool
+v = f.Value                 // awaited here by future
+```
+
+The `Future<T>` here looks and behaves the same as a .NET `Task<T>`...
+
+From the sync-to-async exploration (`#` is compile-time):
+
+```csharp
+    t: Task<U8> = #async syncFn(42)         // pragma?
+```
+
+### Promise & Future
+
+A Promise is returned from a 'producer' function that will hold the result eventually.
+A Future is used by the consuming call site to access the results inside the Promise.
+
+> Do we need this?
+
+See `Future<T>` example above.
+
+## Sync() and Async() Conversions
+
+From functions.md, Asynchronous Functions (they hide blocking and thread switching; use the .NET APIs explicitly when needed):
+
+> Is there a way to wrap sync code into an async-await compatible pattern and to wrap the async-await sequence into a sync-call?
+
+That way the call-site would determine how to execute the function.
+
+```csharp
+// sync function
+syncFn: (p: U8) -> U8 =
+    ...
+// should work the same in an async-context
+syncContext: () -> U8 =
+    // call sync function as async task
+    t: Task<U8> = InvokeAsync(() => syncFn(42))   // as a lambda
+    || async    // async capture block
+        v = syncFn()
+
+    // syncFn is running on a different thread
+    // do other stuff
+    // await result (U8)
+    return t
+```
+```csharp
+syncContext: () -> U8 =
+    // or explicit '.Sync()' conversion needed
+    return asyncFn(42).Sync()
+```
+
+Using `Sync()` and `Async()` conversion functions mitigates the problem of function coloring (functions have to be called/handled different depending on their traits).
+
+> Compiler should warn for sync/async call-chains that switch multiple times (very inefficient).
+
+## Asynchronous Functions (before the rewrite)
+
+From functions.md. Replaced by: implicit await unless the expected type is `Task<T>`, a conversion (`U8(t)`) or expected type (`x: U8 = t`) on a held task, a capture awaits on entry (`Task.WhenAll`).
+
+> `.NET` compatibility for async/await.
+
+Use `Async<T>` as return type to indicate an `async` function (state machine). Any call to a function with an `Async<T>` or `Task<T>` return value is awaited implicitly inside the async-context unless the receiving variable type is of type `Task<T>`. If the return value is Task -without a payload type- the call is awaited if no return value is captured in a variable.
+
+Use a `Task<T>` or normal `T` return type to indicate a non-`async` (sync) context. Any call in this sync-context to a function with an `Async<T>` or `Task<T>` return value is NOT awaited.
+
+`Async<T>` is syntactic sugar for using the (C#) `async` keyword and the `Task<T>` return type together with implicitly using `await`.
+
+```csharp
+// C#: async Task<Byte> fnAsync()
+fnAsync: () -> Async<U8> =
+    // don't need await (implicit)
+    x := workAsync()
+    return x + 42
+
+// await is implicit by using Async
+// not if Task<T> return type was used in fnAsync
+fnAsync: () -> Async<U8> =
+    x: U8 = workAsync()
+    return x + 42
+
+// wrapping an async function without async state machine
+fnAsync: () -> Task<U8> =
+    // no async, not awaited
+    return workAsync(42)
+
+// multiple tasks parallel
+// Use explicit Task<T> for return values variables to NOT await
+fnAsync: () -> Async<U8> =
+    t1: Task<U8> = work1Async()
+    t2: Task<U8> = work2Async()
+    // C#: 'await t1 + await t2' (Task.WhenAll)
+    return t1 + t2
+```
+
+`await` is implicit when 'casting' from `Task<T>` to `T`.
+A capture on a task is implicit await on first use:
+
+```csharp
+t1: Task<U8> = workAsync()
+|t1|
+    x := 42 + t1     // await here
+```
+
+```csharp
+t1: Task<U8> = work1Async()
+t2: Task<U8> = work2Async()
+|t1, t2|                // Task.WhenAll
+    x := t1 + t2         // await twice
+```
+
+```csharp
+// async functions
+asyncFn1: (p: U8) -> Task<Str> =
+    ...
+asyncFn2: () -> Task =
+    ...
+asyncFn3: (s: Str) -> Task<Bool> =
+    ...
+
+// run in parallel (using lambda's)
+result = InvokeAsync(() => asyncFn1(42), asyncFn2, () => asyncFn3("42"))
+r1, _, r3 := ...result // deconstruct result
+
+// parallel operator?
+r1, _, r3 :=>> (asyncFn1(42), asyncFn2(), asyncFn3("42"))
+
+// the results are of type Error<T> where T is the return type of the called function.
+```
+
+```csharp
+// async function
+asyncFn: (p: U8) -> Async<U8> =
+    ...
+// in an async-context normal async-await mechanism is used
+syncContext: () -> U8 =
+    // No implicit wrapping/conversion!
+    return asyncFn(42)      // error
+```
+
+> `IAsyncEnumerable<T>` does not use a `Task<T>` as a return value: `public async IAsyncEnumerable<string> GetNamesAsync()`
+
+From keywords.md (implicit await, conversions and captures cover it):
+
+| `await` | awaiting async execution

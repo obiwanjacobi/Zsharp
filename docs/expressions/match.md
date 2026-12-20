@@ -22,7 +22,7 @@ a := match v
 
 The syntax continues after the `->` which contains the result of the expression when that specific pattern matched.
 
-> TBD: Because we use `->` as an indication of the return of the match-expression, perhaps we should also use `->` as the return in a function type? `(p: U8) -> U8`
+`->` is also the return type of a function signature (`(p: U8) -> U8`): there it follows a parameter list, here a pattern.
 
 Patterns for values and patterns for types can be used at the same time. Type matching is done base on the underlying `#typeid`.
 
@@ -129,7 +129,7 @@ s := match a
 The match expression always yields a result. It would be nice to be able to use pattern matching without having to return a result. Basically allow a void-match (statement).
 
 ```csharp
-log: (txt: Str)
+log: (txt: Str) =
     ...
 
 a := 42

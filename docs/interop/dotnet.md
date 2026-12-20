@@ -71,7 +71,7 @@ The second problem is error handling. Z# has no support for exceptions (as of ye
 How to indicate in the syntax an object is on the heap?
 
 ```csharp
-fn: ()
+fn: () =
     // stack
     a = 42
     // heap

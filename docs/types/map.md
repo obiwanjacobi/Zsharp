@@ -11,7 +11,7 @@ m["key2"] = 2
 m["key3"] = 42
 
 // how do these indexers work on objects?
-indexer: <K, V>(self: Map<K, V>, key: K, val: V)
+indexer: <K, V>(self: Map<K, V>, key: K, val: V) =
     ...
 ```
 
@@ -74,13 +74,13 @@ x: Struct <=? m     // don't throw errors
 Allow maps to be passed as parameters to any function.
 
 ```csharp
-fn: (p1: U8, p2: Str)
+fn: (p1: U8, p2: Str) =
     ...
 
 m := { ["p1"] = 42, ["p2"] = "42" }
 fn(m)
 
-fn2: (p1: U8, p2: Str, p3: U16?)
+fn2: (p1: U8, p2: Str, p3: U16?) =
     ...
 
 // ok, optional p3 is not specified (Nothing)

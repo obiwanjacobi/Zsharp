@@ -65,7 +65,7 @@ Several contexts can only be told apart by whitespace, so whitespace has to be p
 | `Post` | `v?` has a value (to `Bool`) | ✅ |
 | `Post` | `x?.y` safe navigation, `[?i]` safe index | ✅ |
 | `Pre` | `?root.a.b` safe navigation over the whole path | ✅ |
-| `Pre` | `fn(?v)` / `?fn(v)` call only if present | ✅ |
+| `Pre` | `fn(?v)` / `?fn(v)` call only if present; the result is `R?` (same mechanism as `?root.a.b`) | ✅ ([Optional Parameters](../lang/functions.md#optional-parameters)) |
 | `St` | `?=` assign if empty, `?+=` conditional read-add-write | ✅ |
 | `St` | `=?` / `:=?` wrap value as `Opt<T>` | ✅ |
 | `B` mod | `a +? b` overflow results in Nothing | ✅ |
@@ -88,7 +88,7 @@ Several contexts can only be told apart by whitespace, so whitespace has to be p
 | `B` mod | `a +!! b` overflow throws an exception | ✅ "double error": escalated from value to exception |
 | `B` | `a !! b` error fallback (twin of `??`): `parse(s) !! 0` | ❓ Reserved. Shorthand for a `match` with one catch-all error arm. Exceptions too? |
 | `St` | `=!` / `:=!` wrap value as `Err<T>` | ✅ |
-| `Pre` | `fnErr(!a)` wrap argument as `Err<T>` | ✅ |
+| `Pre` | `fnErr(!a)` wrap argument as `Err<T>` | ❌ A plain value passes to an `Err<T>` parameter without a marker. |
 | `St` | `#!` compile-time error | ✅ |
 | `St` | `#! fn: ...` compile-time function | ❌ Collided with compile-time error. Now `#fn: ...` (see `#`) |
 | `St` | `!=` "read-error-write" | ❌ Undefined. |
@@ -99,7 +99,7 @@ Several contexts can only be told apart by whitespace, so whitespace has to be p
 | Ctx | Use | Status |
 |--|--|--|
 | `T` | `name: Type` declaration | ✅ |
-| `T` | `fn: (p: U8): U8` function signature and return type | ✅ |
+| `T` | `fn: (p: U8) -> U8 = body` function declaration: the signature is the type, the body the value | ✅ ([Functions](../lang/functions.md)) |
 | `T` | `MyType: Base` based on: a structure embeds its base, a reference-struct derives from its base (see [Composition](../lang/structures.md#composition)) | ✅ |
 | `St` | `:=` declare with inferred type | ✅ |
 | `B` | `x :? T` type test (`Bool`): "has type?", like `v?` "has value?" | ✅ Narrows an immutable `x` afterwards |
@@ -140,8 +140,9 @@ Two families in distinct contexts: _attached_ (type postfix, prefix, after `=`) 
 | Ctx | Use | Status |
 |--|--|--|
 | `T` | `T^` = `Mut<T>` | ✅ |
-| `St` | `:=^`, `=^`, `:<=^` mutable binding / wrap | ✅ |
-| `Pre` | `fn(^a)` pass as mutable | ✅ |
+| `St` | `:=^`, `=^`, `:<=^`, `<=^` mutable binding / wrap | ✅ |
+| `Pre` | `fn(^a)` pass as mutable | ❌ Replaced by the postfix call-site marker. |
+| `Post` | `fn(a^)`, `s^.fn()` call-site marker: the call can change `a` / `s` (`Mut` / `Out` arguments, root of a chain only) | ✅ ([Immutable Self](../lang/functions.md#immutable-self)) |
 | `T` | `(p: ^U8)` prefix form in a parameter | ⚠️ Type operators are postfix. Use `U8^`. |
 | `B` | `a ^ b` bitwise xor | ✅ binary context, spacing rule |
 | `T` | `Struct1 ^ Struct2` type difference | ✅ type-level xor: fields in exactly one of both |
@@ -239,6 +240,9 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 | `B` | `<` prefix = structural operation (see below) | ✅ |
 | `B` | `<=>` swap | ✅ both directions |
 | `T` | `T>` = `Def<T>` | ❌ Breaks `List<U8>>`. Write `Def<T>`. |
+| `T` | `(p: U8) -> U8` return type of a signature, also in `Fn<(U8) -> U8>` | ✅ |
+| `B` | `->` match arm result, inline `if c -> a`, line continuation | ✅ (after a pattern, condition or call; never after a signature) |
+| `B` | `(p) => body` lambda | ✅ (`->` after `( )` is the return type) |
 | `B` | `->>` parallel execution | ✅ |
 | `B` | `->>` arithmetic shift | ❌ Collided with parallel execution. Shift is `>>>`. |
 | `B` | `.>` aggregate over all elements: `arr.>Name`, `arr.>fn(42)` | ✅ |
@@ -271,10 +275,10 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 
 | Ctx | Use | Status |
 |--|--|--|
-| `Op` | `_` discard (`_ = fn()`, `(_: U8)`) | ✅ |
+| `Op` | `_` discard (`_ := fn()`, `(_: U8)`) | ✅ |
 | `L` | digit separator `0xFF_FF`, identifier separator `My_Fn` (ignored) | ✅ |
 | `Op` | `return _`, `o = _` Nothing | ✅ |
-| `St` | `Age: U8 _`, `fn: () _` nothing follows | ✅ |
+| `St` | `Age: U8 _`, `fn: () = _` nothing follows | ✅ |
 | `T` | `fn<_, Str>` infer this one | ✅ |
 | `Op` | `_.Name` implicit parameter | ✅ |
 | `St` | `MyAlias = _` empty (weak) alias | ✅ |
@@ -290,6 +294,7 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 | `St` | `#label:` compile-time label | ✅ |
 | `D` | `<#T>` template parameter, `(#count: U16)` template value parameter | ✅ |
 | `Post` | `a#size`, `T#max` intrinsic attributes | ✅ |
+| `Post` | `Order#amount`, `Shape<Circle>#area` member reference: the position decides (type, `Meta*` reference, library call) | ✅ ([Member References](../lang/types.md#member-references)) |
 | `Pat` | `# value > 0` type and parameter rules | ✅ |
 | `Pre` | `#code := 0` compile-time variable, `#fn(x)` compile-time call, `#if` | ✅ |
 | `Pre` | `#$name` name as string | ✅ |
@@ -349,7 +354,7 @@ The decorator forms stand on their own line before a declaration. An index (`arr
 
 ## Type Operators
 
-A type gets a postfix symbol only when the symbol's family _is_ that concept. The same symbol then also works as prefix (`fn(?a)`) and as value modifier after `=` (`=?`).
+A type gets a postfix symbol only when the symbol's family _is_ that concept. The same symbol then also works as value modifier after `=` (`=?`). A plain value passes to a parameter of that type without a marker.
 
 | Symbol | Type | Family |
 |--|--|--|

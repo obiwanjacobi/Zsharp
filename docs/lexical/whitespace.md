@@ -26,7 +26,7 @@ The start of the line represents the root scope. An `indent` is always placed be
 A simple example of a function and its implementation:
 
 ```C#
-MyFuncion: ()
+MyFuncion: () =
     implementation_here
     more_code_here
 ```
@@ -38,7 +38,7 @@ These scopes can of course be nested.
 Here is an example of a function with nested scopes.
 
 ```C#
-MyFuncion: ()
+MyFuncion: () =
     if true
         conditional_code_here
     implementation_here
@@ -136,7 +136,7 @@ Use the `->` operator to continue a line of code.
 TBD: The `->` is considered for the return type of a function declaration.
 
 ```csharp
-fn: ()
+fn: () =
     // you cannot write this
     if true doStuff() -> else doNothing()
     // use this instead
@@ -150,7 +150,7 @@ fn: ()
         _ -> "I don't know what this is"
 
     // also used for lambda's
-    spaces := x.Where((c) -> c = ' ')
+    spaces := x.Where((c) => c = ' ')
 ```
 
 ---
@@ -163,7 +163,7 @@ Example of hard to read code:
 
 ```csharp
 // indentation block
-fn: ()
+fn: () =
     a := 42
     x := 101
 // comment
@@ -174,7 +174,7 @@ Corrected example:
 
 ```csharp
 // indentation block
-fn: ()
+fn: () =
     a := 42
     x := 101
     // comment

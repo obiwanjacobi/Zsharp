@@ -14,7 +14,8 @@ Think of it as an `.editorconfig` for the compiler.
 - no bool literal comparisons: `if myBoolVar = true` will not be allowed, `if myBoolVar` or `if not myBoolVar` is ok.
 - specify param names for boolean parameters.
 - default for non-specified arithmetic operators: saturate, wrap-around, exception, error
-- explicit return value assignment. `_ = func()` to ignore retval and exceptions to this rule.
+- explicit return value assignment. `_ := func()` to ignore retval and exceptions to this rule.
+- require the `^` call-site marker for `Mut` / `Out` arguments (default: required; also applies to imported .NET `ref` / `out` parameters). See [Immutable Self](../lang/functions.md#immutable-self).
 - choose the default type for number literals (I/U8-64)
 - choose the default type for real number literals (F16-96)
 - max number of fields in an anonymous type (max 3 fields)

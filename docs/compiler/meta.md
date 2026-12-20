@@ -99,7 +99,7 @@ Hints to the compiler how to compile code...
 
 ```csharp
 [<inline>]  // extension/decorator
-inlineFn: (p: U8): Bool -> p = 42
+inlineFn: (p: U8) -> Bool = p = 42
 ```
 
 > The expression body function syntax `=` could be used for inline functions...
@@ -169,7 +169,7 @@ m = MyStruct
     ...
 
 // this code can only run at compile time and is not included in the binary
-#compTimeFn: <T>(m: T)
+#compTimeFn: <T>(m: T) =
     t = m#type
     t.name                      // 'MyStruct'
     loop f in t.fields
@@ -178,7 +178,7 @@ m = MyStruct
 #compTimeFn(m)   // ok, call at compile time
 
 // normal runtime function included in the binary
-runtimeFn: <T>(m: T)
+runtimeFn: <T>(m: T) =
     ...
 
 # runtimeFn(m) // call at compile time. Error if function body cannot be run at compile-time.
@@ -210,7 +210,7 @@ The full Type information is available at compile-time and runtime as is provide
 A lot of the `IsXxxx` properties on the .NET `Type` class are traits.
 
 ```csharp
-fn: <T>()
+fn: <T>() =
     // special syntax?
     T::IsIntegral
     T::IsImmutable
@@ -219,7 +219,7 @@ fn: <T>()
     IsImmutable<T>()
 
 // custom trait
-#IsTrait: <T>(): Bool
+#IsTrait: <T>() -> Bool =
     ...
 ```
 

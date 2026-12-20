@@ -55,7 +55,7 @@ CRTP: https://en.wikipedia.org/wiki/Curiously_recurring_template_pattern
 ## Function Templates
 
 ```csharp
-typedFn: <#T>(p: T)
+typedFn: <#T>(p: T) =
     ...
 
 // type inferred
@@ -66,7 +66,7 @@ typedFn<U8>(42)
 
 ```csharp
 // return values
-typedRet: <#T>(): T
+typedRet: <#T>() -> T =
     ...
 
 x := typedRet<U8>()
@@ -97,7 +97,7 @@ MyRefStruct: Ref
 OtherRefStruct: MyRefStruct // derive from MyRefStruct
     ...
 
-typedFn: <#T: MyRefStruct>(p: T)   // accept MyRefStruct or a reference-struct derived from it
+typedFn: <#T: MyRefStruct>(p: T) =   // accept MyRefStruct or a reference-struct derived from it
     ...
 
 o := OtherRefStruct          // instantiate reference-struct
@@ -114,7 +114,7 @@ Restricting the allowed types for a template parameter by using a constrained va
 
 ```csharp
 Choice: U8 or U16 or U32
-tfn: <#T: Choice>(p: T): U8
+tfn: <#T: Choice>(p: T) -> U8 =
     ...
 
 a := tfn(42)     // ok, U8
@@ -133,11 +133,11 @@ Require a parameterless constructor function.
 
 ```csharp
 // require parameterless construction
-factory: <#T: ()>()
+factory: <#T: ()>() =
     return T()      // the type constructor function must exist
 
 // require specific type (or a derived reference-struct) with parameterless construction
-create: <#T: MyStruct()>()
+create: <#T: MyStruct()>() =
     return T()
 
 // function U8() must exist
@@ -153,7 +153,7 @@ c := create<MyStruct>()  // c: MyStruct (all fields default)
 Type parameters can be inferred from the context they're used in.
 
 ```csharp
-templateFn: <#S, #T, #R>(s: S, p: T): R
+templateFn: <#S, #T, #R>(s: S, p: T) -> R =
     ...
 
 // partial (positional) => Error
@@ -180,14 +180,14 @@ MyType<G, #T>
     TmplFld: T
 
 // type inference fixes the issue
-boundFn: <G, #T>(self: MyType<G, #T>)
+boundFn: <G, #T>(self: MyType<G, #T>) =
     ...
 ```
 
 Parameters can also be inferred from the restriction of another parameter. The compiler emits the inferred types explicitly, so this also works for generics.
 
 ```csharp
-first: <#C: Array<E>, #E>(items: C): E
+first: <#C: Array<E>, #E>(items: C) -> E =
     ...
 
 x := first(names)       // C = Array<Str>, so E = Str
@@ -216,7 +216,7 @@ A value parameter can also be derived from or matched with the arguments. Here `
 Matrix(#rows: U8, #cols: U8)
     ...
 
-multiply: (a: Matrix(R, K), b: Matrix(K, C)): Matrix(R, C)
+multiply: (a: Matrix(R, K), b: Matrix(K, C)) -> Matrix(R, C) =
     ...
 
 m := multiply(a3x2, b2x4)   // Matrix(3, 4)
@@ -231,29 +231,29 @@ Types are passed in `< >`. Compile-time values are passed in `( )`, like a regul
 
 ```csharp
 // use '#' before name to indicate a compile-time template param
-repeatX: (#count: U16)
+repeatX: (#count: U16) =
     loop count      // don't use '#' in code
         ...
 ```
 
 ```csharp
 // not using '#' before name makes it a normal parameter
-repeatX: (count: U16)     // present at runtime
+repeatX: (count: U16) =     // present at runtime
     ...
 ```
 
 ```csharp
 // Error: cannot use the same name for template and function parameters
-repeatX: (#count: U16, count: U16)
+repeatX: (#count: U16, count: U16) =
     ...
 ```
 
 A function can be overloaded on `#`: when the argument is a compile-time constant (a literal or a constant expression) the `#` version is chosen, otherwise the runtime version.
 
 ```csharp
-toText: (#v: U8): Str           // constant argument: immutable result
+toText: (#v: U8) -> Str =           // constant argument: immutable result
     ...
-toText: (v: U8): Mut<Str>       // runtime value
+toText: (v: U8) -> Mut<Str> =       // runtime value
     ...
 
 a := toText(42)     // # version
@@ -263,7 +263,7 @@ b := toText(x)      // runtime version
 Example
 
 ```csharp
-fn: <#T>(#ret: T): T
+fn: <#T>(#ret: T) -> T =
     return ret
 
 n := fn(42)          // n: U8 = 42
@@ -300,12 +300,12 @@ A function can be passed as a compile-time (`#`) template parameter: a [`MetaFn`
 
 ```csharp
 // takes a function as a compile-time template parameter
-repeat: (c: U8, #fn: Fn<U8>)        // a MetaFn: the Fn<> notation is decided in Functions
+repeat: (c: U8, #fn: MetaFn<(U8)>) =
     loop n in (0..c)
         fn(n)                       // no '#' in code
 
 // compile-time only: not emitted into the binary
-#doThisFn: (p: U8)
+#doThisFn: (p: U8) =
     ...                             // copied into the instantiation as a local function
 
 repeat(42, doThisFn)
@@ -321,7 +321,7 @@ repeat(42, runtimeFn)               // a runtime function: called directly
 A field as a template parameter is a special case of a code template parameter: code written once that works on a field chosen by the caller. The field reference (`Order#amount`) is a [`MetaProperty<T, V>`](types.md#compile-time-types): the structure type and the field type. The field access is substituted in the instantiated code.
 
 ```csharp
-sumField: <#T>(#field: MetaProperty<T, U32>, items: Array<T>): U32
+sumField: <#T>(#field: MetaProperty<T, U32>, items: Array<T>) -> U32 =
     total :=^ 0
     loop item in items
         total = total + item[field]     // substituted: item.amount
@@ -385,7 +385,7 @@ AliasTemplate<#T1, #T2> = SomeType<T1, OtherType<T1, T2>>
 templateFn<#T> = fnTempl<T, U8>
 ```
 
-Aliases can be exported from a module to be reused within the assembly. Aliases are declared at module level only, not inside code blocks or function bodies (there `x = y` is an assignment).
+Aliases are declared at module level only, not inside code blocks or function bodies (there `x = y` is an assignment).
 
 ---
 
@@ -394,11 +394,11 @@ Aliases can be exported from a module to be reused within the assembly. Aliases 
 When use of specific template parameter values require specific code.
 
 ```csharp
-typedFn: <#T>(p: T)
+typedFn: <#T>(p: T) =
     ...
 // Identified to be a specialization by name and function type (pattern).
 typedFn: <Bool>(p: Bool)    // repeat '<Bool>'? (yes)
-typedFn: (p: Bool)          // or infer from usage? (no, this is a non-template overload)
+typedFn: (p: Bool) =          // or infer from usage? (no, this is a non-template overload)
     ...
 
 typedFn(42)         // default typedFn<T> called
@@ -416,11 +416,11 @@ Partial specialization means partly specifying the template parameters (not all 
 Comparable to how function composition works where partially specifying function parameters yields another function.
 
 ```csharp
-templateFn: <#S, #T>(s: S, t: T): Str
+templateFn: <#S, #T>(s: S, t: T) -> Str =
     ...
 
 // specialized for first parameter of Bool.
-templateFn:<Bool, #T>(s: Bool, t: T): Str
+templateFn: <Bool, #T>(s: Bool, t: T) -> Str =
     ...
 ```
 
@@ -435,13 +435,13 @@ AccOf<#T> = T
 AccOf<U8> = U32
 AccOf<F32> = F64
 
-sum: <#T>(items: Array<T>): AccOf<T>
+sum: <#T>(items: Array<T>) -> AccOf<T>
 ```
 
 For a value that determines a type, a condition is needed: a parameter that indicates a size in bytes or bits and a type that is sized to it.
 
 ```csharp
-fnBits: <#T> (#size: U8): T
+fnBits: <#T>(#size: U8) -> T =
     // T.#size is set to the #size parameter
 
 byte := fnBits(8)       // U8
@@ -455,13 +455,13 @@ twenty4 := fnBits(24)   // U32?
 Perhaps some rule to govern the relations between these template parameters?
 
 ```csharp
-fnBits: <T>(#size: U8): T
+fnBits: <T>(#size: U8) -> T =
     #size =< 8 => U8
     #size =< 16 => U16
     #size =< 32 => U32
 
 // syntax of rule table?
-fnBits: <T>(#size: U8): T
+fnBits: <T>(#size: U8) -> T =
     #size =< 8 ? U8 ;
     #size =< 16 ? U16 ;
     #size =< 32 ? U32 ; U64
@@ -480,9 +480,9 @@ Could be used to implement patterns or mechanisms.
 // define a group
 WithParent<T> {     // syntax?
     Parent: T
-    hasParent: <T>(self: T): Bool
+    hasParent: <T>(self: T) -> Bool =
         ...
-    trySetParent(self: T, parent: T): Bool
+    trySetParent: (self: T, parent: T) -> Bool =
         ...
 }
 
@@ -557,7 +557,7 @@ Dependencies in templates are not formalized but are deferred until actual compi
 
 ```csharp
 // template function
-GetNameFrom: <#S>(self: S): Str
+GetNameFrom: <#S>(self: S) -> Str =
     return self.Name
 
 MyStruct
@@ -584,7 +584,7 @@ This allows a sort of duck-typing. As long as the `self` parameter has a `Name` 
 Here is syntax for instantiating templates separate from using the template. After which the new concrete template instance can be passed around.
 
 ```csharp
-fnT: <#T>(p: T): T
+fnT: <#T>(p: T) -> T =
     ...
 
 fnI32 = fnT<I32>      // alias of the instance (compile time)

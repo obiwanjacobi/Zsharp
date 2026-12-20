@@ -73,7 +73,6 @@ if 42 in arr        // false
 | `asm` | inline assembly (IL?)
 | `with` | context variables
 | `async` | async execution (state machine)
-| `await` | awaiting async execution
 | `fun` | for pure functions?
 | `class` | for future OOP extension
 | `use` | import public code from another module

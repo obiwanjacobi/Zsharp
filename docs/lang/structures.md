@@ -46,7 +46,7 @@ MyStruct
     field1: U8
     field2: Str
 
-fn: (p: MyStruct): U8
+fn: (p: MyStruct) -> U8 =
     ...
 
 fn({field1 = 42, field2 = "42"})   // see Field Lists
@@ -67,7 +67,7 @@ A field list fills an ordered set of named slots: the fields of a structure, the
 - Mixed: named values are matched first, values without a name fill the remaining slots in order.
 - A missing slot takes its default value. A slot without a default value is a compile error.
 - More values than slots is a compile error (unless the last parameter is a `Params<T>`).
-- `...x` spreads `x` into the list: by name when `x` has field names, in order otherwise. A field given by a spread and explicitly is a compile error: use `<|` for 'right side wins' (see [Structural Type Construction](types.md#structural-type-construction)).
+- `...x` spreads `x` into the list: by name when `x` has field names, in order otherwise. A spread by name ignores the fields of `x` that have no slot; in order, more values than slots stays a compile error. A field given by a spread and explicitly is a compile error: use `<|` for 'right side wins' (see [Structural Type Construction](types.md#structural-type-construction)).
 - `[key] = value` sets through an indexer (see [Map](../types/map.md#map-initializers)). A name is always a field. Names and indexer entries can be mixed when the target type has both.
 - Inline, values are separated by `,`. An indented block is a field list with one value per line.
 - Array and list literals `(1, 2, 3)` are in order only.
@@ -344,7 +344,7 @@ For an anonymous nested type, use an anonymous structure type: `nested: { fld1: 
 A type can also be declared inside a function. Only that function can use it.
 
 ```csharp
-someFn: (p: U8)
+someFn: (p: U8) =
     LocalStruct
         fld1: U8
         fld2: Str
@@ -381,7 +381,18 @@ f2 := s[MyStruct#fld2]   // indexed by name(of) at compile time (metadata)
 
 Accessing a field by a name that is only known at runtime is done with a library function (reflection): `propertyOf("MyProperty")`.
 
-The type of a nested field is referenced as `Outer.Nested` (see [Nested Declaration](#nested-declaration)): `sub: Struct.NestedStruct`.
+A nested type is referenced as `Outer.Nested` (see [Nested Declaration](#nested-declaration)). The type of a field is referenced with a [member reference](types.md#member-references): it also works for anonymous nested types.
+
+```csharp
+Struct
+    nested: NestedStruct
+        fld1: U8
+        fld2: Str
+    name: Str
+
+sub: Struct.NestedStruct    // the nested type
+sub: Struct#nested          // the type of field 'nested' (also works with anonymous nested types)
+```
 
 The compile-time form `s[MyStruct#fld2]` is for a field as a template parameter: `MyStruct#fld2` is a [`MetaProperty`](types.md#compile-time-types) (see [Templates](templates.md#code-template-parameters-inlining)).
 
@@ -535,13 +546,13 @@ s2 <= s1                // existing mutable instance: matching fields are update
 Anything custom (renames, splitting, joining, conditions, helpers) is written as a [conversion function](conversion.md). It is called by name: `<=` never calls a conversion function.
 
 ```csharp
-Struct2: (self: Struct1): Struct2
+Struct2: (self: Struct1) -> Struct2 =
     return { fld1 = self.x, fld2 = self.y, fld3 = self.z.Str() }
 
 s2 := s1.Struct2()
 ```
 
-A reverse mapping is a second conversion function: `Struct1: (self: Struct2): Struct1`.
+A reverse mapping is a second conversion function: `Struct1: (self: Struct2) -> Struct1`.
 
 > TBD: Using `<=` inside a conversion function to fill the fields with matching names and set the rest explicitly. The target is immutable, so this needs a way to combine `<=` with extra field values (a field list?). Something like `s :<= self + {fld3 = self.z.Str()}`?
 

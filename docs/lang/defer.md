@@ -5,7 +5,7 @@ The `defer` keyword can be used in scenarios where execution of a code needs to 
 This pattern is useful for instance when cleaning up resources.
 
 ```csharp
-useResourceFn: (): Bool!
+useResourceFn: () -> Bool! =
     // allocate a resource
     r := try AcquireResource(42)
     // schedule closing the resource
@@ -20,7 +20,7 @@ useResourceFn: (): Bool!
 A defer statement is evaluated at runtime. This means runtime conditions can decide when or what to defer.
 
 ```csharp
-useResourceFn: (): Bool
+useResourceFn: () -> Bool =
     // allocate a resource
     a := AcquireResource(42)
     r := match a
@@ -53,7 +53,7 @@ defer if x = 42
 In more complex scenarios it is sometimes necessary to only cleanup if an error condition occurs. For this the `errdefer` keyword can be used.
 
 ```csharp
-createResourceFn: (): Resource!
+createResourceFn: () -> Resource! =
     // allocate a resource
     a := try AcquireResource(42)
     errdefer a.Close()
@@ -78,9 +78,9 @@ Can we tag functions that require `defer` to cleanup resource acquired by anothe
 
 ```csharp
 // how??
-Open: (identity: Str): Resource
+Open: (identity: Str) -> Resource =
     ...
-Close: (self: Resource)     // ??
+Close: (self: Resource) =     // ??
     ...
 
 // mark as a defer candidate
@@ -88,8 +88,8 @@ Close: (self: Resource) defer
 defer Close: (self: Resource)
 
 // mark as defer with return type
-Close: (self: Resource): Defer
-Close: (self: Resource): Defer<Bool>    // if Close would return non-void
+Close: (self: Resource) -> Defer
+Close: (self: Resource) -> Defer<Bool>    // if Close would return non-void
 
 d: Dispose<Resource> = Open("...")
 defer d.Dispose()       // implicit

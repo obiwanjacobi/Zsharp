@@ -3,7 +3,7 @@
 There is no null or null-ptr in Z#. There is a syntax to structure the case where a value may not be available. The `?` is used on the type to indicate this.
 
 ```C#
-valueMaybe: (): U8?
+valueMaybe: () -> U8? =
     return _            // to return nothing
     return 42           // to return a value
 
@@ -29,14 +29,14 @@ v := match valueMaybe()
 The type of an optional:
 
 ```C#
-valueMaybe: (): U8?
+valueMaybe: () -> U8? =
     ...
 
 v: Mut<U8>?        // initialize an optional (default = _)
 v = valueMaybe()  // assign fn result
 ```
 
-It is a compiler error if you use (dereference) an optional without checking. You can pass an optional value to an optional function parameter without problems.
+It is a compiler error if you use (dereference) an optional without checking. You can pass an optional value or a plain value to an optional function parameter without problems (see [Optional Parameters](functions.md#optional-parameters)): a plain value `T` is a valid value of `T?` and needs no marker (as with `return 42` in a function returning `U8?`). The same goes for `Err<T>`.
 
 | .NET emits | .NET imports |
 | -- | -- |
@@ -45,7 +45,7 @@ It is a compiler error if you use (dereference) an optional without checking. Yo
 Optional function parameters:
 
 ```C#
-hasParam: (p: U8?): Bool
+hasParam: (p: U8?) -> Bool =
     return p?       // syntax support
 ```
 
@@ -56,15 +56,15 @@ There is no implicit conversions in Z#. So p cannot be implicitly converted to a
 Syntax to test if an optional value is set.
 
 ```csharp
-boundFn: (self: MyStruct): Opt<MyStruct>
+boundFn: (self: MyStruct) -> Opt<MyStruct> =
     ...
 
 s := MyStruct
     ...
 
 // syntax TBD
-_ = s?.boundFn()?.boundFn()
-_ = s&.boundFn()&.boundFn()
+_ := s?.boundFn()?.boundFn()
+_ := s&.boundFn()&.boundFn()
 ```
 
 ---
@@ -101,7 +101,7 @@ o := s.f1?.f1?.f2  // first non-value optional will stop navigation of path, res
 > TBD: changes if an error is reported.
 
 ```csharp
-errIfNot42: (p: U8): Bool!
+errIfNot42: (p: U8) -> Bool! =
     return p = 42 ? true ; Error('Not 42')
 
 b := errIfNot42(42)      // true
@@ -119,7 +119,7 @@ This will wrap the call in a try-catch (and look for a logger in the context?) a
 
 Have a helper for matching optional values.
 
-> `map<R>(self: Opt<T>, fn: Fn<(v: T):R>): Opt<R>`
+> `map: <R>(self: Opt<T>, fn: Fn<(v: T) -> R>) -> Opt<R>`
 
 ```csharp
 o: Opt<U8>
@@ -134,7 +134,7 @@ The map function is the same as the .NET Select method.
 
 Do we also need a `Bind` (SelectMany) function?
 
-> `bind<R>(self: Opt<T>, fn: Fn<(v: T):Opt<R>>): Opt<R>`
+> `bind: <R>(self: Opt<T>, fn: Fn<(v: T) -> Opt<R>>) -> Opt<R>`
 
 ---
 
@@ -148,14 +148,14 @@ Functional implication?
 
 ```csharp
 // Opt<T> promotes to Opt<R> by 'selector'
-Select: <T, R>(self: Opt<T>, selector: Fn<T, R>): Opt<R>
+Select: <T, R>(self: Opt<T>, selector: Fn<(T) -> R>) -> Opt<R> =
     if self.hasItem
         return Opt<R>(selector(self.Item))
     else
         return Opt<R>()   // empty
 
 // handle 'nothing' case
-Match: <T, R>(self: Opt<T>, none: R, some: Fn<T, R>): R
+Match: <T, R>(self: Opt<T>, none: R, some: Fn<(T) -> R>) -> R =
     return self.hasItem ? some(self.Item) ; none
 ```
 
@@ -182,5 +182,5 @@ Boolean operators on optional values?
 
 ---
 
-All .NET Try-methods are to be wrapped in an extension method that returns an `Opt<T>`.
+.NET Try-methods (`Bool` return and `out` parameters) can be called in the optional style: `i := Int32.TryParse("42")` gives `I32?` (see [Out Parameter Call Styles](functions.md#out-parameter-call-styles)).
 Perhaps also make duplicates for XxxxOrDefault() as XxxxxOrNothing() returning an `Opt<T>`...?

@@ -41,7 +41,7 @@ The name and prototype of the function that implements an operator overload is b
 
 ```csharp
 [[Operator]]
-name: (self, params): ret
+name: (self, params) -> ret
 ```
 
 - `[[Operator]]` decorator code attribute that indicates what operator is implemented by this function.
@@ -58,11 +58,11 @@ Vector
 
 // '-' operator
 [[UnaryOperator("-")]]
-NegateVector: (self: Vector): Vector
+NegateVector: (self: Vector) -> Vector =
     return { x = -self.x, y = -self.y, z = -self.z }
 // '=' operator
 [[BinaryOperator("=")]]
-VectorIsEqual: (self: Vector, other: Vector): Bool
+VectorIsEqual: (self: Vector, other: Vector) -> Bool =
     return self.x = other.x and
             self.y = other.y and
             self.z = other.z

@@ -33,7 +33,7 @@ By using an alias the name of the used item can be renamed to something new. Thi
 #module alias_example
 #pub MyFunc
 
-MyFunc: ()
+MyFunc: () =
     ...
 ```
 
@@ -73,7 +73,7 @@ The compiler tries to resolve the name by what fits. If it is ambiguous, it is a
 > TBD: A way to import modules into a local scope?
 
 ```csharp
-fn: ()
+fn: () =
     #use mod1   // load at compile-time?
     s = Struct1     // from mod1
         ...
@@ -82,7 +82,7 @@ fn: ()
 The advantage of specifying `#use` in a local scope is that the code unit (type, function etc.) can be moved (refactoring) to a different file without the dependencies needing to be reviewed and file-level usings to be added.
 
 ```csharp
-fn: ()
+fn: () =
     match use mod1
         // handle loading error
 ```

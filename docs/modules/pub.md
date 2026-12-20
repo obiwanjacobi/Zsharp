@@ -21,7 +21,7 @@ Here is an example of making a function public:
     MyFunction
     // more functions here...
 
-MyFunction: ()
+MyFunction: () =
     ...
 ```
 
@@ -36,16 +36,22 @@ The `pub` pragma can also be applied directly to the code identifier to be made 
 
 ---
 
+| .NET emits | .NET imports |
+| -- | -- |
+| `#pub` becomes `public` when the module is public in the assembly, otherwise `internal` (see [Assembly](assembly.md)). Other symbols are `private`; a `_` field of a public structure is `internal` (see [Private](../lexical/identifiers.md#private)). | Only accessible members are visible. All C# accessibility levels: see [Accessibility](../interop/zsharp.md#accessibility). TBD: `protected`. |
+
 ## Aliasing
 
 By using an alias the name of the public item can be renamed to something new.
 An alias name cannot contain a `.`: namespaces are made with folders (see [Namespaces](module.md#namespaces)).
 
+> TBD: Can aliases be module-public and/or assembly-public? This depends on [Assembly](assembly.md) and how accessibility is done at that level.
+
 ```C#
 #module alias_example
 #pub NewFunc = MyFunc
 
-MyFunc: ()
+MyFunc: () =
     ...
 ```
 

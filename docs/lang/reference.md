@@ -38,7 +38,7 @@ MyRefType: Reference        // alternate
 MyDerivedRefType: Ref<U8>   // make an explicit ref-type based on a value-type
 MyRefStruct: Ref<MyStruct>  // a reference-struct with the fields of a structure
 
-fn: (p: Ref<U8>)
+fn: (p: Ref<U8>) =
     p = 42          // changes value on call site
 
 

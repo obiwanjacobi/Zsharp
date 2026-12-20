@@ -17,34 +17,33 @@ Captures as defined on the declaration side of code not on the calling site (mai
 
 Function can use captures to be able to reference global variables in their body. All dependencies of a function are explicitly declared either as normal parameters (implicit or context parameters) or captures.
 
-> TBD: have the function capture syntax look exactly the same as the block-capture. `fn: (p: U8): U8 = |c| ...`
+The function capture follows the `=`, the same as a block capture.
 
 ```csharp
 x = 42
-fn: |x|(p: U8): Bool
+fn: (p: U8) -> Bool = |x|
     return p = x        // true if p = 42
 ```
+
+Captures are made when the function value is created, not on each call. Every call, including a recursive call, sees the same captured values (a mutable capture is shared by all calls).
 
 Lambda's can use captures to be able to reference data in their vicinity to use during execution of the lambda.
 
 ```csharp
-fn: (p: U8, predicate: Fn<(U8): Bool>)
+fn: (p: U8, predicate: Fn<(U8) -> Bool>) =
     if predicate(p)
         ...
 
 x = 42
-// lambda captures x to compare with
-fn(42, |x|(p) -> p = x)
-
-// how would the alternate syntax work with lambdas?
-fn(42, (p) -> |x| p = x)
+// lambda captures x to compare with: the capture follows the '=>'
+fn(42, (p) => |x| p = x)
 ```
 
 > TBD: Can capture of global vars occure anywhere in th function body?
 
 ```csharp
 x := 42     //global
-fn: (): U8
+fn: () -> U8 =
     some_code_here
     |x|     // capture global
         work_with_x_here
@@ -64,8 +63,6 @@ v := 42
 |v|
     // use v here
 ```
-
-> Should mutable captures be renamed/aliased? `[x = y.Ptr()]`   -- old: don't use Ptr()
 
 That would also suggest that capture blocks themselves could be multi-threading / execute separately from other parts of the function if the dependencies would allow it. Not sure if this 'feature' would be desirable for it would make reasoning about the code harder.
 
@@ -91,7 +88,7 @@ Block-captures work as functions would.
 
 ```csharp
 x := 42
-fn: |x|(p: U8): Bool
+fn: (p: U8) -> Bool = |x|
     return x = p
 
 // no capture has to be specified in call
@@ -107,10 +104,10 @@ sameAsX = fn(42)   // true
     Fn
     Print
 
-// Fn => (): Void
+// Fn<()>: no parameters, no return value
 l = List<Fn>(10)
 loop c in (0..10)
-    l.Add(|c|() -> Print(c))
+    l.Add(() => |c| Print(c))
 for fn in l
     fn();   // what does it print?
 ```
@@ -138,7 +135,7 @@ Like all Aliases, using the assignment operator will rename the capture for (ins
 
 ```csharp
 x := 42
-fn: |y=x|(p: U8): Bool
+fn: (p: U8) -> Bool = |y=x|
     return y = p    // true if p = 42
 ```
 
@@ -160,7 +157,7 @@ use; with; |a|  // line breaks?
 
 ```csharp
 x :=^ 42        // mutable
-fn: |x|(p: U8)
+fn: (p: U8) = |x|
     ...
 
 // some sort of registration?
@@ -191,7 +188,7 @@ Have a capture syntax that defines a superset where all down stream called funct
 x := 42
 y := 101
 // fn capture is a subset of otherFn
-fn: |x|(p: U8): Bool
+fn: (p: U8) -> Bool = |x|
 // special syntax (TBD) to define master capture
 otherFn: ||x, y||(p: U8): Bool = fn(p+y)
 

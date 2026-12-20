@@ -6,146 +6,101 @@ A program starts when its entry point (main) function is called.
 
 A function has a name that identifies it uniquely. See [Identifiers](../lexical/identifiers.md).
 
-Here is the full syntax of a function:
+Here is the full syntax of a function. It follows the syntax of a variable declaration (`name: Type = value`): the signature is the type and the body is the value.
 
 ```txt
-functionName: InterfaceName |captures|<template>(parameters): returnType
+functionName: InterfaceName <template>(parameters) -> returnType = |captures| body
 ```
 
 `functionName`: (optional) All functions except lambdas (anonymous -inline- functions) have a name. Standard [Identifier](../lexical/identifiers.md) rules apply. Only lambdas do not need a name because they are declared inline at the location they're used.
 
 `InterfaceName`: (optional) When basing the type of the function of off a function interface. In that case the declaration of the `types`, `parameters` and `returnType` may be repeated for readability. The function interface name is a type name so it starts with an upper case first letter.
 
-`[captures]`: (optional) This captures variables external to the function for its execution. For 'normal' function these would be global variables. For lambda's these could be function-local variables that are used inside the lambda. Captures are only specified on function declarations (implementation), not on function (type) interfaces or at the call site. The name of the capture refers to a variable (or parameter) and that name is also used in the function's implementation. Comma separated.
-
 `<template>`: (optional) Template or Generic Parameters that the function uses in its implementation. Type parameters must start with a upper case first letter. Template parameters are prefixed with a `#`. Comma separated.
 
-`(parameters)`: (optional) By-value parameters the function acts on. Comma separated.
+`(parameters)`: (optional) The parameters the function acts on. Comma separated.
 
-`returnType`: (optional) The Type of the function result. `Void` if not specified.
+`-> returnType`: (optional) The Type of the function result. `Void` if not specified.
 
-> TBD: we may be able to drop the '`:`' before the return type - or use `->`?.
+`= |captures|`: (optional) This captures variables external to the function for its execution, like a [block capture](capture.md). For 'normal' function these would be global variables. For lambda's these could be function-local variables that are used inside the lambda. The name of the capture refers to a variable (or parameter) and that name is also used in the function's implementation. Comma separated.
 
-```csharp
-// not showing implementation
-fn: ()
-fn: (): U8
-fn: (p: U8)
-fn: (p: U8): U8
-
-fn: <#T>(): T
-fn: <#T>(p: T)
-fn: <#T, #R>(p: T): R
-fn: <G>(): G
-fn: <G>(p: G)
-fn: <G, R>(p: G): R
-
-// capture on fn impl
-fn: |c|<T>(p: T): Bool        // by val
-fn: |c.Ref()|<T>(p: T): Bool  // by ref
-
-fn: InterfaceName
-// interface impl with capture
-fn: InterfaceName |c|
-// repeated function type decl with capture
-fn: InterfaceName |c.Ref()|<T>(p: T): Bool
-
-// TBD
-// function type from object interface
-fn: InterfaceName.funcName
-// function name and type from object interface
-fn: InterfaceName&  // syntax?
-```
-
-> How to differentiate `fn: InterfaceName` from struct definition? => Has no field names.
-
-> TBD: change the syntax to reflect how we use variables? `fn: (p: U8): U8 = ...`. That would mean only adding the `=`. If we have a constant/immutable assignment... Perhaps also change the location of the capture? capture is part of the code block?
+`body`: An expression on the same line, or an indented code block on the next lines. `= _` declares a function without an implementation (in an interface or function interface).
 
 ```csharp
-fn: () =    // like variable syntax?
+// block body
+fn: (p: U8) -> U8 =
+    return p + 1
+
+// expression body
+add: (x: U8, y: U8) -> U16 = x + y
+
+// no implementation
+proto: (p: U8) -> Str = _
+
+// templates and generics
+fn: <#T>() -> T = ...
+fn: <#T, #R>(p: T) -> R = ...
+fn: <G, R>(p: G) -> R = ...
+
+// captures: after the '=', like a block capture
+fn: <T>(p: T) -> Bool = |c|
     ...
 
-x: U8 = 42
-fn: () =
-    |x|         // capture just like normal code?
-        ...     // extra indent...
-
-// infer function type?
-// TBD: lambda like syntax (arrow function)
-fn := (p) //: Bool -> inferred from return statement
-    return (p = 42) // p: U8 -> inferred from '42'
+// function interface as the type
+fn: InterfaceName = |c|
+    ...
+// repeated function type for readability
+fn: InterfaceName <T>(p: T) -> Bool = |c|
+    ...
 ```
 
-> TBD: alternate syntax in line with variable declaration: `fn: <#T, G>(p: U8): Bool = |c| ...`
+A bare signature after the `:` always declares a function: the right side of the `=` is its body. A variable or field that holds a function uses the [function type](#function-type) `Fn<...>`:
+
+```csharp
+f: Fn<(U8) -> U8> = fn      // a variable holding a function
+f := fn                     // same, type inferred
+aliasFn = fn                // an alias (module level only)
+```
+
+A member reference `X#member` in the signature position reuses the signature of a member of any type (Z# or .NET), including its parameter names (see [Member References](types.md#member-references)).
+
+```csharp
+Shape<#S>
+    area: (self: S) -> F64 = _
+
+circleArea: Shape<Circle>#area =            // (self: Circle) -> F64
+    return self.radius * self.radius * Pi
+
+compare: IComparer<U8>#Compare =            // .NET import: (x: U8, y: U8) -> I32
+    return x - y
+```
+
+- A Z# interface function has an explicit `self: S`: the interface needs its self type (`Shape<Circle>#area`). The `this` of a .NET instance method is not part of the signature.
+- An overloaded member is ambiguous: a compile error.
+
+> TBD: Selecting one overload of an overloaded member.
 
 ---
 
 ## Parameters
 
-> TBD: What about dotnet _out_ and _ref_ parameters?
+> `Ptr<T>` will probably be targeted toward representing an unsafe C# memory pointer. A managed reference parameter is a `Mut<T>` parameter (see [Out and ByRef Parameters](#out-and-byref-parameters)).
 
-> `Ptr<T>` will probably be targeted toward representing an unsafe C# memory pointer. `Ref<T>` will be used to represent a managed reference (not the reference type).
-
-```C#
-byref: (ptr: Ptr<U8>)     // pointer as by-ref parameter
-    ...
-
-v := 42
-byref(v.Ptr())            // call with ptr to value
-```
-
-Function Pointer as function argument syntax:
+A function as an argument uses the [function type](#function-type):
 
 ```csharp
-filter: (predicate: (p: U8): Bool)
-    ...
-filter: (predicate: Fn<(p: U8): Bool>)
-    ...
-filter: (predicate: Fn<U8, Bool>)
+filter: (predicate: Fn<(p: U8) -> Bool>) =
     ...
 ```
 
-> TBD: it would be nice to be able to see if a variable or parameter was an literal value. Then specific logic could be applied in these cases. For instance, when a parameter is a literal, the result of the function could be made immutable?
-But that should probably be an overload of the function. And then we could use a specific type something like `Lit<T>` for the parameter type.
-
-```csharp
-// normal function
-fn: (p: U8): U8
-    ...
-
-// overload for mutable (out) argument
-fn: (p: Mut<U8>): U8
-    ...
-
-// overload for constant/literal argument
-fn: (p: Lit<U8>): U8
-    ...
-
-u: U8 = 42
-v := fn(u)   // calls normal function
-
-w: Mut<U8> = 42
-x := fn(w)   // calls mutable overload
-
-z := fn(42)  // calls the constant overload
-```
-
-- Require specifying the parameter name when a literal is used?
-
-> TBD: Omit parameter type when they multiple parameters share the same type?
-
-```csharp
-// p1: U8, p2: U8, p3: Str
-add: (p1, p2: U8, p3: Str): U16
-    ...
-```
+A function can be overloaded for constant (literal) arguments with a `#` parameter (see [Non-Type Template Parameters](templates.md#non-type-template-parameters)).
 
 ### First Parameter
 
 All functions with parameters can be called with a 'dot-call' on the first parameter.
 
 ```csharp
-fn: (p: U8): U8
+fn: (p: U8) -> U8 =
     ...
 
 fn(42)      // normal call
@@ -156,32 +111,39 @@ fn(42)      // normal call
 
 ### Optional Parameters
 
-Optional function parameters can be specified using the optional symbol `?` or `Opt<T>`.
-
-```C#
-hasParam: (p: Opt<U8>): Bool
-hasParam: (p: U8?): Bool
-    return p    // error! implicit cast not allowed
-    return p?   // but there is a special syntax
-```
-
-> TBD: cancel calling a function when parameter is not available? (`Opt<T>` chaining)
+An optional parameter has an optional type: `?` or `Opt<T>`. "Optional" means the value may be missing (Nothing), not that the argument may be left out: it is always passed, unless it has a [default value](#default-parameter-values) (`p: U8? = _`).
 
 ```csharp
-fn: (p: U8)
+hasParam: (p: U8?) -> Bool =
+    return p        // error! no implicit conversion to Bool
+    return p?       // has a value
+
+hasParam(42)        // a plain value passes to an optional parameter
+hasParam(_)         // Nothing
+```
+
+An optional argument for a non-optional parameter is only allowed with the `?` prefix: the call is only made when the value is present. The prefix can also be used for an optional parameter, to skip the call instead of passing Nothing. The result of the call is then optional (`R?`): Nothing when the call was skipped. A `Void` function is skipped.
+
+- The result is always optional: `s: Str = fn(?v)` is a compile error.
+- When `fn` already returns an optional (`R?`), the result stays `R?` (a wrapper type cannot be nested in itself, see [Wrapper Types](types.md)). When `fn` returns an error (`R!`), the result is `R!?` (`Opt<Err<R>>`).
+
+```csharp
+fn: (p: U8) -> Str =
     ...
 
-v: Opt<U8>  // not set
+v: Opt<U8>          // not set
 
-// do not call function if v is not set.
-fn(v?)  // conflicts with bool operator '?'
-fn(?v)  // control on which param
-?fn(v)  // any and all params
-
-// shorthand for
-if v?
-    fn(v)
+s := fn(?v)         // per argument: call only if v has a value; s: Str?
+s := ?fn(v, w)      // all optional arguments must have a value
+fn(v)               // error: v is optional
+b := hasParam(?v)   // not called when v is Nothing (even though the parameter is optional); b: Bool?
 ```
+
+This is the same mechanism as safe navigation: `x?.y` per step and `?root.a.b` over the whole path (see [Operators](../lexical/operators.md)). A prefix `?` on an expression makes it skip when any optional value in it is missing.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| An `Opt<T>` parameter is a `Nullable<T>` or a nullable reference. `fn(?v)` becomes `v.HasValue ? fn(v.Value) : null`. | Nullable parameters are `Opt<T>` parameters. A .NET optional parameter (with a default value) is a parameter with a default value. |
 
 ---
 
@@ -191,35 +153,44 @@ Assign a default value to a function parameter.
 Function parameters with defaults cannot be in front of parameters without a default value assigned.
 
 ```csharp
-fn: (p: U8, q: U8 = 101)
+fn: (p: U8, q: U8 = 101) =
     ...
 
 fn(42)  // fn(42, 101)
 ```
 
-> TBD
+A default value can be any expression. It can be evaluated at the call site unless it is a plain value compatible with C#.
 
-Use other parameter names as defaults
+A default can refer to the parameters before it (left to right). The arguments given are evaluated first, in call-site order; then the missing defaults, in declaration order.
 
 ```csharp
-fn: (p: U8 = 42, q: U8 = p)
+fn: (p: U8 = 42, q: U8 = p) =
     ...
 
-// reference capture as default value
-fn: |x|(p: U8 = 42, q: U8 = x)
+fn()            // fn(42, 42)
+fn(7)           // fn(7, 7)
+fn(q = 1)       // fn(42, 1)
+```
+
+- An optional parameter can have any default value: `p: U8? = 42`. Leaving the argument out passes 42, `_` passes Nothing.
+- `Mut` and `Out` parameters cannot have a default value.
+- A `Params<T>` parameter cannot have a default value: without arguments it is empty.
+- Lambdas cannot have default values.
+- Default values are not part of the [function type](#function-type): a function with defaults does not fit a shorter `Fn<...>`, and a call through an `Fn` value passes all arguments.
+- An interface implementation or an override must use the same parameter names, but can declare its own default values (as in .NET). The call uses the defaults of the declaration it is bound to at compile time: a call through the interface or base type uses theirs, a call on the concrete type uses the implementation's.
+- Default values that make two overloads match the same call are a compile error (see [Overloads](#function-overloads)).
+- A default value is evaluated at the call site, so it can only refer to symbols that are visible wherever the function is visible. A default of a `#pub` function that refers to a non-public symbol is a compile error.
+
+> TBD (nice to have): omit the type, as with variables. A numeric literal infers to its smallest type (`p := 42` is `U8`), see [Literals](../lexical/literals.md).
+
+```csharp
+fn: (p := 42, s := "42") =
     ...
 ```
 
-> TBD
-
-Just like with variables omit the type?
-
-```csharp
-fn: (p = 42, s = "42")
-    ...
-fn: (p := 42, s := "42")
-    ...
-```
+| .NET emits | .NET imports |
+| -- | -- |
+| A constant default becomes a .NET optional parameter (`[Optional, DefaultParameterValue]`). The compiler fills in a non-constant default (an expression, an earlier parameter) at each Z# call site; in .NET the parameter has no default and C# callers pass it. Defaults are copied into the calling assembly: changing a default needs the callers to be recompiled. | A .NET optional parameter is a parameter with a default value. |
 
 ---
 
@@ -228,7 +199,7 @@ fn: (p := 42, s := "42")
 Function Parameters can be specified by name at the call site.
 
 ```C#
-namedFn: (p: U8, p2: U16)
+namedFn: (p: U8, p2: U16) =
     ...
 
 namedFn(p = 42, p2 = 0x4242)    // ok, both named
@@ -239,6 +210,18 @@ namedFn(0x4242, p = 42)         // ok, unnamed is only one left
 
 Arguments are a field list, see [Field Lists](structures.md#field-lists).
 
+- A name matches a parameter by the [identifier rules](../lexical/identifiers.md#case-sensitivity): the first letter exactly, the other letters case insensitive. This also applies to the parameter names of imported .NET methods.
+- A call through an `Fn` value cannot use names: the parameter names of a [function type](#function-type) are documentation only.
+- A `Mut` or `Out` argument keeps its call-site marker: `fn(p = v^)` (see [Immutable Self](#immutable-self)).
+- A `Params<T>` parameter can only be named with a single collection, spread: `varFunc(42, varP = ...arr)` (as in C#, where a named `params` argument takes the array).
+- The parameter names are part of the public API: renaming a parameter breaks callers that use the name.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| Parameter names become the .NET parameter names: C# callers can use them as named arguments. Named arguments in Z# calls are matched to positions at compile time. | The parameter names of a .NET method can be used as names, matched by the Z# identifier rules. |
+
+> TBD: A .NET parameter name can start with an upper case letter (`Value`), which a Z# parameter cannot. With the first letter matched exactly it is named `Value = 42`.
+
 ---
 
 ### Variable number of parameters
@@ -246,7 +229,7 @@ Arguments are a field list, see [Field Lists](structures.md#field-lists).
 Use the `Params<T>` type for a variable number of parameters of type `T`. It is the last parameter. The values are passed as separate arguments. Use the spread operator `...` to pass an existing array or list.
 
 ```C#
-varFunc: (p: U8, varP: Params<U8>)
+varFunc: (p: U8, varP: Params<U8>) =
     ...
 
 varFunc(42, 1, 2, 3)        // separate arguments
@@ -259,7 +242,7 @@ varFunc(42, ...arr)         // spread an existing array
 For values of different types use `Params<Any>`:
 
 ```C#
-varAny: (p: U8, varP: Params<Any>)
+varAny: (p: U8, varP: Params<Any>) =
     ...
 
 varAny(42, 1, 3.14, "42")
@@ -279,91 +262,89 @@ A parameter does not copy the instance. An immutable parameter gets read-only ac
 mutFn: (p: Mut<MyStruct>)
 // shorter using type operators
 mutFn: (p: MyStruct^)
+
+mutFn(s^)       // ^: the call can change s (see Immutable Self)
 ```
 
-> TBD: Does this also hold for scalar values (`p: Mut<U8>` changes the caller's variable)? Then `Mut<T>` and `Ref<T>` overlap for scalars (see below).
+This also holds for scalar values: `p: Mut<U8>` changes the caller's variable.
 
 ---
 
 ### Out and ByRef Parameters
 
-There are several wrapper types that can be used for this.
-
 ```C#
 // in parameter
-fn: (p: U8)
+fn: (p: U8) =
     ...
-// mutable parameter
-fn: (p: Mut<U8>)
-    ...
-// out parameter
-fn: (p: Out<U8>)
-    ...
-// in/out parameter
-fn: (p: Ref<U8>)
-    ...
-```
-
-> TBD: If we assume immutable types by default and have a `Mut<T>` for mutable data, then a `Mut<T>` would represent an out parameter, `Ref<T>` a ref parameter and a normal type as a constant parameter.
-
-Alternative for out parameters is to return it as a return value.
-If multiple out parameter and/or return values exist, the return type becomes a tuple.
-
-```csharp
-// import
-// C# bool TryParse(string, out int)
-
-result := TryParse("42")
-b, i := result
-// b = true
-// i = 42
-
-// - or ? -
-option := TryParse("42")
-// option.Value = 42
-// otherwise 'nothing'
-```
-
-```csharp
-// immutable / constant parameter
-fn: (p: U8)
+// ref (in/out) parameter: changes the caller's variable
+fn: (p: Mut<U8>) =
     ...
 // out parameter
-fn: (p: Mut<U8>)
+fn: (p: Out<U8>) =
     ...
-// ref (in/out) parameter
-fn: (p: Ref<U8>)
-    ...
+
+fn(x^)          // Mut and Out arguments are marked with ^ at the call site
 ```
 
-That would make `Ref<T>` be also a `Mut<T>`?
-How does `ref` differ between Value and Reference types?
+`Ref` is only used to define reference-structs (see [Reference-structs](structures.md#reference-structs)), not for parameters.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| `Mut<T>` becomes a `ref` parameter, `Out<T>` an `out` parameter, an immutable structure an `in` parameter. | A .NET `ref` parameter is a `Mut<T>`, an `out` parameter an `Out<T>`, an `in` parameter an immutable parameter. |
+
+#### Out Parameter Call Styles
+
+A function with `Out` parameters (Z# or imported .NET) can be called in several styles. The compiler maps each style to the real call.
+
+| Style | Z# call | Available when |
+| -- | -- | -- |
+| Explicit | `ok := Int32.TryParse("42", i^)`, or declare `i` in the call: `i:=^` (see [Declare in a Call](variables.md#declare-in-a-call)) | Always. |
+| Optional | `i := Int32.TryParse("42")` gives `i: I32?` | The function returns `Bool` and has `Out` parameters: the out values are only valid when it returns `true`. With several `Out` parameters the result is an optional anonymous structure: `{ value: I32, bytesConsumed: I32 }?`. |
+| Structure | `ok, i := ...Int32.TryParse("42")` | Always: the return value (field `result`) and the out values (fields named after the parameters) as an anonymous structure. |
+
+- A style that leaves out the `Out` arguments is not available when it matches the same call as another overload. Use the explicit style.
+- `ref` parameters (`Mut<T>`) only have the explicit style.
+- In the explicit style an out value can be discarded with `_`: `ok := Int32.TryParse("42", _)` (C# `out _`).
+
+- Leaving out only some of the `Out` arguments is a compile error.
+
+When the `Out` arguments are left out, the expected type of the result selects the style. Without an expected type it is Optional when available, otherwise Structure.
+
+```csharp
+ok, i := ...Int32.TryParse(s)                           // deconstruction: Structure
+r: { result: Bool, value: I32 } = Int32.TryParse(s)     // anonymous structure: Structure
+i: I32? = Int32.TryParse(s)                             // optional: Optional
+i := Int32.TryParse(s)                                  // no expected type: Optional
+q := Math.DivRem(a, b)                                  // no Bool return: Structure
+fn(Int32.TryParse(s))                                   // the parameter type selects
+fn(?Int32.TryParse(s))                                  // Optional, fn only called with a value
+return Int32.TryParse(s)                                // the return type selects
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| none: the styles are compile-time rewrites of the call; the function keeps its `out` parameters. | Every .NET method with `out` parameters can be called in these styles. |
 
 ---
 
 ### Illegal Parameter Types
 
-> TBD: playing with the idea of making `Bool` an illegal parameter type for an exported (public) function.
+A `Bool` argument says little about intent at the call site: `fn(true)`. A [compiler profile](../compiler/options.md) setting controls `Bool` function parameters. The setting is off by default.
 
 ```csharp
-illegalFn(b: Bool)
+fn: (editable: Bool) =
     ...
 
-// use
-illegalFn(true)     // doesn't say much on intent
-illegalFn(false)
+fn(true)                // unnamed: ok; named: error
+fn(editable = true)     // unnamed and named: ok
+// notAllowed: the declaration of fn is an error
 ```
 
-Perhaps allow it but demand naming the parameter?
+> TBD: Which functions the setting applies to: only exported (`#pub`) functions, as first explored, or all. The compiler profile setting also covers how to deal with .net imports.
 
-```csharp
-allowedFn(editable: Bool)
-    ...
-
-// use with named parameter
-allowedFn(editable = true)
-allowedFn(editable = false)
-```
+| .NET emits | .NET imports |
+| -- | -- |
+| none: a compile-time check. The parameter is a `bool`; C# callers are not restricted. | Based on the compiler profile setting certain syntax is (not) allowed. |
 
 ---
 
@@ -378,7 +359,7 @@ Make a distinction in accessing parameters in the function implementation.
 The goal is to separate parameter references from local variables (or captures).
 
 ```csharp
-fn: (p: U8): Str
+fn: (p: U8) -> Str =
     return Str(Args.p)      // local Args namespace?
     return Str(fn.p)        // nested inside function name(space)
 ```
@@ -387,21 +368,17 @@ fn: (p: U8): Str
 
 ### Parameter Containers
 
-Use anonymous types or Tuples, Structs and Maps (Dictionaries) as a parameter container.
+An anonymous structure or a structure can be spread into the arguments with `...` (see [Field Lists](structures.md#field-lists) and [Deconstructing Function Parameters](assignment.md#deconstructing-function-parameters)). The fields are matched to the parameters by name. Fields that the function has no parameter for are ignored. A parameter without a default value that no field covers is a compile error.
 
 ```csharp
-fn: (p: U8, s: Str)
+fn: (p: U8, s: Str) =
     ...
 
-// anonymous type
+// anonymous structure
 a := { s = "42", p = 42 }
 fn(...a)
 
-// map (syntax undetermined)
-m := { p := 42, s := "42" }
-fn(...m)
-
-// does that also work with any struct?
+// structure
 MyStruct
     p: U8
     s: Str
@@ -410,14 +387,15 @@ MyStruct
 s: MyStruct =
     ...
 
-fn(...s) // ok as long as all parameters (without defaults) are covered.
-// s.i is ignored
+fn(...s)    // s.i is ignored
 ```
 
-A template trick to allow any struct with the correct properties to be passed as function arguments.
+A map cannot be spread: its keys are only known at runtime, and a spread is expanded at compile time.
+
+A template accepts any structure that has the fields the function uses (see [Duck Typing](templates.md#duck-typing)).
 
 ```csharp
-fn: <#A>(A args)
+fn: <#A>(args: A) =
     x := args.param1
     y := args.param2
 
@@ -426,85 +404,32 @@ MyStruct
     param2: Str
     other: I64
 
-s = MyStruct
+s := MyStruct
     ...
 
-// Type A (MyStruct) must have param1 and param2 fields
-fn(s)
+fn(s)       // A (MyStruct) must have param1 and param2 fields
 ```
 
----
+| .NET emits | .NET imports |
+| -- | -- |
+| none: the spread is expanded at the call site. | See [Deconstructing Function Parameters](assignment.md#deconstructing-function-parameters). |
 
-> TBD
-
-Interpret the function parameters `(param: U8)` as a tuple. That means that all functions have only one actual param, which is a single tuple and is passed by reference (as an optimization), but by value conceptually.
-
-All the parameters need to be read-only. This does not mean you cannot pass a pointer and change the content that it points too - that still works.
-
-We could auto-generate a struct for each function's parameters and allow that struct to be created, initialized and used as the function's only parameter. Although that would encourage functions with a large number of parameters - something we don't want...
-
-Associate a parameters structure with a function.
+> TBD (nice to have): `fn#parameters` is the parameters of a function as a compile-time type: the anonymous structure type of its parameters.
+>
+> - Pass it with a spread only: `fn(...p)`. A plain `fn(p)` would mean a function with one parameter of that type.
+> - The compiler unpacks it at the call site: no overload is generated.
+> - Each overload has its own parameter type. On an overloaded name the expected type selects the overload, as with `f: Fn<(U8)> = fn`.
+> - Being a type, it can be filled from another object with `<=`: `p: fn#parameters <= obj`.
 
 ```csharp
-// function with parameters
-fn: (p: u8, s: Str)
+fn: (p: U8, s: Str) =
     ...
 
-// compiler based
-p := fn#parameters
-    p = 42
-    s = "42"
-
-// as real struct
-// 'fn' is namespace?
-p := fn.Parameters
-    p = 42
-    s = "42"
-
-// call
-fn(p)
-fn(...p)    // spread?
-// same as
-fn(42, "42")
+p: fn#parameters = { p = 42, s = "42" }
+fn(...p)        // fn(42, "42")
 ```
-
-> Also support list (ordered), map (key-value) and stack as a parameters object - or easy conversions?
-
-Will there be an automatic overload of `fn` (using an immutable ptr to the parameter structure instance) or does the compiler unpack the structure at the call site to call the original function?
-
-> Will overloaded functions share one parameter structure with all the parameters - or - each have an individual parameter structure? (can we overload structs?) => No
-
-> The compiler generated option should allow being mapped from a real object.
 
 Perhaps a 'service' function type uses this principle but calls it a 'message' (like gRPC). Would also return a message in that case. Implementation could be gRPC for interop.
-
----
-
-### Implicit Parameters
-
-> TBD
-
-- Implicit arguments at call site (context/capture)?
-- Implicit parameters at declaration? - no, decl is always explicit; capture, or context params
-
-- Related to context variables?
-- What is the difference between Implicit/Context parameters and Captures?
-- What syntax to use?
-
-```csharp
-// declarations
-fn: (p: U8, c: Context): U8 // as last parameter
-fn: (p: U8, _c: Context): U8 // '_' means hidden
-fn: (p: U8)(c: Context): U8 // explicit syntax
-
-// invocation
-c: Context =
-    ...
-fn(42, c)   // explicit
-fn(42)   // implicit
-```
-
-> TBD For implicit parameter on the call site we can use the `with` keyword or a capture to indicate what instances to use for the implicit parameters. See also [Context Variables](variables.md#context-variables).
 
 ---
 
@@ -519,7 +444,7 @@ Some types could have default validations without the code having to explicitly 
 Parameters are validated with rules, the same mechanism as [Field Validation](structures.md#field-validation): a line starting with `#` is a rule.
 
 ```csharp
-fn: (p1: U8, p2: Str): Bool
+fn: (p1: U8, p2: Str) -> Bool =
     # p1 =< 42
     # p2.Length < 100
     ...
@@ -531,22 +456,6 @@ The compiler generates a validation function with the same parameters. It is cal
 | -- | -- |
 | A validation method with the same parameters (same accessibility as the function), called at the start of the method. | n/a |
 
-### Parameter Inference
-
-> TBD Can the parameters (and return type) of a function be inferred from the function body and/or the specified arguments?
-
-```csharp
-//inferredFn: (p: U?): Bool
-inferredFn :=
-    return p = 42
-
-inferredFn(4242)
-```
-
-> How will the size of `p` be determined?
-
-> How will the parser know the difference between a variable and a function? (use val/var keyword)
-
 ## Return values
 
 Returning multiple values from a function is only possible using a (custom) structure type or a tuple/anonymous structure.
@@ -557,72 +466,47 @@ MyStruct
     field2: U16
 
 // use an explicit struct for retval
-MyFunc(p: U8, p2: U16): MyStruct
-    return Mystruct
-        field1 = p
-        field2 = p2
+MyFunc: (p: U8, p2: U16) -> MyStruct =
+    return { field1 = p, field2 = p2 }
 ```
 
 ```csharp
-// use a tuple/anonymous struct for retval
-MyFunc(p: U8, p2: U16): (field1: U8, field2: U16)       // list notation
-    field1 = p      // this suggests named return values are mutable :-(
-    field2 = p2
-    return field1, field2
+// use an anonymous structure for retval
+MyFunc: (p: U8, p2: U16) -> { field1: U8, field2: U16 } =
+    return { field1 = p, field2 = p2 }
 
-MyFunc(p: U8, p2: U16): {field1: U8, field2: U16}       // object notation
-    return {
-        field1 = p
-        field2 = p2
-    }
-
-// unnamed return fields?
-MyFunc(p: U8, p2: U16): (U8, U16)
-    return p, p2
-
-// not a tuple?
-MyFunc(p: U8, p2: U16): U8, U16
-    return p, p2
+// unnamed return fields
+MyFunc: (p: U8, p2: U16) -> { U8, U16 } =
+    return { p, p2 }
 ```
 
-> TBD: If can use `{}` for return value objects, can we also use them for function param objects? `fn: {p: U8, s: Str} -> {flag: Bool, length: U8}` - this would generate a params object and a return object for `fn`.
-
-The caller has to handle the return value (just like with Error). There is syntax to explicitly ignore the return value.
+The caller has to handle the return value. There is syntax to explicitly ignore the return value.
 
 ```C#
-retFunc: (): Bool
+retFunc: () -> Bool =
     ...
 
 b := retFunc()       // ok, retval caught
 retFunc()           // error! uncaught retval
 
-_ = retFunc()       // ok, explicitly not interested in retval
+_ := retFunc()      // ok, explicitly not interested in retval
 ```
 
-For fluent interfaces where the return value is the same as the `self` type, not handling the return value is not an error.
+An override can return a more derived type than the function it overrides (covariant return type). Overloading on the return type alone is not possible.
 
-> Could the compiler have an opinion about where the return statement is located? Only allow early exits inside and `if` and as last statement in the function. What about only one inside a loop?
-
-> TBD: Want to support covariant return types (function overloads)? => Yes
-
-> TBD: A named return value (as in a tuple) where this name can be referenced from within the function implementation. Maybe even as a way to assign a value. It could exist as an implicit local variable in the function scope. How would this interact with the `return` keyword. Would this work better with a return expression - where the last expression/value determine the return value.
+Return values are named with an anonymous structure: the names are for the caller (field access and deconstruction).
 
 ```csharp
-fn: (p: U8): (retval: U8)
-    retval = p          // this would set the return value
-fn: (p: U8): (retval: U8)
-    p           // return expression
-fn: (p: U8): (retval: U8)
-    return p    // return statement
+divide: (a: U8, b: U8) -> { quotient: U8, remainder: U8 } =
+    return { quotient = a / b, remainder = a % b }
 
-fn: (p: U8): (retval1: U8, retval2: Str)
-    retval1 = p
-    retval2 = Str(p)
-fn: (p: U8): (retval1: U8, retval2: Str)
-    (p, Str(p))             // return expression
-fn: (p: U8): (retval1: U8, retval2: Str)
-    return (p, Str(p))      // return statement
+r := divide(7, 2)           // r.quotient, r.remainder
+q, rem := ...divide(7, 2)   // deconstruction
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A single value is the return type. An anonymous structure becomes a `ValueTuple` with its field names recorded (`TupleElementNamesAttribute`). `Void` becomes `void`. An override can return a more derived type (C# covariant return). | A `void` method returns `Void`. A `ValueTuple` return is an anonymous structure. |
 
 ---
 
@@ -640,51 +524,29 @@ The return type of a function can be optional `Opt<T>`. Refer to [Optional](opti
 
 ### Void
 
-> In light of .NET interop we need to rethink this.
-
-Z# doesn't have a Void type in the typical conventional sense. It adopts the functional `Unit` type that can have only one value (itself). That way there need to be no difference between functions that return nothing and functions that do return something. If a function has nothing to return, its return-type is implicit `Unit`.
-
-We call this Unit type `Void`.
+`Void` means "no value", the same as .NET `void`. A function without a return type returns `Void`; `-> Void` may be written explicitly.
 
 ```csharp
-MyFn: (p: U8) // return Void
+MyFn: (p: U8) =             // returns Void
+    ...
+MyFn: (p: U8) -> Void =     // same
     ...
 
-v := MyFn(42)    // legal?: v => Void   => nah
-// can't do anything with 'v'
+v := MyFn(42)               // error: no value
 ```
 
-Another scenario is with constrained union types.
-
-```csharp
-// this is actually an Opt<U8>
-RetType: Void or U8
-MyFn: (p: U8): RetType    // return Void or U8
-    ...
-
-v := MyFn(42)    // v => Void or U8
-x := match v
-    Void => 0
-    n: U8 => n
-// x = 0 when return was Void
-```
-
-The example above should be handled the same as if the return type would be an `Opt<U8>`.
-
-The true purpose is to not have to distinct between function with or without a return value, especially when taking pointers and/or lambda's (see below).
-
-How to interop with actual dotnet void methods?
+`Void` cannot be used as the type of a variable, parameter or field, or in a union.
 
 ---
 
 ## Function Overloads
 
-Function overloading means that there are multiple functions with the same name but different parameter (or return) types. The compiler picks the best fit for what overloaded function is actually called.
+Function overloading means that there are multiple functions with the same name but different parameter types. Overloading on the return type alone is not possible. The compiler picks the best fit for what overloaded function is actually called.
 
 ```csharp
 fn: ()
 fn: (p: U8)
-fn: (p: U8, s: Str): Bool
+fn: (p: U8, s: Str) -> Bool
 ```
 
 Self/Type-bound functions can also be overloaded - by type and/or by parameters.
@@ -697,79 +559,93 @@ fn: (self: Struct2, p: U8)
 
 [Type Constructor functions](./types.md#Type-Constructors) can also be overloaded.
 
-> TBD
+The compiler resolves a call to one overload:
 
-Compose overloads by combining existing functions.
+1. The argument types must match exactly; there are no implicit conversions. A derived type or an implemented interface also matches.
+2. The most specific overload wins: a derived reference-struct before its base, a concrete type before an interface, a plain type (`T`) before an optional (`T?`) or error (`T!`) type.
+3. A non-template overload wins over a template.
+4. A `#` overload wins for compile-time constant arguments (see [Non-Type Template Parameters](templates.md#non-type-template-parameters)).
+5. Named arguments must exist in the overload.
+6. Anything ambiguous is a compile error. That includes overloads that only differ in `Mut` / `Out` parameters, and default parameter values that make two overloads match the same call.
 
 ```csharp
-intToString: (i: I32): Str
+fn: (p: U8) =
     ...
-boolToString: (b: Bool): Str
+fn: (p: U8, s: Str = "") =
     ...
 
-// a list of overloads (syntax?)
-toString := (intToString, boolToString)
+fn(42)          // error: ambiguous
+```
+
+An overloaded function name used as a value needs the expected type to select one overload.
+
+```csharp
+f := fn                     // error: ambiguous
+f: Fn<(U8)> = fn            // ok: fn(p: U8)
+```
+
+> TBD: Overloads of [custom data types](types.md#custom-data-types) (`fn: (a: Age)` and `fn: (u: U8)`) collide in .NET when a custom data type is emitted as its primitive .NET type. Decide with the custom data type emit.
+
+An overload set can be composed from existing functions: an [alias](#function-aliases) for a list of functions. It is resolved at compile time and not emitted.
+
+```csharp
+intToString: (i: I32) -> Str =
+    ...
+boolToString: (b: Bool) -> Str =
+    ...
+
+toString = (intToString, boolToString)
 
 s := toString(42)        // intToString
 s := toString(true)      // boolToString
 ```
 
+- The list is the complete overload set: the alias name is undeclared, so no other function can have that name in the module.
+- An overloaded function in the list adds all its overloads.
+- Two functions in the list with the same parameter types are a compile error at the alias.
+- An imported name that is the same as the alias is a name collision (resolve it with [use aliasing](../modules/use.md#aliasing)).
+- `toString := (intToString, boolToString)` is not an overload set: `:=` declares a variable (an array of functions).
+
+| .NET emits | .NET imports |
+| -- | -- |
+| Overloads become .NET method overloads with the same name: module functions in the module's static class, self-bound functions on the type (or as extension methods), type constructors as constructors. | .NET overloads are Z# overloads. Overloads that differ only in `ref` / `out` / `in` are distinguished by `^`; when that is ambiguous it is a compile error. |
+
 ---
 
 ## Function Type
 
-A function type is a type that describes the signature of a function.
+A function type describes the signature of a function: `Fn<(parameter-types) -> return-type>`. It is the type of a variable, field or parameter that holds a function.
 
 ```csharp
-fn: (p: U8): U8     // FunctionType = '(U8): U8'
-fn: <G>(p: U8, s: G): Bool // FunctionType = '<G1>(U8, G): Bool'
-fn: <G, #T>(p: T, s: G): Bool // FunctionType = '<G1T1>(T, G): Bool'
+Fn<(U8) -> Str>         // one parameter, returns Str
+Fn<(p: U8) -> Bool>     // parameter names are allowed (documentation only)
+Fn<(Str, U8)>           // no return value
+Fn<()>                  // no parameters, no return value
 ```
 
-> TBD: Because we use `->` as an indication of the return of the match-expression, perhaps we should also use `->` as the return in a function type? `(p: U8) -> U8`
-
-Generic and template types will be encoded into the function type.
-Function types with Template type parameters are open types and cannot be instantiated.
-
-Function types can be declared separately from the function implementation.
+- Parameter names are documentation only: the type is positional (like [anonymous structures](structures.md#anonymous-structures)). `Fn<(p: U8) -> Bool>` and `Fn<(x: U8) -> Bool>` are the same type.
+- A function type has no type parameters of its own (.NET delegates cannot be generic). A template or generic function is a value only after instantiation: `f := fnT<I32>` (see [Pre-Instantiation](templates.md#pre-instantiation)). The compile-time function type is [`MetaFn<...>`](types.md#compile-time-types), with the same notation.
+- A [function interface](interfaces.md#function-interface) is a named function type; `Fn<...>` is the anonymous one. A function fits both when the signature matches.
+- `Fn<...>` takes a signature or a named function type: a function interface (`Fn<Handler>`) or a member reference to a function (`Fn<Shape<Circle>#area>`).
+- A bare signature or function interface after the `:` declares a function; `Fn<...>` holds a function value (variable, field, parameter). A bare function interface as a parameter type is a compile error, like a bare signature.
 
 ```csharp
-// syntax?
-ft := Fn<(U8): U8>
+Handler: (sender: Object, args: EventArgs) = _     // function interface
+
+onClick: Handler =              // declares a function that implements Handler
+    ...
+h: Fn<Handler> = onClick        // a variable holding a function
+subscribe: (handler: Fn<Handler>) =
+    ...
 ```
 
-Function Types can be derived from and specialized.
+- A name for a function type is a type alias (module level): `Predicate = Fn<(U8) -> Bool>`.
 
-```csharp
-// syntax?
-ft := Fn<(U8): U8>
-ftd := Fn<(U8): U8> : ft        // no difference? What does this do!?
-```
+| .NET emits | .NET imports |
+| -- | -- |
+| `Fn<(A, B) -> R>` becomes `Func<A, B, R>`, without a return value `Action<A, B>`. With `Mut` / `Out` / `in` parameters or more than 16 parameters a delegate type is generated. `Fn<X>` with a function interface becomes that delegate type itself (no wrapper). | `Func` / `Action` are `Fn<...>`; other delegate types are function interfaces. |
 
----
-
-## Recursive Functions
-
-A recursive function is a function that (eventually) calls itself.
-
-> TBD: Allow to specify a maximum depth?
->
-> Can the compiler analyze how deep the recursion will go?
->
-> TBD: add explicit syntax to allow a function to be called recursively. Add syntax for marking `fn` as recursive to guard against accidental type or function name mismatches.
-
-Is it a function Type annotation (no) or a function Name annotation (yes)?
-
-```csharp
-[<Recursive>]               // decorator
-recurseFn: (p: U8): U8      // recursive marked fun
-    // exit condition here...
-    return recurseFn(p)     // no extra syntax on call?
-```
-
-> What if multiple functions are involved in the recursion? All should be marked?
->
-> What happens to captures in a recursive function? The point of capture should not surprise with 'wrong' values.
+> TBD: Assigning across delegate types with the same signature: an `Fn<(Object, EventArgs)>` value (an `Action`) assigned to `Fn<EventHandler>`. .NET does not allow it; the compiler could wrap it (`new EventHandler(f.Invoke)`, an allocation), as Z# matches functions by signature.
 
 ---
 
@@ -778,7 +654,7 @@ recurseFn: (p: U8): U8      // recursive marked fun
 A new name can be assigned to an existing function, called an alias.
 
 ```csharp
-fn: (p: U8)
+fn: (p: U8) =
     ...
 aliasFn = fn
 
@@ -792,16 +668,17 @@ Aliases are syntactic sugar that are resolved at compile time. Aliases are decla
 
 ## Expression Body Functions
 
-Syntax is similar to the alias-syntax but not quite.
+The body follows the `=` on the same line: the same syntax as a block body.
 
 ```csharp
+add: (x: U8, y: U8) -> U16 = x + y
 // return type is inferred
 add: (x: U8, y: U8) = x + y
 
 a := add(42, 101)
 ```
 
-> Allow more complex expressions?
+> TBD: Allow more complex expressions?
 
 ```csharp
 // return type is inferred
@@ -822,7 +699,7 @@ Using the `self` keyword as the (name of the) first parameter, a function can be
 Dot-call syntax is not limited to `self`: any function can be called with dot-syntax on its first parameter (`42.fn()` is `fn(42)`). `self` is about _binding_: implementing (object) interfaces, overload resolution on the type of the instance and how the function is generated for .NET (class method or extension method).
 
 ```C#
-boundFn: (self: MyStruct)
+boundFn: (self: MyStruct) =
     ...
 
 s : MyStruct =
@@ -834,55 +711,60 @@ boundFn(s)
 
 | .NET emits | .NET imports |
 | -- | -- |
-| A self-bound function is a member method of the type when the type is compiled in the same project. Otherwise it is an extension method. | Instance methods and extension methods of .NET types are self-bound functions. |
-
----
-
-### Self Type Navigation
-
-Safe navigation over multiple references.
-
-Syntax to test for an Optional to have a value.
-
-```csharp
-boundFn: (self: MyStruct): Opt<MyStruct>
-    ...
-
-s = MyStruct
-    ...
-
-_ = s?.boundFn()?.boundFn()
-```
+| A self-bound function is a member method of the type when the type is compiled in the same project. Otherwise it is an extension method. A `self: T?` function is an extension method on `Nullable<T>` (or the nullable reference). | Instance methods and extension methods of .NET types are self-bound functions, including extension methods on `Nullable<T>` (a `self: T?`). |
 
 ---
 
 ### Self Type Conversion
 
-When calling a bound function, the 'self' parameter can be used as an 'object' using a dot-notation or simply passed as a first parameter. Matching type-bound functions to their types is done as follows:
+When calling a bound function, the `self` parameter can be used as an 'object' using a dot-notation or simply passed as a first parameter. There are no implicit conversions; the variable is matched to the `self` type as follows:
 
-> TBD
+1. A variable of type `T` passes to `self: T`: read-only access, no copy.
+2. `self: Mut<T>` needs a mutable variable of a mutable type, with the `^` marker at the call site: `s^.fn()` (see [Immutable Self](#immutable-self)).
+3. A mutable variable passes to an immutable `self`: a read-only view.
+4. An optional variable (`T?`) passes to `self: T?`. For `self: T` it never passes implicitly: use safe navigation `s?.fn()` or the optional call `?fn(s)`, the result is `R?` (see [Optional Parameters](#optional-parameters)). As with optional parameters, `?.` also skips a `self: T?` function instead of passing Nothing.
 
-| Var Type | Self Type | Note |
-| --- | --- | --- |
-| T | T | |
-| T | Ptr\<T> | Function can write to var! |
-| T? | T? | |
-| T? | Ptr\<T?> | Function can write to var! |
-| Ptr\<T> | T | |
-| Ptr\<T> | Ptr\<T> | |
-| Mut\<T> | Mut\<T> | |
-| Mut\<T> | Ptr\<Mut\<T>> | |
-| Ptr<Mut\<T>> | Ptr<Mut\<T>> | |
+```csharp
+boundFn: (self: MyStruct) -> Opt<MyStruct> =
+    ...
 
-> This means implicit conversions => something we don't want?
-We may want this conversion in order to reduce noise of transforming self parameter types.
+s := MyStruct
+    ...
 
-The `self` parameter can never be optional `Opt<T>`.
+_ := s?.boundFn()?.boundFn()    // safe navigation over multiple calls
+```
+
+The `self` parameter can be optional: the function is called on a value or on Nothing.
+
+```csharp
+orZero: (self: U8?) -> U8 =
+    return self ?? 0
+
+v: U8? = _
+n := v.orZero()         // 0: called with Nothing
+m := v?.orZero()        // m: U8?, Nothing: the call is skipped
+k := 42.orZero()        // 42: a plain value passes to an optional self
+```
+
+The `self` parameter can be an error value (`T!`): the function is called on a value or on an error. An error variable passes to `self: T!`. For `self: T` no syntax is needed: an unmatched error result is used as `T` and the error propagates (see [Automatic Propagation](errors.md#automatic-propagation)).
+
+```csharp
+logIfError: (self: U8!) -> U8 =
+    return match self
+        n: U8 -> n
+        err: Error ->
+            log(err)
+            0
+
+r: U8! = couldWork()
+n := r.logIfError()         // called with the value or the error
+m := couldWork().double()   // double: (self: U8); an error propagates (the caller must be '!')
+```
 
 Any type can be used, for instance Enum types:
 
 ```C#
-isMagicValue: (self: MyEnum): Bool
+isMagicValue: (self: MyEnum) -> Bool =
     return self = MyEnum.MagicValue
 
 e := MyEnum.MagicValue
@@ -894,130 +776,39 @@ b := e.isMagicValue()        // true
 
 ### Immutable Self
 
-> TBD: The switch from `Imm<T>` to `Mut<T>` takes away a good way to express self-const-ness.
-Is there another way to indication (non)const-ness?
-
 A function can publish its 'const-ness' by using an immutable self type.
 
 ```csharp
 // this function will not change (the content of) self
-constFn: (self: MyStruct, p: U8): Str       // Imm is default
-constFn: (self: Imm<MyStruct>, p: U8): Str  // explicit (TBD)
+constFn: (self: MyStruct, p: U8) -> Str       // immutable is default
 
 // this function will change (the content of) self
-nonConstFn: (self: Mut<MyStruct>, p: U8): Str   // Mut<>
+nonConstFn: (self: Mut<MyStruct>, p: U8) -> Str   // Mut<>
 ```
-
-> How does mutability of self relate to byValue parameter passing?
 
 A function that does not change self - or any other param for that matter - cannot call any other function on that parameter that DOES change its value. const-functions can only call other const-functions.
 
-> TBD
-
-It would be nice to see a difference on the caller site if a function is mutating the self instance or not. This would make understanding code easier.
-The idea is similar to that .NET requires out parameter using the `out` keyword on the caller site.
+A call that can change an argument shows it at the call site with a postfix `^` on the variable: for `Mut` and `Out` parameters, including `self`. In a chain the `^` is only on the root.
 
 ```csharp
-constFn: (self: MyStruct, p: U8): Str
+constFn: (self: MyStruct, p: U8) -> Str =
     ...
-nonConstFn: (self: Mut<MyStruct>, p: U8): Str
+nonConstFn: (self: Mut<MyStruct>, p: U8) -> Str =
     ...
 
 s :=^ MyStruct
     ...
 
-a := s.constFn(42)     // will not change s
-b := s.nonConstFn(42)  // will change s
-
-// syntax: to indicate the object is being changed?
-b := s<.nonConstFn(42) // '<' also used in mapper and object concatenation
-b := s*.nonConstFn(42) // '*' don't associate numeric operators? Pointer?
-b := s!.nonConstFn(42) // '!' it's not an error, but it does draw attention
-b := s&.nonConstFn(42) // '&' as a reference, or use the Ref<T> type?
-b := Ref<s>.nonConstFn(42) // use the Ref<T> type?
+a := s.constFn(42)          // does not change s
+b := s^.nonConstFn(42)      // changes s
+s^.fn1().fn2()              // only on the root
 ```
 
----
+The marker is required by default. A [compiler profile](../compiler/options.md) setting can make it optional; the setting also applies to calls to imported .NET methods.
 
-### Bound Property
-
-> TBD: Allow leaving of `()` when bound function has only one or no other parameters?
-
-```csharp
-Struct
-    ...
-getX: (self: Struct): U8
-    ...
-setX: (self: Struct, p: U8)
-    ...
-
-s: Struct
-v := s.getX      // calls getX(s)
-s.setX v        // calls setX(s, v)
-```
-
-We call this the poor-man's property syntax. Do we require the function name to begin with `get_`/`set_` to match .NET properties? Or can we infer them?
-
-For non-bound functions:
-
-```csharp
-fn: (): U8
-    ...
-
-// no param => no parens
-a = fn
-```
-
-> How does this differ from taking a reference to a function (function pointer)? => it doesn't unless we change taking-a-function_reference syntax.
-
-```csharp
-fn: (p: U8): U8
-    ...
-
-// one param => no parens
-a := fn 42
-```
-
-Functions and variables can have the same name. If there are no `()` for a function call, how to distinguish between the two?
-
-```csharp
-x: (): U8
-    return 42
-
-x := 42
-
-// x is function or variable?
-q := x       // Error! x is ambiguous
-// fix for function
-q := x()
-// fix for variable
-q := x   // can't!
-```
-
----
-
-> TBD: Auto fluent-functions on self type with void return type.
-
-```csharp
-Struct
-    ...
-fn1: (self: Struct)
-    ...
-fn2: (self: Struct)
-    ...
-fn3: (self: Struct)
-    ...
-fn4: (self: Struct)
-    ...
-
-s: Struct
-s.fn1()     // normal function call
-    .fn2()  // continue with indent
-    .fn3()
-    .fn4()
-```
-
-If return type is not `Void`, the actual return type is used to determine if the next function call is valid (self type). See also Fluent Functions (below).
+| .NET emits | .NET imports |
+| -- | -- |
+| The `^` is not emitted: the call always uses `ref` / `out` correctly. | Arguments for .NET `ref` / `out` parameters take the `^` (subject to the same compiler profile setting). |
 
 ---
 
@@ -1029,7 +820,7 @@ Attaching existing functions to a struct.
 Struct1
     fld1: U8
 // stand alone fn
-fn: (p: U8): U8
+fn: (p: U8) -> U8 =
     ...
 // expression body syntax for inline bound function
 fnStruct: (self: Struct1) = fn(self.fld1)
@@ -1041,79 +832,51 @@ s: Struct1
 x := s.fnStruct()
 ```
 
-> `.NET`: When the type of the `self` parameter is being compiled, the function is generated as a class method. If the `self` type is external the function is generated as an extension method.
+See [Type Bound (Self)](#type-bound-self) for how self-bound functions are emitted.
 
 ---
 
 ### Overriding Self Bound Functions
 
-> TBD: How would that work?
+Only the functions of an `Open` reference-struct can be overridden (structures cannot be derived from). A self-bound function is not virtual by default: it must be marked as overridable (virtual), or as abstract (no implementation: the derived reference-struct must implement it).
 
-Type resolution is based on the type of the instance (self). If there is no function available for the (more) specialized type, its parent (base) type is used. If no function is available at all it is an error. This is compile-time resolution of polymorphism.
+A derived reference-struct overrides a function by declaring a self-bound function with the same name and parameters (names and types; default values can differ) for its own type. Calling a function that is not virtual on a derived instance calls the base implementation (resolved at compile time).
 
-We could also have a template that would select the correct type of function to be called at compile-time. Several options exist.
-
-> To have 'real' polymorphism, overload resolution needs to take place at runtime. .NET uses method tables linked to the (type of) instance of the object. We lack that explicit relation and we would need a dispatch function that determines the instance type and knows what functions to call on it. We could compile these self-bound functions into an object member representation in .NET, though...
-
-Manual polymorphism would make the call based on a specific list of functions.
-
-> How would you reference functions with the same name but different `self` types...?
+A function is virtual when its `self` is marked `Open`, the same marker that opens a type. An abstract function is a virtual function without a body (`= _`). A reference-struct with an abstract function is abstract: it cannot be created.
 
 ```csharp
-fn: (self: Struct1)
-    ...
-fn: (self: Struct2)
-    ...
-fn: (self: Struct3)
-    ...
+Shape: Open<Ref>
+    name: Str
 
-s = Struct2
-    ...
+area: (self: Open<Shape>) -> F64 =      // virtual: can be overridden
+    return 0
+draw: (self: Open<Shape>) = _           // abstract: Shape is abstract
 
-// invented syntax for
-// - naming a function with different self types
-// - a functional operator to choose 'fn' from the list
-(fn:<Struct1>, fn:<Struct2>, fn:<Struct3>) >>? s.fn()
-// would call: 'fn: (self: Struct2)'
+Circle: Open<Shape>                     // open: can be derived from
+    radius: F64
 
-// have a dedicated function for selecting the correct fn to call
-Visit(s, (fn:<Struct1>, fn:<Struct2>, fn:<Struct3>))
+area: (self: Circle) -> F64 =           // override, closed (sealed)
+    return 3.14 * self.radius * self.radius
+draw: (self: Open<Circle>) =            // implements the abstract function, stays open
+    Shape.draw(self)                    // error: abstract, no base implementation
 ```
 
-If `fn: (Struct2)` was not in the list, resolution would proceed based on how these structs were derived.
-
-This resolution takes place at run-time. That also allows the function list to be built up dynamically.
-
----
-
-### Function Object
-
-A function object is where an object can be called as a function with the `()` operator.
+- An override matches implicitly: a function with the same name and parameters on the derived type.
+- An override is closed (sealed), like a type is closed by default. An override that can be overridden again marks its `self` with `Open` again.
+- Declaring a function with the same name and parameters as a base function that is not virtual (hiding, C# `new`) is a compile error in Z# code. Imported .NET types can have hidden members.
+- The base implementation is called with the function name qualified by the direct base type, passing `self`: `Shape.area(self)`. When the direct base type has no implementation of its own, the nearest one up the hierarchy is called. Only the direct base type is allowed (skipping a base type is a compile error), and only on `self` in a function of the derived type.
 
 ```csharp
-Struct1
-    fld1: U8
-    fld2: Str
-
-s = Struct1
-    ....
-
-s()     // how??
-
-// normal function tagged as object function
-[[#ObjectFunction]]
-fn: (self: Struct1)
-    ...
-
-// special '()' operator impl.
-// double single quotes to escape special chars
-''()'': (self: Struct1)
-    ...
-FunctionCall: (self: Struct1)   // or operator by name
+area: (self: Open<Circle>) -> F64 =
+    base := Shape.area(self)            // calls area of Shape
     ...
 ```
 
-> This is used for dereferencing a `Ptr`. The `Ptr` type has a special `()` operator that calls the `Deref` function.
+> TBD: An explicit override marker (instead of matching implicitly), and allowing hiding (C# `new`) in Z# code.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A virtual function becomes a `virtual` method, an abstract function an `abstract` method (the reference-struct becomes `abstract`), an override a `sealed override` method (`override` with an `Open` self). Other self-bound functions are non-virtual methods. `Shape.area(self)` becomes `base.area()`. | `virtual` and `abstract` methods of an open .NET class can be overridden. All C# variations: see [Inheritance and Virtual Members](../interop/zsharp.md#inheritance-and-virtual-members). |
 
 ---
 
@@ -1125,7 +888,7 @@ A type function lives in the namespace of a type. It has no `self` parameter. It
 MyStruct
     ...
 
-MyStruct.Fn: (p: U8): Bool
+MyStruct.Fn: (p: U8) -> Bool =
     ...
 
 // call
@@ -1152,23 +915,23 @@ If multiple overloads exist, standard overload resolution is applied to choose t
 More information on [Type Constructors](types.md#Type-Constructors) and [Conversions](conversions.md).
 
 ```csharp
-// default ctor (to signal public creation?)
-MyType: (): MyType
+// default ctor
+MyType: () -> MyType
 // ctor with params
-MyType: (p: U8): MyType
+MyType: (p: U8) -> MyType
 // ctor enable deriving a type
 MyType: (self: MyType)
 // 'with' syntax support
-MyType: (self: MyType, merge: Opt<MyType>): MyType
-MyType: (self: MyType, merge: Mut<Opt<MyType>>): MyType
+MyType: (self: MyType, merge: Opt<MyType>) -> MyType
+MyType: (self: MyType, merge: Mut<Opt<MyType>>) -> MyType
 // conversion
-ThatType: (self: MyType): ThatType
-ThatType: (self: MyType, p: U8): ThatType
+ThatType: (self: MyType) -> ThatType
+ThatType: (self: MyType, p: U8) -> ThatType
 ```
 
 | .NET emits | .NET imports |
 | -- | -- |
-| TBD: a .NET constructor or a static factory method? | A .NET constructor is a type constructor function: `Map<Str, U8>(42)`. A static factory method is a [type function](#type-functions), called by name: `Map.Create(...)`. |
+| A type constructor becomes a static factory method `Create` (overloads keep the name). A conversion function becomes a [type function](#type-functions) `From` on the target type: a static method when the target type is in the same project, otherwise a C# 14 static extension member. The instance is created with object initializers (`init`). A derived reference-struct gets constructors that pass the base constructor parameters on (`: base(...)`); the base constructors it needs are `protected`, other generated constructors are `private`. A structure always has a public parameterless constructor in .NET. | A .NET constructor is a type constructor function: `Map<Str, U8>(42)`. A static factory method is a [type function](#type-functions), called by name: `Map.Create(...)`. |
 
 ---
 
@@ -1183,7 +946,7 @@ An infix function:
 - must have a return type
 
 ```csharp
-plus: (self: U8, p: U8): U16
+plus: (self: U8, p: U8) -> U16 =
     return self + p
 
 a := 42
@@ -1198,7 +961,7 @@ x := a plus 101 plus 12 plus 97 plus 4
 Also valid
 
 ```csharp
-plus: (self: U8, arr: Array<U8>): U16
+plus: (self: U8, arr: Array<U8>) -> U16 =
     ...
 
 a := 42
@@ -1216,8 +979,8 @@ A local function is a function that is defined inside another function and is lo
 In other aspects they are no different from other functions.
 
 ```csharp
-MyFunc: (): U8
-    LocalFun: (p: U8): U8
+MyFunc: () -> U8 =
+    LocalFun: (p: U8) -> U8 =
         return p << 1
 
     return LocalFun(42)
@@ -1226,8 +989,8 @@ MyFunc: (): U8
 Local variables (or function parameters) can be captured by local functions using the capture `| |` syntax.
 
 ```csharp
-OuterFn: (p: U8)
-    localFn: |p|(c: U8): Bool
+OuterFn: (p: U8) =
+    localFn: (c: U8) -> Bool = |p|
         return p = c
 
     if localFn(42)  // use
@@ -1236,12 +999,12 @@ OuterFn: (p: U8)
 
 Local Functions can be declared at the end of the containing function. It is not allowed to declare local functions inside local functions.
 
-Local Types are types (Enums, Structs etc.) declared in the local scope of the function and are invisible outside of that function scope.
+Local Types are types (Enums, Structs etc.) declared in the local scope of the function and are invisible outside of that function scope. A local type is never public.
 
 > The syntax for all local declarations is exactly the same as for other declarations.
 
 ```csharp
-fn: ()
+fn: () =
     MyLocalType
         fld1: U8
         fld2: Str
@@ -1253,51 +1016,45 @@ fn: ()
     ...
 ```
 
-> TBD: For public nested types, no special operator would be necessary. There is a question of how public nested (in a function) types would be represented in .NET...
-
 ---
 
 ## Lambdas
 
-A lambda is a nameless function declared inline at the place where it is called, usually through a function pointer callback on another function.
+A lambda is a nameless function declared inline at the place where it is used, usually as an argument for a parameter of a [function type](#function-type).
 
-It follows the same makeup as a normal function except that there is no function name.
+It follows the same makeup as a normal function except that there is no function name, and `=>` separates the parameters from the body (`->` is the return type).
 
 ```csharp
-// typical lambda syntax
-ForEach<T>(self: Array<T>, fn: Act<T, U8>)
+ForEach: <T>(self: Array<T>, fn: Fn<(T, U8)>) = ...
 
-// ptr to fn will work
+// a function works
 arr.ForEach(myCallback)
-// like match, but different (no capture)
-arr.ForEach((v, i) -> log("At {i}: {v}"))
-```
+// a lambda
+arr.ForEach((v, i) => log("At {i}: {v}"))
 
-```csharp
-CallBack: (p: U8) _
-Call: (fn: Ptr<Callback>)   // without Ptr<T>?
-    ...
+// explicit parameter and return types
+filter((p: U8) -> Bool => p > 42)
 
-sum: U16
-// capture by-ref (ptr)
-Call([sum.Ptr()](p) -> sum() = sum() + p)
-// use indent to allow multiple lines
-Call([sum.Ptr()](p)
-    sum() = sum() + p
-    ...
+// captures follow the '=>', as they follow the '=' of a function
+x := 42
+filter((p) => |x| p = x)
+
+// use indent for multiple lines
+filter((p) =>
+    y := p * 2
+    return y > x
 )
 ```
 
-> Lambda's should use the same syntax (for Funtion Type) as used for normal functions.
-
-Lambda could be a nameless (function type) definition that can have parameters being applied to it...
+A lambda cannot call itself: the variable it is assigned to does not exist yet when the lambda is created. Use a named (local) function instead.
 
 ```csharp
-// (p: U8): Str 
-(p) -> Str(p)       // how to apply 42?
-((Fn)(p) -> Str(p))(42)         // WTF!
-Fn<(p): Str> -> Str(p)(42)      // ??
+f := (n: U8) -> U8 => n * f(n - 1)      // error: f is not defined yet
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A C# lambda (a delegate of the parameter's function type). | n/a |
 
 Use short syntax when single parameter:
 
@@ -1321,7 +1078,7 @@ list.Select { _.Name, _.Age }
 ```JS
 return
     {
-        fn1 = () -> blabla
+        fn1 = () => blabla
     };
 ```
 
@@ -1339,28 +1096,28 @@ There are three (four) types of coroutines in respect to the function return val
 
 ```C#
 // multiple calls, no result
-coroutine: (p: U8)
+coroutine: (p: U8) =
     yield
     yield
     yield
     return  // optional
 
 // multiple calls, one result
-coroutine: (p: U8): U16?
+coroutine: (p: U8) -> U16? =
     yield _
     yield _
     yield _
     return p << 12
 
 // multiple calls each with result
-coroutine: (p: U8): Iter<U16>
+coroutine: (p: U8) -> Iter<U16> =
     yield p
     yield p << 4
     yield p << 8
     return p << 12  // optional
 
 // single call with multiple results
-coroutine: (p: U8): Iter<U16>
+coroutine: (p: U8) -> Iter<U16> =
     yield p
     yield p << 4
     yield p << 8
@@ -1400,7 +1157,7 @@ loop (0..3)
 Coroutines should be lazily evaluated. This should work and only execute the code inside the while loop when the next call to the coroutine is made.
 
 ```csharp
-allInts: (): I32
+allInts: () -> I32 =
     i = 0
     while i < I32#max
         yield i
@@ -1413,7 +1170,7 @@ The state of the function is captured (closure) specific to each call-site.
 
 ## Event Handlers
 
-No specific support for events. Use Function Interfaces and callback function pointers.
+> TBD: Events get language support: declaring an event (emitted as a .NET `event`) and using imported .NET events (subscribe and unsubscribe, `button.Click += handler` in C#). The ideas below are explorations.
 
 The standard library could provide a function interface for general event handling.
 
@@ -1424,10 +1181,10 @@ IntPercent: U8
     # value = (0..101)   // 0-100
 ProgressEventArg
     progress: IntPercent
-ProgressEvent<T>: (self: T, arg: ProgressEventArg) _
+ProgressEvent<T>: (self: T, arg: ProgressEventArg) = _
 
 // use
-ReportProgress(self, ProgressEvent progressEvent)
+reportProgress: <#T>(self: T, progressEvent: Fn<ProgressEvent<T>>) =
     progress = current * 100 / total
     progressEvent(self, progress)
 ```
@@ -1474,17 +1231,17 @@ If the weak function cannot be resolved it and its call sites are removed withou
 .NET/C# calls this partial methods and has a whole bunch of restrictions on them (some have been lifted in C#9.0).
 
 ```csharp
-weakFn: () _
+weakFn: () = _
 
 // not implemented => removed
 weakFn()
 ```
 
 ```csharp
-weakFn: () _
+weakFn: () = _
 
 // implementation
-weakFn: ()
+weakFn: () =
     return
 
 // implemented => called
@@ -1492,106 +1249,6 @@ weakFn()
 ```
 
 > There is no difference between a function declaration (ending in `_`) and a weak function definition. How do we distinct between weak functions and undefined function (references)?
-
----
-
-## Fluent Functions
-
-Fluent functions are possible with type-bound functions that return self or another types where another set of bound function is available for.
-
-```C#
-FnState1
-    ...
-FnState2
-    ...
-
-add: (self: FnState1, v: U8): FnState2
-    ...
-build: (self: FnState2): Array<U8>
-    ...
-
-s = FnState1        // instantiate root struct
-    ...
-
-arr := s.Add(42)     // chained calls can be spread over multiple lines
-// split before . and use 2 indents (next indent + 1)
-        .Build()
-```
-
-```C#
-add(42).to(arr)
-is(someVar).biggerThan(42)
-does<SomeType>().implement<SomeInterface>()
-does<SomeType>().implementMethod(MethodName)
-can<SomeType>().BeCastedTo<DiffType>()
-```
-
-Allow by default using the 'fluent' self object if no return type
-
-```csharp
-add: (self: Calc, v: U8)
-sub: (self: Calc, v: U8)
-
-c = Calc
-    ...
-
-// only works with self-dot syntax
-c.add(4).sub(2)
-// with scope
-c.add(4)
-    .sub(2)
-
-// capture?
-|c|
-    .add(4)
-    .sub(2)
-
-// with
-with c
-    .add(4)
-    .sub(2)
-
-```
-
-## Double Dispatch / Visitor Pattern
-
-A demonstration on function overloading and resolving them: does the visitor pattern work?
-
-```C#
-// declare data structure to visit
-MyStruct1
-    ...
-MyStruct2
-    ...
-MyStruct
-    field1: MyStruct1
-    field2: MyStruct2
-
-// instantiate data structure to visit
-s = MyStruct
-    ...
-
-// declare visitor struct
-Visitor
-    ...
-
-// instantiate visitor struct
-v = Visitor
-    ...
-
-// 2 visit functions for different data structs
-// these functions could also be on an interface
-visit: (self: Visitor, p: MyStruct1)
-    ...
-visit: (self: Visitor, p: MyStruct2)
-    ...
-
-// accept a visitor
-accept: (self: MyStruct, v: Visitor)
-    v.visit(field1)
-    v.visit(field2)
-
-```
 
 ---
 
@@ -1611,7 +1268,7 @@ Implement operators by tagging regular functions with the operator symbols.
 ```csharp
 // must follow the infix function rules.
 [[BinaryOperator(">>|")]]
-MyWeirdOperator: <T>(self: T, other: T): T
+MyWeirdOperator: <T>(self: T, other: T) -> T =
     ...
 
 a := 42
@@ -1619,15 +1276,15 @@ x := a >>| 101   // calls MyWeirdOperator
 
 // How to do unary or ternary operators?
 [[UnaryOperator("-")]]
-MyUnaryOperator: <T>(other: T): T
+MyUnaryOperator: <T>(other: T) -> T
 
 [[TernaryOperator(">>|", "|<<")]]
-MyTernaryOperator: <T>(self: T, other: T, third: T): T
+MyTernaryOperator: <T>(self: T, other: T, third: T) -> T
 ```
 
 The code decorators for operators also provide information on the operator laws. See [Operator overloads](../compiler/checked.md#operator-overloads).
 
-> TBD: Value based equivalence out of the box for custom types?
+Custom types compare by value out of the box: `=` compares the fields, unless the type is an identity object (see [Equality](structures.md#equality)).
 
 ---
 
@@ -1637,7 +1294,7 @@ The code decorators for operators also provide information on the operator laws.
 
 ```csharp
 // .>>. is the operator. '' used to escape the chars.
-''.>>.'': <T>(left: T, right: T): T
+''.>>.'': <T>(left: T, right: T) -> T =
     ...
 ```
 
@@ -1658,7 +1315,7 @@ x := 42
 // will be called at first access
 initFn(x)
 
-initFn: (p: U8)
+initFn: (p: U8) =
     ...
 ```
 
@@ -1670,7 +1327,7 @@ Allows the function call and execution to take place only at compile time. The f
 
 ```csharp
 // # => compile time function (not in binary)
-#compileTimeFn: (): U8
+#compileTimeFn: () -> U8 =
     return 42
 
 // use
@@ -1681,28 +1338,16 @@ a := compileTimeFn()
 
 See also [Compile-Time Code](../compiler/meta.md#Compile-Time-Code)
 
-> TBD
-
-Allow a compile time function to return a lambda that is used at runtime.
-This would enable to build (at compile time) a list work to do at runtime.
-Not sure how this will work technically.
-
-```csharp
-#compileTimeFn: (): Fn<U8>
-    return () -> 42
-
-fn := compileTimeFn()
-a := fn()    // 42
-```
-
 ---
 
 ## Generator Functions
 
+> TBD: This entire section. A generator function needs a 'language' to direct the compiler what to emit: a sub-language in the programming language, possibly with a compiler object model (AST or similar) supplied to language macros.
+
 A function that can be called to generate simple string based code at compile time. Use extensions to generate code using the compiler AST.
 
 ```csharp
-#genFn: <#T>(c: U8)    // as template
+#genFn: <#T>(c: U8) =    // as template
     // use '#' to indicate use of a template param
     // use a special '#<<' syntax?
     #<< Stub#T : #T
@@ -1729,174 +1374,116 @@ Some compiler functions to manipulate files would come in handy.
 
 > A generator function (flavor) that uses Linq Expressions to generate code at runtime?
 
+Allow a compile time function to return a lambda that is used at runtime.
+This would enable to build (at compile time) a list work to do at runtime.
+Not sure how this will work technically.
+
+```csharp
+#compileTimeFn: () -> Fn<() -> U8> =
+    return () => 42
+
+fn := compileTimeFn()
+a := fn()    // 42
+```
+
 ---
 
 ## Asynchronous Functions
 
 > `.NET` compatibility for async/await.
 
-Use `Async<T>` as return type to indicate an `async` function (state machine). Any call to a function with an `Async<T>` or `Task<T>` return value is awaited implicitly inside the async-context unless the receiving variable type is of type `Task<T>`. If the return value is Task -without a payload type- the call is awaited if no return value is captured in a variable.
+Use `Async<T>` as return type to indicate an `async` function (state machine). `Async` is `Async<Void>`. `Async<T>` is syntactic sugar for the C# `async` keyword and the `Task<T>` return type, together with implicit `await`.
 
-Use a `Task<T>` or normal `T` return type to indicate a non-`async` (sync) context. Any call in this sync-context to a function with an `Async<T>` or `Task<T>` return value is NOT awaited.
+Inside an async function, a call to a function that returns `Async<T>` or `Task<T>` is awaited implicitly, unless the expected type is `Task<T>`: then the task itself is kept (started, not awaited). The same goes for `Async` and `Task` (no payload).
 
-`Async<T>` is syntactic sugar for using the (C#) `async` keyword and the `Task<T>` return type.
+A function with a `Task<T>` or a normal `T` return type is a sync function: its calls to async functions are not awaited.
 
 ```csharp
-// Alternative syntax
-fnAsync: Async<(): U8>  // wrapper type on function type
-
 // C#: async Task<Byte> fnAsync()
-fnAsync: (): Async<U8>
-    // don't need await (implicit)
-    x := workAsync()
+fnAsync: () -> Async<U8> =
+    x := workAsync()            // awaited (implicit)
     return x + 42
 
-// await is implicit by using Async
-// not if Task<T> return type was used in fnAsync
-fnAsync: (): Async<U8>
-    x: U8 = workAsync()
+fnAsync: () -> Async<U8> =
+    x: U8 = workAsync()         // awaited (implicit)
     return x + 42
 
-// wrapping an async function without async state machine
-fnAsync: (): Task<U8>
-    // no async, not awaited
-    return workAsync(42)
+// passing a task on, without an async state machine
+fnAsync: () -> Task<U8> =
+    return workAsync(42)        // not awaited
 
-// multiple tasks parallel
-// Use explicit Task<T> for return values variables to NOT await
-fnAsync: (): Async<U8>
+// in a sync function an async call is not awaited
+syncFn: () -> U8 =
+    return asyncFn(42)          // error: Task<U8> is not U8
+```
+
+A task that is kept in a `Task<T>` variable is awaited explicitly, inside an async function (in a sync function both are an error):
+
+- A conversion to its result type: `U8(t)`.
+- An expected type: `x: U8 = t`.
+
+A capture awaits all the tasks it names on entry (`Task.WhenAll`) and collects their exceptions. Inside the capture the names are still tasks: their results are taken with a conversion or an expected type, which returns at once.
+
+```csharp
+fnAsync: () -> Async<U8> =
+    t: Task<U8> = workAsync()   // started, not awaited
+    // do other work
+    x: U8 = t                   // awaited (expected type)
+    return x + 42
+
+fnAsync: () -> Async<U8> =
+    t: Task<U8> = workAsync()
+    // do other work
+    return U8(t) + 42           // awaited (conversion)
+
+// multiple tasks in parallel
+fnAsync: () -> Async<U8> =
     t1: Task<U8> = work1Async()
     t2: Task<U8> = work2Async()
-    // C#: 'await t1 + await t2' (Task.WhenAll)
-    return t1 + t2
+    |t1, t2|                    // Task.WhenAll
+        return U8(t1) + U8(t2)  // t1, t2 are completed tasks
 ```
 
-`await` is implicit when 'casting' from `Task<T>` to `T`.
-A capture on a task is implicit await on first use:
+> We may decide to create a generic (template) `Result<T>(Task<T>)` function that can handle any type, if the standard conversion function syntax cannot handle error and/or option wrapped types.
+
+Awaiting a failed task is an exception, an `Err` result is an error: they live beside each other, as everywhere (see [Errors](errors.md)). Unhandled they propagate; a `match` on the await handles either.
 
 ```csharp
-t1: Task<U8> = workAsync()
-[t1]
-    x := 42 + t1     // await here
+// workAsync: () -> Async<U8!>
+fnAsync: () -> Async<U8> =
+    return match workAsync()        // awaited
+        n: U8 -> n
+        e: Error -> 0               // an Err result of workAsync
+        ex: TimeoutException -> 0   // the task failed
+
+fnAsync: () -> Async<U8> =
+    t: Task<U8> = otherAsync()
+    // do other work
+    return match U8(t)              // awaited
+        n: U8 -> n
+        ex: TimeoutException -> 0   // the task failed
 ```
 
-```csharp
-t1: Task<U8> = work1Async()
-t2: Task<U8> = work2Async()
-[t1, t2]                // Task.WhenAll
-    x := t1 + t2         // await twice
-```
-
-> I don't like the use of a(n awaited) Task as if it were a value...
+When a task failed, the capture throws on entry, after all tasks have completed: the first exception, as `await Task.WhenAll` does. The other tasks keep their own exception. For fine-grained control, await the `Task<T>` variables one by one, each with its own `match`.
 
 ```csharp
 // async functions
-asyncFn1: (p: U8): Task<Str>
+asyncFn1: (p: U8) -> Task<Str> =
     ...
-asyncFn2: (): Task
+asyncFn2: () -> Task =
     ...
-asyncFn3: (s: Str): Task<Bool>
+asyncFn3: (s: Str) -> Task<Bool> =
     ...
 
-result = InvokeAsync(() -> asyncFn1(42), asyncFn2, () -> asyncFn3("42"))
+// run in parallel (using lambda's)
+result = InvokeAsync(() => asyncFn1(42), asyncFn2, () => asyncFn3("42"))
 r1, _, r3 := ...result // deconstruct result
 
 // parallel operator?
 r1, _, r3 :=>> (asyncFn1(42), asyncFn2(), asyncFn3("42"))
-
-// the results are of type Error<T> where T is the return type of the called function.
-// Error<T>: Exception or T
 ```
-
-> Can we make a `Future<T>` type wrapper that is a bit like `Lazy<T>` where the result is awaited when retrieved?
-
-```csharp
-asyncFn: (p: U8): Async<U8>
-    ...
-// called async and attached to Future<T>
-f: Future<U8> = asyncFn(42)
-// do other stuff
-completed := f.HasCompleted  // Bool
-v = f.Value                 // awaited here by future
-```
-
-The `Future<T>` here looks and behaves the same as a .NET `Task<T>`...
-
-> Is there a way to wrap sync code into an async-await compatible pattern and to wrap the async-await sequence into a sync-call?
-
-That way the call-site would determine how to execute the function.
-
-```csharp
-// sync function
-syncFn: (p: U8): U8
-    ...
-// should work the same in an async-context
-syncContext: (): U8
-    // call sync function as async task
-    t: Task<U8> = #async syncFn(42)         // pragma?
-    t: Task<U8> = InvokeAsync(() -> syncFn(42))   // as a lambda
-    [] async    // async capture block
-        v = syncFn()
-
-    // syncFn is running on a different thread
-    // do other stuff
-    // await result (U8)
-    return t
-```
-
-```csharp
-// async function
-asyncFn: (p: U8): Async<U8>
-    ...
-// in an async-context normal async-await mechanism is used
-syncContext: (): U8
-    // implicit wrapping/conversion?
-    return asyncFn(42)
-    // or explicit '.Sync()' conversion needed
-    return asyncFn(42).Sync()
-    return #sync asyncFn(42)
-```
-
-Using `Sync()` and `Async()` conversion functions mitigates the problem of function coloring (functions have to be called/handled different depending on their traits).
-
-> Compiler should warn for sync/async call-chains that switch multiple times (very inefficient).
 
 > `IAsyncEnumerable<T>` does not use a `Task<T>` as a return value: `public async IAsyncEnumerable<string> GetNamesAsync()`
-
-> TBD
-
-If we change the function definition syntax we could make async functions without using a special return type.
-
-```csharp
-// new function syntax
-syncFn: (p: U8) -> U8   // syncFn: (p: U8): U8
-    ...
-asyncFn: (p: U8) => U8  // asyncFn: (p: U8): Async<U8>
-    ...
-
-// we could even...
-syncParallelFn: (p: U8) ->> U8  // some sort of sync/parallel function?
-    ...
-asyncParallelFn: (p: U8) =>> U8  // some sort of async/parallel function?
-    ...
-```
-
-> TBD: to eleviate function coloring a different syntax may be preferable.
-
-See also F# computation expressions.
-
-```csharp
-// function still looks like a normal function (new syntax)
-// but <keyword> gives its impl. async characteristics
-asyncFn: (param: U8): Str = <keyword>
-    // for async an await syntax has to exist for the caller.
-    // F# uses ! (but that means error in Z#): let! a = ...
-
-// keyword: TBD and can be used for other color-variants too
-//  - task
-//  - async
-//  - co
-```
 
 ---
 
@@ -1906,33 +1493,20 @@ Use normal .NET `CancellationToken`.
 
 But can we find a way to pass the cancellation token down the call hierarchy without having to specify it explicitly?
 
-Use Context Variables?
-
 ```csharp
-task: (p: U8, s: Str, c: CancellationToken): Async
-    with c
+task: (p: U8, s: Str, c: CancellationToken) -> Async =
+    // exit condition ...
+    with c  // TBD: with-syntax
         // c passed as CancellationToken
         task(p, s)
 
-cts := CancellationSource
+cts := CancellationTokenSource
 
+// TBD: with-syntax
 with cts.Token
     // c passed as CancellationToken
     task(42, "42");
 ```
-
-> TBD: If we let function-types derive than we could make a base function-type that has an implicit parameter for the cancellation token and derive any async function type from it.
-
----
-
-### Promise & Future
-
-A Promise is returned from a 'producer' function that will hold the result eventually.
-A Future is used by the consuming call site to access the results inside the Promise.
-
-> Do we need this?
-
-See `Future<T>` example above.
 
 ---
 
@@ -1945,7 +1519,6 @@ Function 'traits' that are part of the Function Type.
 - Thread safe / Single threaded
 - Pure function (no side effects)
 - Recursive function
-- Ignore unused retvals (for fluent functions)
 - Async (expressed in the return type)
 - Blocking / non-blocking (Async/co-routine)
 - Constant / Immutable self (expressed in the self parameter)
@@ -1975,23 +1548,23 @@ Workflow: Trait
     #Step       // requiring Step trait
 
 // random function, without traits
-fn: (s: Str): Async
+fn: (s: Str) -> Async
 
 // step function
 [[Step]]
-sp: (s: Str): Async
+sp: (s: Str) -> Async =
     ...
 
 // workflow function
 [[Workflow]]
-wf: (p: U8): Async<Bool>
+wf: (p: U8) -> Async<Bool> =
     sp(p.Str())
     fn(p.Str())     // Error! Required 'Step' trait not present.
 ```
 
 ```csharp
 [[Workflow]]
-wfError: (p: U8): Bool   // Error! Workflow trait requires 'Async'
+wfError: (p: U8) -> Bool =   // Error! Workflow trait requires 'Async'
     ...
 ```
 
@@ -2028,7 +1601,7 @@ Allow functions that have no literal implementation but a generator is called du
 
 ```csharp
 [[MyFnGenerator]]
-Fn: <T>(): T _
+Fn: <T>() -> T = _
 ```
 
 This could be how mapping gets implemented.
@@ -2051,9 +1624,9 @@ Scope overridden functions.
 The ability to relink the definition of a function within a specific scope.
 
 ```csharp
-fn: (p: U8): Bool
+fn: (p: U8) -> Bool =
     ...
-myFn: (p: U8): Bool
+myFn: (p: U8) -> Bool =
     ...
 
 b := fn(42)      // calls fn
@@ -2077,11 +1650,11 @@ What is the syntax for an empty function.
 
 ```csharp
 // empty function (indent)
-emptyFn: (p1: U8)  // No ret val
+emptyFn: (p1: U8) =  // No ret val
     _
 
 // function interface
-protoFn: (p1: U8): Str _
+protoFn: (p1: U8) -> Str = _
 ```
 
 ---
@@ -2090,5 +1663,3 @@ protoFn: (p1: U8): Str _
 
 - simulate properties? thru type-bound functions?
 Get\<T> / Set\<T> / Notify\<T> / Watch\<T[]>
-
-- Look into F#'s computational expressions. Basically extensible grammar. <https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/computation-expressions

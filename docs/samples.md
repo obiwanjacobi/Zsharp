@@ -4,7 +4,7 @@ Fibonacci
 
 ```csharp
 // recursive function
-fib: (f: U16): U16
+fib: (f: U16) -> U16 =
     //if f = 0 or f = 1
     if f in (0, 1)
         return f
@@ -20,7 +20,7 @@ Bubble Sort
 
 ```csharp
 // bubble sort on an array
-sort: <T>(arr: Mut<Array<T>>)
+sort: <T>(arr: Mut<Array<T>>) =
     l := arr.Length
     loop i in [0..l - 1]
         loop j in [0..l - i - 1]
@@ -38,7 +38,7 @@ sort(unsorted)
 Reverse String
 
 ```csharp
-reverse: (input: Str): Str
+reverse: (input: Str) -> Str =
     output := ""
     // minus-sign loops in reverse
     loop i in -[0..input.Length]

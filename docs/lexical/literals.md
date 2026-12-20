@@ -237,7 +237,7 @@ list: List<U8> = (1, 2, 3, 4, 5)
 
 ```csharp
 [[Literal("Rx")]]
-RegEx: (r: Str): RegEx
+RegEx: (r: Str) -> RegEx =
     ...
 
 // 'Rx' literal => RegEx
@@ -249,7 +249,7 @@ or
 
 ```csharp
 [[LiteralString("!")]]
-RegEx: (r: Str): RegEx
+RegEx: (r: Str) -> RegEx =
     ...
 
 // "!...!" => RegEx
@@ -260,7 +260,7 @@ regex := "!$[a-z]*!"
 or alias
 
 ```csharp
-RegEx: (r: Str): RegEx
+RegEx: (r: Str) -> RegEx =
     ...
 Rx = RegEx
 

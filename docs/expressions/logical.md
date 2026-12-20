@@ -17,9 +17,9 @@ not true and true   // false
 The next example demonstrates the lazy evaluation of a logical expression. `funTwo` will never be called because `funOne` returned `true` which satisfied the `or` operator.
 
 ```C#
-funOne(): Bool
+funOne: () -> Bool =
     return true
-funTwo(): Bool
+funTwo: () -> Bool =
     return false
 
 if funOne() or funTwo()

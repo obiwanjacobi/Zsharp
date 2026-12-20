@@ -191,6 +191,12 @@ p2 := cast.value<MyStruct2>()        // error, is not original type
 
 If the original type is lost or cannot be determined at compile time, casting up the inheritance hierarchy will always fail.
 
+### Pointer as Self
+
+> TBD: `Ptr<T>` as `self` of a bound function (see [Self Type Conversion](functions.md#self-type-conversion)).
+
+> TBD: Dereferencing a `Ptr` with a `()` operator that calls the `Deref` function (from the parked Function Object idea in Functions).
+
 ## Pointer to a Function
 
 A pointer to a function can be taken by assigning the function name to a variable or parameter.
@@ -202,7 +208,7 @@ The type of a function pointer is the Function Type wrapped in a `Ptr<T>`.
 Here is an example of how to construct a pointer to a function.
 
 ```C#
-MyFunction: (magic: U8) _   // function interface
+MyFunction: (magic: U8) = _   // function interface
 myFnImpl: MyFunction        // implementation
     ...
 
@@ -210,7 +216,7 @@ p := myFnImpl            // p: Ptr<MyFunction>
 p := myFnImpl.Ptr()      // explicit
 takePtr(p, 42)          // call function with ptr to function
 
-takePtr: (ptr: Ptr<MyFunction>, p: U8)
+takePtr: (ptr: Ptr<MyFunction>, p: U8) =
    ptr(p)            // call the MyFunction through ptr
                      // passing in its 'magic' param
 ```
@@ -231,8 +237,8 @@ Normal (data) fields can still be added - but are publicly accessible.
 
 ```csharp
 // function interfaces
-OpenFn: (path: Str): Ptr _
-CloseFn: (file: Ptr) _
+OpenFn: (path: Str) -> Ptr = _
+CloseFn: (file: Ptr) = _
 
 // structure with function pointers
 File
@@ -291,9 +297,9 @@ It is also possible to make a 'typed' typeless pointer:
 
 ```csharp
 Handle: Ptr _
-createFn: (p: U8): Handle
+createFn: (p: U8) -> Handle =
     ...
-openFn: (h: Handle): Stream
+openFn: (h: Handle) -> Stream =
     ...
 ```
 

@@ -142,6 +142,7 @@ x = Struct          // ok: reassign with a new instance
     fld1 = 1
 
 y: Struct =^ _      // mutable variable with the default value
+w: Struct <=^ s     // typed mutable variable with a copy of s
 
 ImmStruct           // immutable structure type
     ...
@@ -189,12 +190,12 @@ k: Imm<RefStruct> = r           // error! r is mutable: use k: Imm<RefStruct> <=
 Passing an instance to a function does not copy it either. An immutable parameter gets read-only access to the instance. A `Mut` parameter gets the instance itself: the function can change it and the caller sees the change. The argument for a `Mut` parameter must be a mutable variable.
 
 ```csharp
-fnMut: (p: Mut<Struct>)
+fnMut: (p: Mut<Struct>) =
     ...
-fnMut(x)            // ok: fnMut can change x
-fnMut(s)            // error! s is an immutable variable
+fnMut(x^)           // ok: fnMut can change x (^ marks it at the call site)
+fnMut(s^)           // error! s is an immutable variable
 
-fnImm: (p: Struct)
+fnImm: (p: Struct) =
     ...
 fnImm(s)            // ok: read-only access, no copy
 
@@ -362,7 +363,7 @@ a, b, ..rest := ...(1, 2, 3, 4, 5)
 ```C#
 arr := (1, 2, 3, 4, 5)
 
-func5: (p1: U8, p2: U8, p3: U8, p4: U8, p5: U8)
+func5: (p1: U8, p2: U8, p3: U8, p4: U8, p5: U8) =
     ...
 func5(...arr)   // with 5 params
 

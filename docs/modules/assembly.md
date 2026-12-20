@@ -200,9 +200,9 @@ The declaration of the entry point function must be one of (the name can be anyt
 
 ```csharp
 main: ()
-main: (): I32
+main: () -> I32
 main: (args: IEnumerable<CommandLineArgument>)
-main: (args: IEnumerable<CommandLineArgument>): I32
+main: (args: IEnumerable<CommandLineArgument>) -> I32
 ```
 
 > Research if we can use the new System.CommandLine library that allows any number of typed parameters on the 'main' function that get automatically parsed from the command line.

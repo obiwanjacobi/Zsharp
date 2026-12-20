@@ -261,33 +261,21 @@ DateTimeOffset, DateTime, Date(only) and Time(only).
 
 ### Function Type
 
-The function type `Fn<T>` is used when the type of a function is used in code but no [Function Interface](interfaces.md#Function-Interface) is available.
-
-```csharp
-// returns a void function (fn: ())
-makeFn(p: U8): Fn
-    ...
-
-f := makeFn(42)
-f()         // call returned function
-```
-
-Note that the type of a function has a specific syntax:
-
-`<generic-types>(parameter-types): return-type`
-
-> Templates? In order to incorporate Templates two flavors of FunctionTypes must exist: a compile-time and a run-time version. The compile-time version contains information about template-parameters (type parameters and normal parameters). The run-time version only contains information about generic type-parameters and normal parameters.
+The function type `Fn<(parameter-types) -> return-type>` is used for a variable, field or parameter that holds a function (see [Function Type](functions.md#function-type)).
 
 ```csharp
 // returns a function that takes one param (U8) and returns a Str
-makeFn(p: U8): Fn<(U8): Str>
+makeFn: (p: U8) -> Fn<(U8) -> Str> = ...
 // returns a function that takes two params (Str and U8) and returns a Bool
-makeFn(p: U8): Fn<(Str, U8): Bool>
+makeFn: (p: U8) -> Fn<(Str, U8) -> Bool> = ...
 // returns a function that takes one param (U8) and has no return
-makeFn(p: U8): Fn<(U8)>
+makeFn: (p: U8) -> Fn<(U8)> = ...
+
+f := makeFn(42)
+f(101)      // call returned function
 ```
 
-This type will map to the .NET `Func<T>` and `Action<T>` types depending on the return type.
+This type maps to the .NET `Func<...>` and `Action<...>` types depending on the return type. The compile-time version is [`MetaFn<...>`](#compile-time-types).
 
 ---
 
@@ -298,13 +286,13 @@ This type will map to the .NET `Func<T>` and `Action<T>` types depending on the 
 A special type to allow to be explicit when there is no (function return) Type. Acts as the functional `Unit` in that it has only one value: itself and therefor holds no information.
 
 ```csharp
-VoidFn: ()    // no return type: Void
+VoidFn: () =    // no return type: Void
     ...
 
 v = VoidFn()    // legal: v => Void
 // you can't do anything with v, though.
 
-NoParamsFn: (Void): U8    // Error: Void not allowed here
+NoParamsFn: (Void) -> U8 =    // Error: Void not allowed here
     ...
 ```
 
@@ -376,13 +364,13 @@ il: ImperialLength = 200    // 200 yards
 loa := ml + il       // error: cannot add different data types
 
 // overloading the + operator would fix this error
-Add: (left: MetricLength, right: ImperialLength): MetricLength
+Add: (left: MetricLength, right: ImperialLength) -> MetricLength =
     ...
 ```
 
 ```csharp
 // adding a convertor method
-MetricLength: (l: ImperialLength): MetricLength
+MetricLength: (l: ImperialLength) -> MetricLength =
     ...
 // allows this code
 loa := ml + il.MetricLength()
@@ -466,7 +454,7 @@ UnitMeter:
     #m => meter
 MeterValue: SemanticType<ScaleKilo, UnitMeter>
 
-scale: (val: MeterValue, scale: ScaleKilo): MeterValue
+scale: (val: MeterValue, scale: ScaleKilo) -> MeterValue =
     ...
 
 // ??
@@ -557,9 +545,9 @@ Minute: U16 _
 Second: U16 _
 
 // conversion functions
-Minutes: (self: Hour): Minute => self * 60
-Seconds: (self: Minute): Second => self * 60
-Seconds: (self: Hour): Second => self * 3600
+Minutes: (self: Hour) -> Minute = self * 60
+Seconds: (self: Minute) -> Second = self * 60
+Seconds: (self: Hour) -> Second = self * 3600
 
 h: Hour = 2
 m := h.Minutes()     // m = 120
@@ -661,6 +649,26 @@ Types that exist only in the compiler. They are never emitted and can only be us
 
 ---
 
+### Member References
+
+`X#member` refers to a member (field or function) of a type. The position decides what is used:
+
+| Position | Example | Means |
+| -- | -- | -- |
+| Type (after `:` in a declaration, in `< >`) | `total: Order#amount = 0`, `circleArea: Shape<Circle>#area = ...` | The member's type: the field type, or the function signature (as a function interface: declares a function) |
+| Compile-time value (`#` argument) | `sumField(Order#amount, orders)` | The member reference: `MetaProperty` / `MetaFn` |
+| Library function | `propertyOf(Order#amount)` | The member reference, for runtime reflection |
+
+The name is explicit: `Order#amount#name` (a `Str`); the reference is never implicitly converted. `Order#amount#type` is the explicit form of the type.
+
+It works on members of any type: structures, reference-structs, interfaces and imported .NET types. An overloaded function member is ambiguous: a compile error.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| Nothing: resolved at compile time. | .NET fields, properties and methods are members: `IComparer<U8>#Compare`. |
+
+---
+
 ### Types Operators
 
 Some built-in (decorator) types are use so often, it makes sense to provide a shorter version in the form of an operator.
@@ -677,7 +685,7 @@ These operators are always used directly _after_ the type (post-fix)
 
 ```csharp
 // optionaL parameter and optional or error return
-fn: (p: U8?): U8!?
+fn: (p: U8?) -> U8!?
 ```
 
 The precedence can be set according to the order (left to right) the operators appear in the code. Closest to the type is inner: `U8?^` => `Mut<Opt<U8>>`.
@@ -843,13 +851,13 @@ MyStruct
     fld2: Str
 
 // normal constructor function
-MyStruct: (p1: U8, p2: Str): MyStruct
+MyStruct: (p1: U8, p2: Str) -> MyStruct =
     ...
 
 // all fields optional
 MyStructOpt : Opt<MyStruct>
 
-MyStruct: (MyStruct self, MyStructOpt change): MyStruct
+MyStruct: (MyStruct self, MyStructOpt change) -> MyStruct =
     ...
 ```
 
@@ -923,8 +931,8 @@ A type constructor is a function with the same name as the type it creates and r
 > Does the constructor function name has to be the exact same as the original Type definition or do we allow the identifier naming rules to apply? Make the constructor function name the exact same as the return type used in the constructor function.
 
 ```csharp
-MyType: (): MyType  // valid constructor function
-Mytype: (): MyType  // not a constructor function
+MyType: () -> MyType  // valid constructor function
+Mytype: () -> MyType  // not a constructor function
 // (function name not exact match with return type)
 ```
 
@@ -934,12 +942,16 @@ The number and types of parameters a constructor function takes have no restrict
 MyType
     ...
 
-MyType: (p: U8): MyType
+MyType: (p: U8) -> MyType =
     ...
 
 t := MyType(42)
 // t is an instance of MyType initialized with 42
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A static factory method `Create` on the type (see [Type Constructor and Conversion Functions](functions.md#type-constructor-and-conversion-functions)). | A .NET constructor is a type constructor function. |
 
 Using templates
 
@@ -947,7 +959,7 @@ Using templates
 MyType<T>
     ...
 
-MyType: <T>(p: T): MyType<T>
+MyType: <T>(p: T) -> MyType<T> =
     ...
 
 t := MyType(42)
@@ -961,33 +973,37 @@ When construction of the type is not trivial and Errors may occur the type const
 ```csharp
 MyType
     ...
-MyType: (p: U8): MyType!
+MyType: (p: U8) -> MyType!
 
 t := try MyType(42)
 ```
 
-Passing parameters to the base type.
+Passing parameters to the base type: there is no separate base constructor call. The parameters of the base constructor (for instance of an imported .NET class) are part of the field list of the derived type, matched by name like its fields. A base constructor parameter with the same name as a field of the derived type is a compile error.
 
 ```csharp
-BaseType
-    ...
-BaseType: (p: Str): BaseType
-    ...
+MyType: ImportedBase        // C#: ImportedBase(int baseParam)
+    MyField: U8
 
-MyType: BaseType
-    ...
-MyType: (p: Str): MyType
-    BaseType(p)     // return value?
-    ...
+// one field list: base constructor parameters and fields
+myType: MyType = { baseParam = 42, MyField = 101 }
+
+// with (<|): creates the instance, then a copy with MyField set
+myType := MyType(baseParam = 42) <| { MyField = 101 }
+
+// in a type constructor of the derived type
+MyType: (p: Int32) -> MyType =
+    return { baseParam = p, MyField = 101 }
 ```
 
-> TBD: do not allow this? There is always but one constructor function that create an instance of a type, even if that type has a base type.
+| .NET emits | .NET imports |
+| -- | -- |
+| The derived type gets a constructor that passes the base constructor parameters on: `new MyType(42) { MyField = 101 }` (see [Type Constructor and Conversion Functions](functions.md#type-constructor-and-conversion-functions)). | The parameters of a .NET base constructor are slots in the field list of a derived Z# type. |
 
 ---
 
 ### Type Constructor Overloading
 
-A Type Constructor function can be overloaded - normal functions can only be overloaded based on the self parameter.
+A Type Constructor function can be overloaded, like any [function](functions.md#function-overloads).
 
 At Compile-Time the correct overload will be determined and a compilation error will be generated when no suitable overload was found.
 
@@ -995,11 +1011,11 @@ At Compile-Time the correct overload will be determined and a compilation error 
 MyType
     ...
 
-MyType: (p1: U8): MyType
+MyType: (p1: U8) -> MyType =
     ...
-MyType: (p1: U8, p2: Str): MyType
+MyType: (p1: U8, p2: Str) -> MyType =
     ...
-MyType: (p1: U8, p2: Str, p3: U16): MyType
+MyType: (p1: U8, p2: Str, p3: U16) -> MyType =
     ...
 
 // uses overload with 3 parameters
@@ -1341,7 +1357,7 @@ Struct1
 d: Dyn              // dynamic type
 d.prop1 = 42        // creates a new field (fixed type)
 
-MyFunction: (self: Dyn, p1: U8): Bool
+MyFunction: (self: Dyn, p1: U8) -> Bool =
     // does field exist
     if self?#prop1
         return self.prop1 = 42
@@ -1373,7 +1389,7 @@ d.prop1 = _     // now you don't
 > Can functions be assigned to instances?
 
 ```csharp
-MyFunction: (self: Dyn, p1: U8): Bool
+MyFunction: (self: Dyn, p1: U8) -> Bool =
     ...
 
 d: Dyn
@@ -1402,7 +1418,7 @@ Represents the .NET `System.Object` type for reference cases.
 (External) Type definitions still use `System.Object` as base type.
 
 ```C#
-funcAny(): Any
+funcAny: () -> Any =
     ...
 
 a := funcAny()   // a => Any

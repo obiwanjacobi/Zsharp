@@ -13,23 +13,25 @@ A named function type.
 A function interface declares only one function and does _not_ use the `self` keyword.
 
 ```C#
-FunctionInterface: (p1: U16): U8 _
+FunctionInterface: (p1: U16) -> U8 = _
 
-callFn: (fn: FunctionInterface): U8
+callFn: (fn: Fn<FunctionInterface>) -> U8 =
     return fn(0x4242)
 
-fnImpl: (p1: U16): U8
+fnImpl: (p1: U16) -> U8 =
     return p1.U8([4..12])
 
 // matches on fn signature
 r := callFn(fnImpl)      // r = 0x24
 ```
 
-The function interface is simply a function declaration. It ends with a `_` to indicate it is not a function definition and contains no implementation.
+The function interface is simply a function declaration. It ends with `= _` to indicate it is not a function definition and contains no implementation.
 
 Function interfaces are syntactically different from Object interfaces - so an object interface with one function cannot be mixed up/interchanged with a function interface.
 
-> TBD: The relation between a function interface and `Fn<...>` (see [Functions](functions.md)).
+A function interface is a named function type; `Fn<...>` is the anonymous one (see [Function Type](functions.md#function-type)).
+
+After the `:`, a bare function interface declares a function that implements it. A variable, field or parameter that holds a function uses `Fn<FunctionInterface>`.
 
 | .NET emits | .NET imports |
 | -- | -- |
@@ -44,13 +46,13 @@ An object interface declares one or more functions (and optionally fields) that 
 ```csharp
 Shape<#S>
     name: Str                               // field: a required, read-only property
-    area: (self: S): F64 _                  // self-bound: an instance member
-    scale: (self: Mut<S>, factor: F64) _    // mutable self
-    describe: (self: S): Str => self.name   // with a body: a default implementation
-    unit: (): S _                           // no self: a type function
+    area: (self: S) -> F64 = _                  // self-bound: an instance member
+    scale: (self: Mut<S>, factor: F64) = _    // mutable self
+    describe: (self: S) -> Str = self.name   // with a body: a default implementation
+    unit: () -> S = _                           // no self: a type function
 ```
 
-`#S` is a template parameter for the type of `self`. It is used at compile time and does not appear in the .NET signature. A function without a body ends with `_`.
+`#S` is a template parameter for the type of `self`. It is used at compile time and does not appear in the .NET signature. A function without a body ends with `= _`.
 
 - A **field** requires a property with the same name and type (read-only, unless the interface field is `Mut`).
 - A function with **`self`** is an instance member. `Mut<S>` gives mutable access to the instance.
@@ -61,16 +63,16 @@ An interface can have more template parameters, and the normal template paramete
 
 ```csharp
 TemplateInterface<#S, #T>
-    lowByte: (self: S, p1: U16): T _
-    hiByte: (self: S, p1: U16): T _
+    lowByte: (self: S, p1: U16) -> T = _
+    hiByte: (self: S, p1: U16) -> T = _
 
 // can only be implemented on MyStruct (if MyStruct is a reference-struct: also on derived reference-structs)
 RestrictedInterface<#S: MyStruct>
-    lowByte: (self: S, p1: U16): U8 _
+    lowByte: (self: S, p1: U16) -> U8 = _
 
 // can only be implemented on types that also implement TemplateInterface
 CompanionInterface<#S: TemplateInterface>
-    fn: (self: S, p1: U8): Str _
+    fn: (self: S, p1: U8) -> Str = _
 ```
 
 | .NET emits | .NET imports |
@@ -81,17 +83,17 @@ CompanionInterface<#S: TemplateInterface>
 
 ### Implement an interface
 
-A type implements an interface implicitly: by having all its functions (and fields). The functions are matched on name, template parameters, parameter types and return type. The `self` parameter type must match exactly.
+A type implements an interface implicitly: by having all its functions (and fields). The functions are matched on name, template parameters, parameter names, parameter types and return type. The `self` parameter type must match exactly. Default values do not have to match (see [Default Parameter Values](functions.md#default-parameter-values)). An imported .NET type implements the interface even when its parameter names differ.
 
 ```csharp
 Circle: Mut
     name: Str
     radius: F64
 
-area: (self: Circle): F64 => 3.14 * self.radius * self.radius
-scale: (self: Mut<Circle>, factor: F64)
+area: (self: Circle) -> F64 = 3.14 * self.radius * self.radius
+scale: (self: Mut<Circle>, factor: F64) =
     self.radius = self.radius * factor
-Circle.unit: (): Circle => { name = "unit", radius = 1.0 }
+Circle.unit: () -> Circle = { name = "unit", radius = 1.0 }
 // no describe: the default implementation is used
 ```
 
@@ -112,23 +114,23 @@ An interface is used as a template restriction or as a value.
 As a restriction, the function works on the instance itself: no copy, and with `Mut` the instance can be changed. Type functions are called on the type parameter.
 
 ```csharp
-grow: <T: Shape>(s: Mut<T>)
-    s.scale(2.0)
+grow: <T: Shape>(s: Mut<T>) =
+    s^.scale(2.0)
 
-makeUnit: <T: Shape>(): T => T.unit()
+makeUnit: <T: Shape>() -> T = T.unit()
 
 c :=^ Circle { name = "c", radius = 2.0 }
-grow(c)                         // c.radius = 4.0
+grow(c^)                        // c.radius = 4.0
 u := makeUnit<Circle>()
 ```
 
 As a value, calls are dispatched at runtime. A structure is copied into the interface value, so that copy must be explicit with `<=`. A reference-struct is assigned with `=`.
 
 ```csharp
-a: Shape <= c                   // structure: explicit copy
-r: Shape = sq                   // reference-struct: no copy
+a: Shape <=^ c                  // structure: explicit copy into a mutable variable
+r: Shape = sq                   // reference-struct: no copy (not mutable)
 
-a.scale(2.0)                    // changes the copy in a, not c
+a^.scale(2.0)                   // changes the copy in a, not c
 shapes: Array<Shape> = (a, r)
 ```
 
@@ -143,7 +145,7 @@ shapes: Array<Shape> = (a, r)
 At runtime, an interface is tested with `match`:
 
 ```csharp
-check: (x: Any): Str
+check: (x: Any) -> Str =
     return match x
         s: Shape -> s.describe()
         _ -> "not a shape"
