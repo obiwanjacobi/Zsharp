@@ -19,7 +19,7 @@ Type Conversion functions are implemented in checked and unchecked versions.
 
 > TODO
 
-- Wrapper types: Opt<T>, Err<T>, Mut<T>, Atom<T>, (Mem<T>? Ptr<T>?)
+- Wrapper types: Opt<T>, Err<T>, Mut<T>, Atom<T>
 - Operator functions (checked/unchecked?)
 - Code generation for Operator and Conversion functions.
 

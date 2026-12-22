@@ -129,3 +129,29 @@ use resource
 | .NET emits | .NET imports |
 | -- | -- |
 | A `try`/`finally` that calls `Dispose()`, like C# `using`. | Any .NET type that implements `IDisposable` can be used with `use`. |
+
+---
+
+## Def<T>
+
+> TBD: A type operator for defer: `Def<T>`.
+
+```csharp
+// plain
+ptr := Allocate(42)
+defer Free(ptr)
+
+// Caller determines use of Def<T>.
+// Def<T> ctor takes value and function to call on cleanup.
+defScope := Def<Ptr<u8>>(Allocate(42), Free, _)
+defScope := Def(Allocate(42), Free, _)  // type inferred
+_ := Def<Ptr<u8>>(Allocate(42), Free, _)   // when retval not actively needed
+// when only defer-on-error is needed.
+defScope := Def<Ptr<u8>>(Allocate(42), _, Free)
+// ...  out of scope calls IDisposable.Dispose on the Def<T> type
+
+raw := defScope.Detach() // unhook from (err)defer auto run (Dispose)
+// when defScope goes out of scope, nothing happens.
+```
+
+Not all 'deferrable' values will be released inside the scope they were acquired. In that case, don't catch the return value as a `Def<T>` type.

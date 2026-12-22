@@ -70,15 +70,6 @@ The second problem is error handling. Z# has no support for exceptions (as of ye
 
 How to indicate in the syntax an object is on the heap?
 
-```csharp
-fn: () =
-    // stack
-    a = 42
-    // heap
-    b: Mem<U8> = 42     // wrapper type
-    c = Mem(42)         // conversion with type infer
-```
-
 Cannot reuse `Ptr<T>` type operator `*` because a Z# struct is also a `struct` in .NET (what if we used record?). A pointer to a struct would be a `ref struct`. A pointer to a heap-allocated instance would simply be a .NET managed reference.
 
 ---

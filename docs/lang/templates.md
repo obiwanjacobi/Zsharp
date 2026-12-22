@@ -536,6 +536,15 @@ The .NET `where` constraints can be specified on generic parameter as restrictio
 | -- | -- |
 | A template becomes one concrete type or function per instantiation (generated name). A generic becomes a .NET generic with `where` constraints (interface, base class, `new()`, `struct` / `class`). | .NET generics are generics. .NET has no templates. |
 
+> TBD: Variance of generic parameters (covariant `out T`, contravariant `in T` in .NET). It only applies to generics: a template instantiation is a concrete type, with no .NET relation to other instantiations. .NET only allows variance on interfaces and delegates, and only for reference type arguments: Z# structures are value types and never variant.
+>
+> - Using .NET variance (no syntax): the compiler follows the variance of imported interfaces and delegates when checking an assignment: an `IEnumerable<MyRef>` is assignable to `IEnumerable<Object>`. This includes `Fn<...>` values, which become `Func` / `Action` (see the delegate assignment TBD in [Functions](functions.md#function-type)).
+> - Declaring variance on Z# generic interfaces and function interfaces (emitted as delegates). Options:
+>   - Not supported: Z# generics are always invariant.
+>   - Inferred from how the parameter is used: only output is covariant, only input contravariant. Immutable by default makes many interfaces covariant; a `Mut<T>` member makes `T` invariant. A changed member silently changes the variance: a breaking change in a public API.
+>   - Explicit, checked by the compiler against the use of the parameter. Marker candidates: `in` / `out` (`in` is used in `loop c in s`; `out` is next to the `Out<T>` parameter wrapper), `+T` / `-T` (prefix `-` is negate, prefix `+` is undefined in the [Symbol Charter](../lexical/symbols.md)). `<T` / `T>` is out: `T>` breaks `List<U8>>`.
+> - Proposed: follow imported variance in any case, declare explicitly (variance is part of an API contract, as with the explicit values of an exported enum). The marker symbol is open.
+
 ---
 
 The source code of any templated functions and types that are public (exported) are stored as a resources in the resulting assembly. This way the source code can be reused by the Z# compiler when an external module tries to use the templated function or type.

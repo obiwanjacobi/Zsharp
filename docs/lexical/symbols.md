@@ -323,7 +323,7 @@ Core: _hand over to a compiler extension_.
 | `Pre` | keyword escape (`@if` as a name) | ❌ Use a quoted name `''if''` |
 | `L` | disable string formatting | ❌ `` ` `` escapes exist. |
 | `St` | `@recurseFn:` recursive marker | ❌ `[[Recursive]]` or `rec` keyword ❓ ([functions](../lang/functions.md)) |
-| `T` | `T@` = `Atom<T>` / `Mem<T>` | ❌ Two meanings, neither an extension. Write `Atom<T>` / `Mem<T>`. |
+| `T` | `T@` = `Atom<T>` | ❌ Not an extension. Write `Atom<T>`. |
 
 ### `'` `"` `` ` ``: Quoting
 
@@ -363,8 +363,8 @@ A type gets a postfix symbol only when the symbol's family _is_ that concept. Th
 | `!!` | may throw (exception) | error, escalated. Type and overflow modifier only (no prefix / `=!!` form). |
 | `^` | `Mut<T>` | mutable |
 
-All other wrapper types are written by name: `Ref<T>`, `Atom<T>`, `Ptr<T>`, `Async<T>`, `Mem<T>`, ...
-Former type symbols: `T&` Ref ❌, `T%` Atom ❌, `T*` Ptr ❌, `T>` Def ❌, `T@` Atom / Mem ❌.
+All other wrapper types are written by name: `Ref<T>`, `Atom<T>`, `Ptr<T>`, `Async<T>`, ...
+Former type symbols: `T&` Ref ❌, `T%` Atom ❌, `T*` Ptr ❌, `T>` Def ❌, `T@` Atom ❌.
 
 ---
 

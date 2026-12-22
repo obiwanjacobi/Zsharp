@@ -473,10 +473,12 @@ The mutating form (`<+=`, `<-=`, `<|=`, ...) writes the result back into the (mu
 
 `<|` and `<=` both copy values from right to left. The difference is the type of the result:
 
-- `<|` results in the union of both shapes. On an anonymous object this can add fields. On a named type the right side must be a subset of its fields, so the result keeps the same type.
-- `<=` always keeps the shape (and type) of the left. Matching fields are mapped (possibly converted), the others are ignored. This makes it the mapping operator between different types.
+- `<|` results in the union of both shapes. On an anonymous object this can add fields. On a named type the right side must be a subset of its fields (no new fields can be added), so the result keeps the same type.
+- `<=` always keeps the shape (and type) of the left. Matching fields are mapped (possibly converted), the others are ignored. This makes it the mapping operator between different types. This is an assignment statement (not an expression).
 
 `<=` only works on structured types (structures, objects, maps, arrays / lists). On primitive types it is a compile error: `a <= b` on two numbers is almost certainly meant as _less or equal_, which is `=<` in Z#.
+
+For both `<=` and `<|` an empty option field (nothing) on the right side is ignored.
 
 ```csharp
 p := { Name = "John", Age = 42 }

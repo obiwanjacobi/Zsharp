@@ -4,7 +4,7 @@ There are built-in types that define the basic data storage widths and semantics
 
 Several flavors of custom types can be defined:
 
-- [Enumeration](./emums.md). A grouped set of named values.
+- [Enumeration](./enums.md). A grouped set of named values.
 - (Custom) Data Types. Types that restrict the built-in data types further.
 - [Structures](./structures.md). A group of data fields always together.
 - Related Types. Types that are based on existing types but differ in a small way. For instance a read-only version of a structure or the common fields from multiple other types.
@@ -12,10 +12,18 @@ Several flavors of custom types can be defined:
 There is a basic syntax that all types declarations follow:
 
 ```csharp
+// custom data type
 TypeName: BaseType
     #meta = value   // data type constraints (#)
+
+// enum
+TypeName: BaseType
     Enum = value    // enum named values
+
+// structure
+TypeName: BaseType
     Field: Type     // struct fields
+    #meta = value   // field constraints (#)
 ```
 
 `TypeName`: The name of the type.
@@ -32,45 +40,7 @@ Then each type has its own way of specifying its implementation:
 
 > **_All type names start with a Capital letter_**
 
-> TBD: instead of making a distinction between structs and enums and custom types, have one type that can be a combination of any of these aspects - except custom data types are always a singular value, but can be combined with enum-values -or- can `#rules` also be applied to structs and enums?
-
-```csharp
-MyType
-    Option1, Option2: U8
-    fld1: U8
-    fld2: Str
-    #fld1 > 42  // -or-
-    #fld1.value > 42
-```
-
-How to declare different Enum types?
-
-```csharp
-MyType
-    Option1: U8, Option2: U8    // No, same syntax as field!
-    Option10, Option11: Str     // diff syntax as field
-    fld1: U8
-    fld2: Str
-    #fld1 > 42
-```
-
-How to apply an enum as data type for a field in the same type?
-
-```csharp
-MyType
-    Option1, Option2
-    fld1: ??
-
-// use an alias?
-MyType
-    MyEnum = Option1, Option2
-    fld1: MyEnum
-
-// define enum inline?
-MyType
-    fld1: Option1, Option2
-    fld2: ?? // will not work if references multiple times
-```
+A type is one of these kinds; a single type does not combine them. Rules on a structure are [Field Validation](structures.md#field-validation), an enum used as a field type can be a [nested declaration](structures.md#nested-declaration), and options that each carry their own fields are a [Constrained Variant](#constrained-variant).
 
 ---
 
@@ -90,8 +60,6 @@ The type names have been shortened to an absolute minimum. First:
 - U - unsigned integer
 - I - signed integer
 
-> TBD: Or should we use 'S' for signed integers?
-
 followed by the width in the number of bits.
 
 - 8
@@ -110,16 +78,6 @@ These map to respective .NET types:
 - Unsigned: `byte`, `ushort`, `uint`, `ulong` and `UInt128`.
 - Signed: `sbyte`, `short`, `int`, `long` and `Int128`.
 
-> TBD: Do we want an autoscaling `Int`eger type? (.NET `System.Numerics.BigInteger`)
-
-> TODO: Research where signed and unsigned integers should be used.
-
-Are sizes unsigned? Why is an index signed? Are there problems for signed integers?
-
-What is we introduced unsigned integers that are guarenteed to convert to their signed counterpart?
-For instance a U31 that can be (implicitly) converted to a I32.
-Pro: be explicit about what parameters (variables) accept negative values and which don't.
-
 ### Floating Point
 
 The floating point data types are:
@@ -130,7 +88,11 @@ F16, F32, F64, F96
 
 These map to respective .NET types: `Half`, `Single`, `Double` and `Decimal`.
 
-> TBD: Rational and Fixed-point Numbers
+### Rational Numbers
+
+> TBD
+
+Each stores a value as an integer numerator and denominator -instead of a floating point representation.
 
 Now that dotnet supports number interfaces we could introduce a rational number type that stores decimals not as a floating point representation but as an integer (numerator) with a scaling factor (denominator).
 
@@ -157,7 +119,7 @@ This type maps to the .NET `string` or `StringBuilder` depending on if `Mut<Str>
 
 ---
 
-I am thinking of making each encoding available in a dedicated type which can be converted to one another.
+> TBD: I am thinking of making each encoding available in a dedicated type which can be converted to one another.
 
 ```csharp
 StrASCII    // 8-bit
@@ -460,6 +422,17 @@ scale: (val: MeterValue, scale: ScaleKilo) -> MeterValue =
 // ??
 ```
 
+> TBD: Named values on a custom data type. The type keeps its single value and its open, rule-narrowed range; some values get a name, as in an enum. A `match` on such a type cannot check that all cases are handled, because the named values do not cover the range. Which declaration syntax, and how does it emit to .NET (static constants on the emitted type?)
+
+```csharp
+Percent: U8
+    # value <= 100
+    None = 0
+    Full = 100
+
+p: Percent = Percent.Full
+```
+
 ---
 
 ### Literal Values
@@ -572,10 +545,8 @@ Several wrapper types are used to add meaning to other types.
 | `Volatile<T>` | Volatile access (see [Volatile](assignment.md#volatile)) |
 | `Params<T>` | Variable number of parameters (see [Functions](functions.md#variable-number-of-parameters)) |
 | `Async<T>` | Asynchronous function (return type) |
-| `Mem<T>` | Heap allocated (TBD) |
-| `In<T>` | In parameter (TBD) |
-| `Out<T>` | Out parameter |
-| `Ref<T>` | Reference (in/out) parameter (TBD) |
+| `Out<T>` | Out function parameter |
+| `Ref<T>` | Base type for creating a reference-structure. |
 
 Note that the compiler may generate different code depending on where these types are applied.
 
@@ -606,6 +577,8 @@ Markers can be combined: `Open<Id<Mut<Ref>>>`. The order of markers does not mat
 
 > These markers and the way they stack may change.
 
+#### Alternate Syntax
+
 > TBD. For some templates the parameter is more important in understanding the code than the templated-type. This is especially true for wrapper templated-types.
 
 ```csharp
@@ -626,7 +599,7 @@ val : U8?^!
 
 // what if we could reverse order for wrapper-types
 // and cascade combine multiple of them?
-// syntax to be determined:
+// syntax TBD:
 val : U8.<Atom, Opt, Ptr, Mut>
 ```
 
@@ -709,31 +682,12 @@ Err<T>: T or Error _
 ```csharp
 o: U8?      // optional U8
 e: U8!      // U8 or error
-x: U8!?     // optional U8 or Error
+x: U8?!     // optional U8 or Error
 m: U8^?     // optional mutable U8
 p: Ptr<U8>? // optional pointer to an U8
 ```
 
 `Err<T>` is typically (only) used on function return values.
-
-> TBD: A type operator for defer: `Def<T>`.
-
-```csharp
-// plain
-ptr := Allocate(42)
-defer Free(ptr)
-
-// Caller determines use of Def<T>.
-// Def<T> ctor takes value and function to call on cleanup.
-defScope := Def<u8*>(Allocate(42), Free)
-_ := Def<u8*>(Allocate(42), Free)   // when retval not actively needed
-// ...  out of scope calls IDisposable.Dispose on the Def<T> type
-
-raw := defScope.Detach() // unhook from defer auto run (Dispose)
-// when defScope goes out of scope, nothing happens.
-```
-
-Not all 'deferrable' values will be released inside the scope they were acquired. In that case, don't catch the return value as a `Def<T>` type.
 
 ---
 
@@ -758,14 +712,14 @@ MyStruct: Mut
 
 Types are immutable by default, but an immutable reference-struct variable can be a read-only view on an instance that is changed through a mutable variable (see [Structure Assignment](assignment.md#structure-assignment)). `Imm<T>` enforces immutability: an `Imm<T>` value never has a mutable alias. It can only be assigned from a new instance, a `<=` copy or another `Imm<T>`, which can mean an extra copy. The reference fields of an `Imm<T>` have to be `Imm` too (for now), because a `<=` copy does not copy the instances they point to.
 
-> TBD: Solve this with the mapping functionality (a deep copy through `<=`)?
+> TBD: Solve this with the mapping functionality (a deep copy through `<=`)? Then each type can manage its own deep-copy.
 
 > TBD: Who provides the immutable type for `Imm<T>`? Proposal:
 >
 > 1. A counterpart registered for `T`, for instance `ImmutableList<T>` for `List<T>`.
 > 2. Otherwise a type generated by the compiler (see below): public in the assembly that defines `T`, `internal` for an imported `T`.
 >
-> Open: how a counterpart is registered, and what happens with several candidates.
+> TBD: how a counterpart is registered, and what happens with several candidates.
 
 Any type can be made immutable wrapping it in a `Imm<T>` type.
 
@@ -824,7 +778,7 @@ b = 101             // ok, type is mutable
 
 Immutability in these cases it tracked by the references.
 
-> TBD: 'with' in some other languages. Mutations on an immutable type results in a new instance.
+Mutations on an immutable type (or reference) results in a new instance using the 'with' operator.
 
 ```csharp
 s: Struct
@@ -840,30 +794,6 @@ See [Structural Operators](../lexical/operators.md#structural-operators).
 Validation rules are checked before an instance is created (see [Field Validation](structures.md#field-validation)).
 
 In all these cases the period of time that the new instance is mutable (when a new instance is created and the old and the new values are copied in) is managed by the compiler and shielded from the developer/program.
-
-A Custom Constructor Function for these immutable types has to take a partial type parameter. By default this constructor is generated by the compiler.
-
-What about using tuples? What if we don't want an explicit optional type variance to exist?
-
-```csharp
-MyStruct
-    fld1: U8
-    fld2: Str
-
-// normal constructor function
-MyStruct: (p1: U8, p2: Str) -> MyStruct =
-    ...
-
-// all fields optional
-MyStructOpt : Opt<MyStruct>
-
-MyStruct: (MyStruct self, MyStructOpt change) -> MyStruct =
-    ...
-```
-
-If no custom constructor is defined for these immutable object manipulations, the compiler will generate one that performs the merging of `self` and the `change`s into a new instance.
-
-> TBD: is an explicit constructor function actually needed?
 
 ---
 
@@ -1026,16 +956,15 @@ t := MyType(42, "42", 0x4242)
 
 ## Constrained Variant
 
-Also known as Discriminated Unions (sort of).
+Also known as Unions.
 
 ```C#
 OneOrTheOther: Struct1 or Struct2
 OneOfThese: Struct1 or Struct2 or Struct3 or Struct4
 
-s: OneOfThese = 
-    // construct with Struct3
-    Struct3
-        bla = 42
+// construct with Struct3
+s: OneOfThese = Struct3
+    bla = 42
 
 v := match s
     s1: Struct1 -> s1.fld1
@@ -1044,15 +973,7 @@ v := match s
     s4: Struct4 -> s4.myfld
 ```
 
-> The different types may have different construction requirements.
-
-> The type-id is stored with the instance. Access with `#varId` or something?
-
-> A Ptr should still point to the payload of the variant so perhaps store the var-type in front of the main payload.
-
 A constrained variant instance cannot change type during its lifetime.
-
-> TBD: have other means of determining the type of the contents?
 
 ```csharp
 OneOfThese: Struct1 or Struct2 or Struct3 or Struct4
@@ -1060,14 +981,13 @@ OneOfThese: Struct1 or Struct2 or Struct3 or Struct4
 s: OneOfThese
 
 // a property that matches T
-if s.type = Struct1
 if s.#type = Struct1
     ...
 
 // can also use a match expression
 ```
 
-This would be basically how the type would be stored...
+### Discriminated Unions
 
 > TBD
 
@@ -1102,18 +1022,16 @@ MyStruct
 
 // make type optional
 MyOptionalStruct: Opt<MyStruct>
-MyOptionalStruct: MyStruct?     // language supported
 // fld1: U8?
 // fld2: U16?
 
 // make type writable
 MyMutableStruct: Mut<MyStruct>
-MyMutableStruct: MyStruct^
 // fld1: U8^
 // fld2: U16^
 ```
 
-Using `Mut<T>` and `Opt<T>` on the base type applies to all fields.
+Using explicit `Mut<T>` and `Opt<T>` on the base type applies to all fields. The short operator form for type-wrappers is not supported.
 
 A wrapper type means something different depending on where it is used. In a type definition (`:`) it is a marker on the base type: the relation to the base type follows the normal rules (a structure embeds its base, a reference-struct derives from it, see [Mutability](structures.md#mutability)). In a declaration it modifies how the value is used.
 
@@ -1121,21 +1039,20 @@ A wrapper type means something different depending on where it is used. In a typ
 | -- | -- | -- |
 | `Opt<T>` / `T?` | `MyOpt: MyStruct?`: every field is optional | `x: MyStruct?`: the struct may be missing |
 | `Mut<T>` / `T^` | `MyMut: Mut<MyStruct>`: a mutable type based on `MyStruct` | `p: Mut<MyStruct>`: mutable access to the instance (`MyStruct` must be a mutable type) |
-| `Ref<T>` | `MyRef: Ref<MyStruct>`: a reference-struct that embeds `MyStruct` | `p: Ref<MyStruct>`: the value is passed or held by reference |
+| `Ref<T>` | `MyRef: Ref<MyStruct>`: a reference-struct that embeds `MyStruct` | Use `Mut<T>` for reference parameters. |
 
 A mutable variable is declared with `=^` (see [Structure Assignment](assignment.md#structure-assignment)).
 
-A type alias (`=`) is replaced by its original type wherever it is used, so it keeps the declaration meaning: with `MyRef = Ref<MyStruct>`, `p: MyRef` is a reference to a `MyStruct`.
+A type alias (`=`) is replaced by its original type wherever it is used.
 
-=> Maybe use different types that indicate a full type transformation?
-`Immutable<T>` and `Optional<T>` (as well as `Required<T>`)?
-Or use a `#` to indicate the compiler trick? `MyOptType: #Opt<MyType>`
+> TBD: Maybe use different types that indicate a full type transformation?
+`Immutable<T>` and `Optional<T>` (as well as `Required<T>`)? Or use a `#` to indicate the compiler trick? `MyOptType: #Opt<MyType>`
 
 How can this mechanism be extended by 3rd party code?
 
 Perhaps allow manipulation like in TypeScript 'for each key'...?
 
-> TBD Inverse of `Opt<T>` (required)? Inverse of `Mut<T>` (Immutable `Imm<T>`)?
+The inverse of `Opt<T>` is `Required<T>`
 
 ```csharp
 MyStruct
@@ -1146,31 +1063,7 @@ MyStruct
 NonOptStruct: Required<MyStruct>
 ```
 
-Make an instance read-only:
-
-```csharp
-s: MyStruct = ...
-// using a conversion to make immutable
-r := s.Imm()
-r.fld1 = 101        // error! field is read-only
-
-//-or-  cast will convert
-r: MyReadOnlyStruct = s
-```
-
-Make an instance optional:
-
-```csharp
-s: MyStruct
-// using a conversion to make optional
-o := s.Opt()
-o.fld1 = _        // field is 'nulled'
-
-//-or-  cast will convert
-o: MyOptionalStruct = s
-```
-
-There can be special syntax for manipulating instances of (for instance) optional types and their fields?
+There is special syntax for manipulating instances of (for instance) optional types and their fields.
 
 ```csharp
 MyStruct
@@ -1179,30 +1072,26 @@ MyStruct
 
 MyStructOpt : Opt<MyStruct>
 
-s : MyStruct =
+s := MyStruct
     fld1 = 42
     fld2 = "101"
 
-o : MyStructOpt =
+o := MyStructOpt
     fld2 = "42"     // partial init
 
-x := s + o       // what if these objects have a + operator defined?
-x := { s + o }   // to differentiate from (overloaded) plus operator.
+x := s <| o
 // x => MyStruct
 // x.fld1 = 42
 // x.fld2 = "42"
 
-p : MyStructOpt =
+p := MyStructOpt
     fld1 = 101  // partial init
 
-y := o + p
-y := { o + p }   // object logic
+y := o <| p
 // y => MyStructOpt
 // y.fld1 = 101
 // y.fld2 = "42"
 ```
-
-Or is the an object mapping and should we use the `<` operator to merge object instances?
 
 ---
 
@@ -1275,13 +1164,13 @@ MyRef: Ref<Struct1 <& Struct2>      // reference type
 
 The operators work on the fields of any type, structures and reference-structs alike. Basing a structure on another structure is the same operation: `MyDerived: MyStruct` with a block of fields is `MyDerived: MyStruct <+ { ... }` (see [Embedding](structures.md#embedding)). To make a structure with the fields of a reference-struct, use an operator: `MyStruct: MyRefStruct <+ { ... }`. The shorthand `MyDerived: MyRefStruct` derives a reference-struct (see [Reference-structs](structures.md#reference-structs)).
 
-> TBD: `Ref<T>` on a type that already is a reference type: a compile error?
+Using `Ref<T>` on a type that already is a reference type is a compile error.
 
-> TBD: Do the transformations `T?` and `Mut<T>` keep the kind of `T` (a reference type stays a reference type)?
+The transformations `Opt<T>` and `Mut<T>` keep the same kind of `T` (a reference type stays a reference type).
 
 > TBD: Does `<-` need the field types (checked against the left side), or are field names enough?
 
-> TBD: Is a name clash in `<+` a compile error, leaving `<|` as the explicit "right side wins"?
+A name clash in the `<+` operator is a compile error, it can only add unique items/fields. Use `<|` as the explicit "right side wins" alternative.
 
 | .NET emits | .NET imports |
 | -- | -- |
@@ -1289,69 +1178,25 @@ The operators work on the fields of any type, structures and reference-structs a
 
 ---
 
-## TBD
+## Empty Types
 
-Ideas...
+> TBD
 
-> In no case can a type ever be empty.
+**In no case can a type ever be empty.**
 
 What about marker interfaces?
 
 ---
 
-### Unions
-
-> How are shared fields (locations) initialized when two structs have different default values? Or simply init to zero-always.
-
-> What happens if -part of- a field is accessed through another -incompatible- type? For instance: `Str|U8` write `Str="42"` and read through `U8`. (also a problem in C).
-COM-interop (.NET) disallows this. Ultimately we must comply with .NET.
-
-> Implement this as discriminated union? Difference with constrained variant?
-
-```C#
-MyUnion1: Struct1 | Struct2
-MyUnion2: Struct1 | Struct2 | Struct3
-
-MyUnion             // all fields share the same memory
-    fld1: U8 |
-    fld2: U16 |
-    fld3: Str |     // trailing | ok
-
-// this syntax might be easier with parsing:
-MyUnion
-    | fld1: U8
-    | fld2: U16
-    | fld3: Str
-```
-
-> Because there is no `union` keyword, anonymous or inline unions are not possible.
-
-A union can be used with any type or struct.
-
-```csharp
-Union1
-    fld1: U8 |
-    fld2: U16
-Union2
-    prop1: Str |
-    prop2: Bool
-
-// one big union
-Union3
-    un1: Union1 |
-    un2: Union2
-
-// struct with 2 unions
-Struct1
-    un1: Union1
-    un2: Union2
-```
-
----
-
 ## Dynamic Type
 
-> Should dynamic types be taken into account? How would the syntax look and what semantics are attached?
+> TBD
+
+- handle a fixed structure that can be dynamically extended
+- call-site based testing if members exist
+- side effects on .net imported dynamic objects
+- mainly implemented with ExpandoObject
+- how to handle C# `dynamic`?
 
 ```csharp
 d: Dyn              // dynamic type
@@ -1359,19 +1204,17 @@ d.prop1 = 42        // creates a new field (fixed type)
 
 MyFunction: (self: Dyn, p1: U8) -> Bool =
     // does field exist
-    if self?#prop1
+    if self.prop1?
         return self.prop1 = 42
 
     // does function exist
-    if self?#getMagicValue
+    if self.getMagicValue?
         return self.getMagicValue() = 42
     return false
 
 if d.MyFunc(42)
     ...
 ```
-
-> use of `#` in prop exists test is NOT at compile time - we should not use it.
 
 > What functions are available to which `Dyn` instances?
 
@@ -1386,7 +1229,7 @@ d.prop1 = 42    // now you see it
 d.prop1 = _     // now you don't
 ```
 
-> Can functions be assigned to instances?
+> Can functions be assigned to instances? When is this actually needed (.net export/public API?).
 
 ```csharp
 MyFunction: (self: Dyn, p1: U8) -> Bool =
@@ -1405,8 +1248,9 @@ d.MyFunc = _    // function is removed
 > Parsing free data structures (json) into a dynamic type.
 
 ```csharp
-d: Dyn <= "{ 'data':'hello world' }"
-if d?#data
+data := @Json """{ 'data':'hello world' }"""
+d: Dyn <= data
+if d.data?
     // use d.data
 ```
 
@@ -1421,15 +1265,13 @@ Represents the .NET `System.Object` type for reference cases.
 funcAny: () -> Any =
     ...
 
-a := funcAny()   // a => Any
+a := funcAny()   // a = Any
 v := match a
     n: U8 => n  // unboxing!
     _ => Error("Unsupported")
 
-// v => U8!
+// v = U8
 ```
-
-> TODO: check C++ std::any
 
 ---
 
@@ -1446,7 +1288,4 @@ Meta programming needs more work.
 
 ---
 
-> Other types that need close integration with the compiler?
-
-- Buffer / RingBuffer
-- Stream
+> Are there other types that need close integration with the compiler?
