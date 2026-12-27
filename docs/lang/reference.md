@@ -1,6 +1,6 @@
 # Reference
 
-> References will take the place of pointers. When finished, the pointers documentation will be removed.
+> PARKED
 
 A reference is a .NET garbage collected pointer to an object instance.
 

@@ -239,7 +239,6 @@ Two concepts in distinct contexts: _binary_ = multiply, _inside `[ ]` or after `
 | `B` | `<>` not equal | ✅ ⚠️ `Open<>` empty type arguments: forbid empty `<>` |
 | `B` | `<` prefix = structural operation (see below) | ✅ |
 | `B` | `<=>` swap | ✅ both directions |
-| `T` | `T>` = `Def<T>` | ❌ Breaks `List<U8>>`. Write `Def<T>`. |
 | `T` | `(p: U8) -> U8` return type of a signature, also in `Fn<(U8) -> U8>` | ✅ |
 | `B` | `->` match arm result, inline `if c -> a`, line continuation | ✅ (after a pattern, condition or call; never after a signature) |
 | `B` | `(p) => body` lambda | ✅ (`->` after `( )` is the return type) |
