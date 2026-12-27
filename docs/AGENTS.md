@@ -38,6 +38,7 @@ Each language feature gets a `.NET` table directly below the construct it is abo
 | A Z# `Str` compiles to `System.String`. | `System.String` is used as `Str`; a nullable string arrives as `Opt<Str>`. |
 ```
 
+- A section that covers several constructs at once (an overview, such as a list of wrapper types) may add a first column that names the construct, with one row per construct.
 - Always fill both cells. Write `none` when there is nothing to say (for example, compile-time only) and `n/a` when the direction does not apply. A missing table or empty cell means the feature has not been covered yet.
 - Keep each cell short (a few sentences). Longer explanations, and anything that does not fit in a table (such as overviews), go in the [interop](interop/interop.md) pages; link to them from the cell.
 - An open interop question starts its cell with `TBD:`. The TBD rules above apply to it.

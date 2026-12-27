@@ -305,6 +305,8 @@ openFn: (h: Handle) -> Stream =
 
 `Handle` is still a typeless pointer but made specific to a set of functions. This way you can direct the user of your API to not use any typeless pointer, but the specific one you designed. It makes your API clearer.
 
+> TBD: `nint`/`nuint` (`IntPtr`/`UIntPtr`) have no Z# counterpart. How are they imported from .NET?
+
 ### Static Ptr Helper
 
 ```C#

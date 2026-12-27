@@ -65,7 +65,7 @@ The standard Z# cast functions (use the Type name as cast function name) will ma
 
 > The C# `is` and `as` keywords
 
-The `is` keyword is a type test. In Z# the `#typeid` can be used to test for type equality. However this does not include interfaces.
+The `is` keyword is a type test. In Z# the `#type` can be used to test for type equality. However this does not include interfaces.
 
 The `as` keyword is a dynamic type cast (at runtime).
 
