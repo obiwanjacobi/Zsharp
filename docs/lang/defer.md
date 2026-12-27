@@ -70,7 +70,7 @@ createResourceFn: () -> Resource! =
 > TBD
 
 Can we use `defer` for other deferred execution?
-Linq does deferred execution and it is common in functional programming to defer actual execution of (composed) functions until a value is requested (a function that returns an 'infinite' set of values, but only providing one value at a time).
+Linq does deferred execution and it is common in functional programming to defer actual execution of (composed) functions until a value is requested (a function that returns an 'infinite' set of values, but only providing one value at a time). `defFn := defer(() => fn(42))`
 
 ---
 
@@ -155,3 +155,9 @@ raw := defScope.Detach() // unhook from (err)defer auto run (Dispose)
 ```
 
 Not all 'deferrable' values will be released inside the scope they were acquired. In that case, don't catch the return value as a `Def<T>` type.
+
+---
+
+> TBD
+
+Have a way to match 'open' and 'close' function-pairs for non `IDisposable` return types: `#dispose Marshal.AllocHGlobal -> Marshal.FreeHGlobal`
