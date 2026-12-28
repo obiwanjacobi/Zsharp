@@ -4115,3 +4115,34 @@ scale: (val: MeterValue, scale: ScaleKilo) -> MeterValue =
 
 // ??
 ```
+
+## Enums
+
+### Enums as Compile-time Lists
+
+Parked from [Enums](lang/enums.md).
+
+Are enumerations nothing more than compile-time lists or dictionaries?
+
+```csharp
+// list-literal syntax with a compile-time token
+myEnum := #(option1, option2, option3)
+```
+
+^^ Declaring a Type as if it was a var looks weird.
+
+### Alternate Option and Flag Syntax
+
+Parked from [Enums](lang/enums.md). Problem: `&` goes against its family. On values `flag1 & flag2` is `0`, and flags combine with `|`. On types `&` means common fields (intersection), not "any subset".
+
+Enum options and flags:
+
+```csharp
+// single
+myEnum
+    option1 | option2 | option3
+
+// flags (multiple)
+myEnum
+    flag1 & flag2 & flag3
+```

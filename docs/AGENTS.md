@@ -6,7 +6,7 @@ Instructions for AI agents (and anyone else) working on the Z# docs.
 
 - The docs in this folder are becoming the language spec.
 - The compiler code and grammar (`src`, `src2`) are experiments. They are not spec.
-- Text marked TBD, ideas with a `?` and lists of alternative syntaxes are open explorations. They are not decided. Only text that is stated plainly, and the ✅ rows in the [Symbol Charter](lexical/symbols.md), count as decided.
+- Text marked TBD, ideas with a `?` and lists of alternative syntaxes are open explorations. They are not decided. Only text that is stated plainly count as decided.
 - Code examples use `//` for comments for syntax coloring. The Z# comment is `#_` (see [index](index.md)).
 - Terminology: a Z# value type with fields is a *structure* (struct), a Z# reference type (`: Ref`) is a *reference-struct*. Use *class* only in a .NET context.
 - Tables always start and end each row with `|`, with a space on both sides of every cell. The separator row is written `| -- | -- |`.
