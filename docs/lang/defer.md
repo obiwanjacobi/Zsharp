@@ -1,5 +1,7 @@
 # Defer
 
+> PARKED
+
 The `defer` keyword can be used in scenarios where execution of a code needs to happen at a later moment.
 
 This pattern is useful for instance when cleaning up resources.
@@ -7,7 +9,7 @@ This pattern is useful for instance when cleaning up resources.
 ```csharp
 useResourceFn: () -> Bool! =
     // allocate a resource
-    r := try AcquireResource(42)
+    r := AcquireResource(42)
     // schedule closing the resource
     defer r.Close()
 
@@ -55,11 +57,11 @@ In more complex scenarios it is sometimes necessary to only cleanup if an error 
 ```csharp
 createResourceFn: () -> Resource! =
     // allocate a resource
-    a := try AcquireResource(42)
+    a := AcquireResource(42)
     errdefer a.Close()
 
     // we only want to return a if b succeeds
-    a.b = try AcquireResource(42)
+    a.b = AcquireResource(42)
 
     // <= if Err then executes errdefer statement
     return a
@@ -98,40 +100,6 @@ defer d.Dispose()       // implicit
 
 ---
 
-## Use
-
-`use` disposes an `IDisposable` value at the end of the current scope. It is the same as deferring its `Dispose()`. Nothing is disposed automatically: only `use` (or `defer`) disposes a value.
-
-```csharp
-resource := AcquireResource()
-use resource
-// code here uses 'resource'
-
-// <= end of scope calls resource.Dispose()
-
-use a.Lock(500)     // also on an expression that is not stored
-```
-
-A disposable value cannot be left 'floating'. It must be disposed (`use` or `defer`), stored, passed to a function or returned. Otherwise it is a compile error. Ignoring a disposable value is explicit:
-
-```csharp
-_ := AcquireResource()      // explicitly ignored, not disposed
-```
-
-With an indented block, the value is disposed at the end of the block:
-
-```csharp
-use resource
-    // use resource here
-// <= resource.Dispose() is called here
-```
-
-| .NET emits | .NET imports |
-| -- | -- |
-| A `try`/`finally` that calls `Dispose()`, like C# `using`. | Any .NET type that implements `IDisposable` can be used with `use`. |
-
----
-
 ## Def<T>
 
 > TBD: A type operator for defer: `Def<T>`.
@@ -158,6 +126,3 @@ Not all 'deferrable' values will be released inside the scope they were acquired
 
 ---
 
-> TBD
-
-Have a way to match 'open' and 'close' function-pairs for non `IDisposable` return types: `#dispose Marshal.AllocHGlobal -> Marshal.FreeHGlobal`

@@ -14,8 +14,6 @@ MyEnum
     opt1, opt2, opt3
 ```
 
-> TBD: Comma Operator
-
 Because the values were not specifically listed, they are assigned by the compiler and start at 0 (zero) in order of declaration.
 So `opt1` would be 0, `opt2` would be 1 and `opt3` would be 2. You can assign these values specifically.
 
