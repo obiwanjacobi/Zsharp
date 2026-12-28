@@ -40,6 +40,8 @@ createResourceFn: () -> Resource! =
     return a                        // success -> nothing happens
 ```
 
+> `erruse` runs for both a propagating `Err` and a propagating exception.
+
 ---
 
 > TBD

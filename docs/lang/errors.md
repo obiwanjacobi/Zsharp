@@ -95,7 +95,7 @@ Exceptions propagate as they always do in .NET, whether the calling function is 
 
 ---
 
-## Handling with Match
+## Error Handling
 
 A `match` on a function call handles the value, the errors and the exceptions in one place.
 The value cases must be covered. Error and exception arms are optional: anything not matched propagates (see above).
@@ -136,7 +136,7 @@ v := match exceptionFn()
         ex.rethrow()
 ```
 
-Handling failures of multiple statements together (the former `try` block). That requires `match` to accept a code block, which works with local functions or if code blocks are expressions (see [Functions](functions.md)).
+Handling failures of multiple statements together. That requires `match` to accept a code block, which works with local functions or if code blocks are expressions (see [Functions](functions.md)).
 
 ```csharp
 // using local functions as scope
@@ -172,19 +172,15 @@ x := parse(s) !! 0
 
 ---
 
-## Cleanup
+## Error Cleanup
 
-Cleanup is done with `defer` (always) and `errdefer` (only when leaving with a failure). See [Defer](defer.md).
+Cleanup is done with `use` (always) and `erruse` (only when leaving with a failure). See [Use](use.md).
 
 ```csharp
 fn: ()!
-    f := open(path)
-    defer f.Close()         // always
-    errdefer log("failed")  // only when an error or exception leaves this function
+    use f := open(path)
     ...
 ```
-
-> `errdefer` runs for both a propagating `Err` and a propagating exception.
 
 ---
 
@@ -217,7 +213,5 @@ This diagnostic information can be useful for tracking down problems.
 ## Interop
 
 > `.NET`: A .NET assembly will see the `Err<T>` type as a `OneOf<T>` of the Z# Error object and T.
-
-> What if multiple transitions between errors and exceptions take place? How do you preserve the original error/exception type? Have an `Exception` field in `Error` and store error instances in context data (under a fixed key) in an exception.
 
 > How to access standard errors (make a list of standard errors?)?
