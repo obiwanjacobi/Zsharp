@@ -55,18 +55,9 @@ Related to this is Z#'s notion of the `Ptr<T>` wrapper type. I cannot see a good
 The second problem is error handling. Z# has no support for exceptions (as of yet) and translating that to method based error handling on function return values is problematic. We may be forced to support exception and try-catch-finally.
 
 - expressions
-- error handling (exceptions/Error/Err\<T>)
-- defer
-- arrays
-- Imm\<T>
-- Opt\<T>
-- Bits(n)
-- Ptr\<T>
-- Range/Iter/Slice (Span\<T>)
 - Union Types may be difficult (OneOf library on github?)
 - name/identifier matching and representation (case insensitive)
 - Memory Heap Allocation. Could be as simple as a wrapper `class HeapAlloc<T> where T : struct` to get a struct on the heap. Look into Boxing.  There only need to be a (simple) way to indicate a heap target.
-- Mismatch between Z# tuple/anonymous type (considered the same) and the different C# tuple flavors and anonymous type.
 
 How to indicate in the syntax an object is on the heap?
 

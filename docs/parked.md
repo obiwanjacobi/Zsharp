@@ -4146,3 +4146,38 @@ myEnum
 myEnum
     flag1 & flag2 & flag3
 ```
+
+## Exit Keyword
+
+From [Flow](lang/flow.md):
+
+> TBD: use `exit` as a keyword to replace `break`, `continue`, `yield` and `return` (and abort program)?
+
+```csharp
+exit()              // exits program
+exit(fn)            // exits function (return)
+exit(co)            // exits coroutine (yield)
+exit(iter)          // exits current iteration (continue)
+exit(loop)          // exits loop (break)
+exit(scope)         // exits current scope (1 up)
+exit(err)           // throw exception
+```
+
+`fn`, `co`, `iter` etc.. are enum values.
+
+```csharp
+fn: (p: U8) -> U8 =
+    if p == 0 -> exit()     // abort program
+    c: U8
+    loop n in (0..p)
+        if n = 42 -> exit(iter)    // continue
+        if n = 101 -> exit(loop)   // break
+        c += 1
+
+    exit(fn) c  // return c
+```
+
+Downside is that this does not work with nested loops for instance.
+
+> use `leave` instead of `exit`?
+> break => escape? continue => skip?

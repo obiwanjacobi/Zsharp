@@ -535,12 +535,10 @@ Operators starting with `<` indicates a structural operation, like adding or rem
 | `[..]` | Range operator returns a sub array/list. |
 | `[i]` | Index (i) operator returns a single item. |
 | `[?i]` | Safe index (i) operator returns an optional single item. |
-| `[*]` | returns the enumerator of an array/list. |
+| `[*]` | returns the enumerator of an array/list or the async-enumerator in an async-context. |
 | `[**]` | returns the parallel enumerator of an array/list. |
 | `[**%n]` | returns the parallel enumerator of an array/list for max `n`-threads. |
 | `[**/n]` | returns the parallel enumerator of an array/list with `n`-elements in each thread. |
-
-> Zip and Unzip operators have been removed.
 
 ```csharp
 arr1 := (1, 2, 3, 4, 5)

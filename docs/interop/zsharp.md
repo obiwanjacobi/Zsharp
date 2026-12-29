@@ -80,11 +80,9 @@ Nullable value types will also be represented with `Opt<T>`.
 
 ## Loops and Enumerators
 
-The .NET `IEnumerable<T>` interface is mapped to one of the `GetIter` functions.
+Loops will get emitted using a standard while-loop. I think that is where all loops are lowered to in the Roslyn compiler anyway.
 
-The .NET `IEnumerator<T>` interface is mapped to the `Iter<T>` type, which basically performs the same function and has the same semantics.
-
-How the loops are generated in IL does not really matter.
+Enumerators use the standard `IEnumerable<T>` and related types.
 
 ## IDisposable
 

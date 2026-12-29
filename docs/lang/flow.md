@@ -34,7 +34,7 @@ true ? ... ; ...    // ternary operator
 true ? ...          // ternary without 'else'
 ```
 
-Allow `in` keyword in `if` statement?
+The `in` keyword (contains) is allowed in an `if` statement condition.
 
 ```csharp
 arr := (1, 2, 3, 4, 5)
@@ -42,6 +42,10 @@ x := 2
 if x in arr // can x be found in arr?
     ...     // true
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A C# `if` / `else`. The ternary `c ? a ; b` becomes the conditional operator `c ? a : b`. `x in arr` becomes a `Contains` call (`MemoryExtensions.Contains` for arrays, `ICollection<T>.Contains` for lists)? | n/a |
 
 ---
 
@@ -56,7 +60,7 @@ if (42 = 42)    // if statement (+ space)
 if(42)          // function call (no space)
 ```
 
-Note that `if` is a reserved keyword and no named language element can have the same name as a reserved keyword. Maybe have an escape character?
+Note that `if` is a reserved keyword and no named language element can have the same name as a reserved keyword.
 
 ---
 
@@ -73,6 +77,10 @@ a := 42
 if a not in (0..100)    // false
     ...
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| Two comparisons: `a >= 0 && a < 100` (`not in` negates). The sequence is not allocated. | n/a |
 
 ---
 
@@ -92,11 +100,26 @@ v := a > 42 ? 101 ; a            // same
 v := if a > 42 -> 101 else if a < 10 -> 0 else a * a
 ```
 
+| .NET emits | .NET imports |
+| -- | -- |
+| TBD: the conditional operator `c ? a : b`, nested for `else if`. | n/a |
+
 ---
 
 ## Return
 
-To return a value from a function.
+To return one or more values, from a function.
+
+```csharp
+fn: () U8
+    return 42
+fn: () {U8, Str}
+    return {42, "42"}
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| A C# `return`. Multiple values are an anonymous structure, a `ValueTuple` (see [Return Values](functions.md#return-values)). | n/a |
 
 ---
 
@@ -118,13 +141,21 @@ fn3: () -> Bool =
     fn1()
 ```
 
+| .NET emits | .NET imports |
+| -- | -- |
+| TBD: an implicit `return` of the last expression. | n/a |
+
 ---
 
 ## Yield
 
-todo
+Yields execution of a function.
 
-Co-routines.
+See also [Functions - coroutines](./functions.md#coroutines)
+
+| .NET emits | .NET imports |
+| -- | -- |
+| In a function that returns `IEnumerable<T>` or `IAsyncEnumerable<T>`: a C# iterator (`yield return`). TBD: the other coroutine variants (state kept at the call site) have no .NET equivalent. | A .NET iterator method is a function that returns `IEnumerable<T>` or `IAsyncEnumerable<T>`. |
 
 ---
 
@@ -134,14 +165,16 @@ A loop is an essential control mechanism in directing the execution flow of the 
 
 The simplest form is an endless loop:
 
-```C#
+```csharp
 loop
     endless_loop
 ```
 
+### 'While' Loop
+
 A 'while loop' just adds a condition to the statement:
 
-```C#
+```csharp
 loop false
     never_get_here
 
@@ -160,38 +193,38 @@ loop
     if a =< 0 -> break
 ```
 
+### Loop 'n'
+
 Loop a certain number of times:
 
-```C#
+```csharp
 loop (0..10)
     loop_10_times
 ```
 
+### For Loop
+
 A 'for' or 'for-each' loop is constructed using a `Range`.
 
-```C#
-// n is mutable - but it's not explicit!
+```csharp
+// n is immutable - each loop defines a new 'n'
 loop n in (0..10)
     for_n_is_0_to_9
 ```
 
 > Separate the number of times to loop from the variable value used in the code?
 
-> `loop` cannot be used with a range condition (as used in if). No way to tell the difference. Or do we need a different syntax for iteration?
+`loop` cannot be used with a range condition (as used in if). There is no way to tell the difference. So we need a different syntax for iteration:
 
-```C#
-// explicit to differ from range-condition
-loop n in (0..10).GetEnumerator()
+```csharp
+// explicit syntax to differ from range-condition
+loop n in (0..10).[*]   // [*] => iterator
     foreach_n_0_to_9
-
-// or range condition in () ?
-loop (n in (0..10))
-    n -= 1
 ```
 
 Loop a number of times
 
-```C#
+```csharp
 loop 42
     do_this_42_times
 
@@ -200,11 +233,39 @@ loop c
     do_this_42_times    // c is available (value=42)
 ```
 
-> What happens when c is modified inside the loop?
+Var `c` is not used to 'count' the loops and will remain constant. If `c` were mutable, it could be changed inside the loop.
 
-Loop or else
+Custom Iterator/Enumerator function (.NET Enumerable/Enumerator):
 
-> TBD: Most cases can probably be refactored into simpler code..?
+```csharp
+// iterator function
+loop n in MyIter()
+    work_with_n
+```
+
+```csharp
+arr := (1, 2, 3, 4, 5)
+loop n in arr.[*] // array iterator
+    work_with_n
+```
+
+> TBD implicit casting?
+
+```csharp
+// iterator function
+loop n: OtherType in MyIter()
+    work_with_n_of_OtherType
+```
+
+Alternative using .NET `Enumerable` functions:
+
+```csharp
+arr := (1, 2, 3, 4, 5)
+loop n in arr.AsEnumerable()    // or .AsAsyncEnumerable()
+    work_with_n
+```
+
+### Loop or Else
 
 ```csharp
 x := 0
@@ -214,34 +275,75 @@ else
     log("Nothing to see here...")
 ```
 
-Reverse loop
+### Reverse Loop
 
 ```csharp
 loop n in -(0..5)
     n_from_4_to_0
 ```
 
-> TBD
+### Multi Loops
 
-Loop with more than one range/iter? How to control if 'ranges' are repeated or first one done ends the loop?
+Multi-loops allow one loop to iterate over multiple sets.
 
 ```csharp
-loop w in -(0..5), h in (0..10)
+loop w in -(0..5).[*], h in (0..10).[*]
     w_makes_two_rounds_and_h_one
     w_makes_one_round_and_h_half
 ```
 
+You can control how the 'ranges' (sets) are repeated or if first one done also ends the loop, using the `and` and `or` keywords.
+
 ```csharp
-loop w in -(0..5) and h in (0..10)
+loop w in -(0..5).[*] and h in (0..10).[*]
     w_makes_two_rounds_and_h_one
 ```
 
 ```csharp
-loop w in -(0..5) or h in (0..10)
+loop w in -(0..5).[*] or h in (0..10).[*]
     w_makes_one_round_and_h_half
 ```
 
-> TBD
+The `and` and `or` operands can also include conditions:
+
+```csharp
+ct: CancellationToken = ...
+
+// cancellable loop
+loop n in MyIter() or ct?
+    work_with_n
+```
+
+> When a type has the `?` operator overloaded it can be used as a boolean expression by adding the `?` to the end.
+
+### Loop Expressions
+
+Overview:
+
+```csharp
+loop                        // endless loop
+loop <integer>              // loop count
+loop <var> in [-]<range>    // (reverse) for-loop
+loop <var> in <iter>        // for-each loop with iterator
+loop <var> in <coll>.[*]    // for-each loop (also async)
+loop <var> in <coll>.[**]   // parallel for-each loop
+```
+
+Expressions can be combined using the `and` and `or` keywords.
+
+| Loop | .NET emits | .NET imports |
+| -- | -- | -- |
+| `loop`, `loop <condition>` | A `while` loop. | n/a |
+| `loop <integer>`, `loop <range>` | A `for` loop with a hidden counter. The sequence is not allocated. | n/a |
+| `loop <var> in [-]<range>` | A `for` loop (counting down when reversed). | n/a |
+| `loop <var> in <iter>`, `<coll>.[*]` | A `foreach` (C# enumerator pattern). In an async context, over an `IAsyncEnumerable<T>`: an `await foreach`. | An `IEnumerable<T>` or `IAsyncEnumerable<T>` can be looped over, with `[*]` or as a function result. TBD: is the C# duck-typed `GetEnumerator()` pattern also accepted? |
+| `<coll>.[**]` | `Parallel.ForEach` or PLINQ (`AsParallel()`)? | `Parallel` and PLINQ are used as normal library calls. |
+| `loop (n, i) in ...` | a hidden index counter next to the loop variable. | n/a |
+| `and` / `or` (multi loops) | the enumerators are driven by hand (`MoveNext()` / `Current`), with restart or stop logic. | n/a |
+| `or ct?` (condition) | the condition is tested before each iteration (`ct.IsCancellationRequested`). For an `IAsyncEnumerable<T>` also `WithCancellation(ct)`? | n/a |
+| `loop ... else` | A flag that is set in the loop body, tested after the loop. | n/a |
+
+### Loop Index
 
 Access index during in-loop.
 
@@ -252,7 +354,9 @@ loop (n, i) in (0..5)
     // n = i
 ```
 
-Nested loops
+### Nested Loops
+
+Typical, what you'd expect:
 
 ```csharp
 loop h in (0..10)
@@ -260,7 +364,9 @@ loop h in (0..10)
         w_times_h
 ```
 
-Loop with lambda?
+### Loop Body
+
+Use a lambda for a loop body:
 
 ```csharp
 loop i in (0..10)
@@ -270,7 +376,7 @@ loop i in (0..10)
 loop (0..10) (i) => log("Now at {i}.`n")
 ```
 
-Loop with Function?
+Use a function for a loop body:
 
 ```csharp
 loop i in (0..10)
@@ -280,79 +386,26 @@ loop i in (0..10)
 loop (0..10) -> LogInt
 ```
 
-Custom Iterator function (.NET Enumerable/Enumerator)
+### Async Loops
 
 ```csharp
-// iterator function
-loop n in Iter()
-    work_with_n
-```
-
-> TBD implicit casting?
-
-```csharp
-// iterator function
-loop n: OtherType in Iter()
-    work_with_n_of_OtherType
-```
-
-> TBD Async loops?
-
-```csharp
-// async iterator function
-loop n in IterAsync()
+// async context - auto-awaited
+lst := GetAsyncList()
+loop n in lst.[*]       // async-iterator uses the same operator
     work_with_n_awaited
 ```
 
-> TBD loops with CancellationTokens?
-
 ```csharp
-ct: CancellationToken = ...
-
-// iterator function
-loop n in Iter() and ct?
-    work_with_n
+// async context - auto-awaited
+loop n in MyIterAsync()       // custom async iterator function
+    work_with_n_awaited
 ```
 
-When a type has the `?` operator overloaded it can be used as a boolean expression by adding the `?` to the end.
+You can use the cancellation token as an additional loop expression.
 
----
+### Parallel Loop Execution
 
-### Loop Expressions
-
-```csharp
-loop                        // endless loop
-loop <integer>              // loop count
-loop <var> in [-]<range>    // (reverse) for-loop
-loop <var> in <iter>        // for-each loop
-(loop <expression>)         // access loop object
-(loop <expression>).AsParallel()  // call loop object function
-```
-
-Expressions can be combined using the `and` and `or` keywords.
-
-The `and` keyword requires both sides to finish. How to control if the shorter/faster side is to be restarted?
-
-```csharp
-loop n in (0..3) and s in (2..9)
-    ...
-```
-
-The 'or' keyword allows the fastest side to end the loop.
-
-```csharp
-x := 101
-loop n in (0..x) or 42 // 42 is the max loop count here
-    ...
-```
-
----
-
-TODO
-> Parallel Loops
-
-Only loops with function bodies (.NET: TPL and PLINQ).
-The inline loop-body could be compiled into a function.
+The looped range/set can be executed in parallel against the loop body.
 
 ```csharp
 // what operator? (implies AsParallel)
@@ -373,21 +426,6 @@ c = CancellationTokenSource
 loop IterObjects().WithCancellation(c.Token) ->> LogInt
 loop IterObjects() and c.Token? ->> LogInt
 ```
-
-> Async Loops
-
-```csharp
-// auto-detect (implicit await) based on enumerator type?
-loop n in IterAsync()
-    ...
-
-c = CancellationTokenSource
-loop n in IterAsync().WithCancellation(c.Token)
-loop n in IterAsync() and c.Token?
-    ...
-```
-
----
 
 ### Cycle\<T> Type
 
@@ -422,35 +460,42 @@ loop i in (0..10) or n in c
 
 Of course a `Cycle` can be constructed with a range.
 
+| .NET emits | .NET imports |
+| -- | -- |
+| a library type that implements `IEnumerator<T>` / `IEnumerable<T>`. | n/a |
+
 ---
 
 ## Break
 
 It is possible to break out of the execution of a loop at any time with the `break` keyword.
 
-> Perhaps call it `leave` instead of `break` as it sounds less dreadful. Or `exit loop` and `exit if` and `exit fn`? `up` (as in up one scope/indent)?
-
 Here's an example of an endless loop that uses a conditional branch `if` to break out of the loop:
 
-```C#
+```csharp
 loop
     do_stuff_here
     if true
         break     // this will exit the loop
 ```
 
-The `break` keyword only works on its immediate parent loop. In the case of nested loops, it will look like this:
+The `break` keyword only works on its immediate parent loop. In the case of nested loops, you can use a code label to indicate the loop to break out of:
 
-```C#
-loop                  // loop #1
+```csharp
+#lp1: loop            // loop #1
     do_stuff_here
     loop              // loop #2
         do_other_stuff_here
         if true
             break     // this will exit loop #2
+        break lp1     // this will exit loop #1
 ```
 
-> Let `break` break out of a scope in general - not a loop specifically. This would require `if` statement scopes to be ignored?
+| .NET emits | .NET imports |
+| -- | -- |
+| A C# `break` or labeled `break`. | n/a |
+
+> TBD: Let `break` break out of a scope in general - not a loop specifically. This would require `if` statement scopes to be ignored?
 
 ```csharp
 c :=^ 0
@@ -470,67 +515,19 @@ c = 42
 
 The opposite of `break`, the `continue` keyword will allow you to skip one iteration of the loop:
 
-```C#
+```csharp
 loop
     if true
         continue    // this will skip 'do_stuff_here'
     do_stuff_here
 ```
 
-As with `break`, `continue` only works on the immediate parent loop.
+As with `break`, `continue` can be given a code label to indicate what loop iteration to skip.
 
----
 
-## Exit
-
-> TBD: use `exit` as a keyword to replace `break`, `continue`, `yield` and `return` (and abort program)?
-
-```csharp
-exit()              // exits program
-exit(fn)            // exits function (return)
-exit(co)            // exits coroutine (yield)
-exit(iter)          // exits current iteration (continue)
-exit(loop)          // exits loop (break)
-exit(scope)         // exits current scope (1 up)
-exit(err)           // throw exception
-```
-
-`fn`, `co`, `iter` etc.. are enum values.
-
-```csharp
-fn: (p: U8) -> U8 =
-    if p == 0 -> exit()     // abort program
-    c: U8
-    loop n in (0..p)
-        if n = 42 -> exit(iter)    // continue
-        if n = 101 -> exit(loop)   // break
-        c += 1
-
-    exit(fn) c  // return c
-```
-
-Downside is that this does not work with nested loops for instance.
-
-> use `leave` instead of `exit`?
-> break => escape? continue => skip?
-
----
-
-> TBD: a way to continue or break a specific outer loop in case of nested loops - or - specifying `exit()` with a variable / symbol name that identifies the instance of what to exit
-
-```csharp
-loopFn: (p: U8) =
-    #lp1: loop n in (0..p)   // compile time label the loop?
-        loop i in (0..9)
-            if n + i = 42 -> exit(n)       // continue
-            if n + i = 101 -> exit(lp1)    // break outer
-            // alternate syntax - no labels required
-            if n + i = 101 -> exit(loop n) // break outer
-        if n = 42
-            exit(loopFn)    // return from function
-        if n = 101
-            exit(Error("Too large")) // throw exception
-```
+| .NET emits | .NET imports |
+| -- | -- |
+| A C# `continue`or labeled `continue`. | n/a |
 
 ---
 

@@ -65,7 +65,7 @@ x := arr[0, 3, 1, 4]
 A number sequence is lazy: it does not allocate when it is used in a loop, with `in` or in a type constraint. It is materialized when the target type is an array or list.
 
 ```csharp
-seq := (1..6)                   // lazy sequence (Iter<U8>)
+seq := (1..6)                   // lazy sequence (IEnumerable<U8>)
 arr: Array<U8> = (1..6)         // materialized: (1, 2, 3, 4, 5)
 
 loop n in (0..10)
@@ -145,9 +145,9 @@ Ranges convert to Slices when paired with an array or list.
 
 ```csharp
 a: Array<U8> = (1, 2, 3, 4, 5)
-r := [0..]       // Range object
-s := Slice(a, r) // Slice<T> object
-i := GetIter(s)  // Iter<T> object
+r := [0..]              // Range object
+s := Slice(a, r)        // Slice<T> object
+i := GetEnumerable(s)   // IEnumerable<T> object
 ```
 
 > Use ranges for value range checking (range-condition).
@@ -166,39 +166,14 @@ Step would only be optional for integers but mandatory for floating point number
 flt := (0.0..1.0 / 0.2)  // 0.0, 0.2, 0.4, 0.6, 0.8
 ```
 
-## Iterators
+## Enumerators
 
 - Array
 - List
 - Range
 - Slice
 
-```csharp
-Iter<S, T>      // interface
-    Next: (self: S) -> Bool = _
-    Current: (self: S) -> T = _
-```
-
-```csharp
-GetIter: <T>(self: Array<T>, rng: Range?) -> Iter<T>
-GetIter: <T>(self: List<T>, rng: Range?) -> Iter<T>
-GetIter: <T>(self: Slice<T>) -> Iter<T>
-```
-
-```csharp
-ArrIter<T>
-    arr: Ptr<Array<T>>
-    i: U8
-
-Next: <T>(self: ArrIter<T>) =
-    if self.arr()#Count > self.i
-        i = i + 1
-        return true
-    return false
-
-Current: <T>(self: ArrIter<T>) =
-    return self.arr()[self.i]
-```
+Uses the standard .NET `IEnumerable<T>` and related types.
 
 ## Slices
 

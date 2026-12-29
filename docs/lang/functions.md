@@ -1110,14 +1110,14 @@ coroutine: (p: U8) -> U16? =
     return p << 12
 
 // multiple calls each with result
-coroutine: (p: U8) -> Iter<U16> =
+coroutine: (p: U8) -> IEnumerable<U16> =
     yield p
     yield p << 4
     yield p << 8
     return p << 12  // optional
 
 // single call with multiple results
-coroutine: (p: U8) -> Iter<U16> =
+coroutine: (p: U8) -> IEnumerable<U16> =
     yield p
     yield p << 4
     yield p << 8
@@ -1157,7 +1157,7 @@ loop (0..3)
 Coroutines should be lazily evaluated. This should work and only execute the code inside the while loop when the next call to the coroutine is made.
 
 ```csharp
-allInts: () -> I32 =
+allInts: () -> IEnumerable<I32> =
     i = 0
     while i < I32#max
         yield i
