@@ -4181,3 +4181,22 @@ Downside is that this does not work with nested loops for instance.
 
 > use `leave` instead of `exit`?
 > break => escape? continue => skip?
+
+## Optional Inference
+
+Parked from [Optional](lang/optional.md).
+
+> TBD: changes if an error is reported.
+
+```csharp
+errIfNot42: (p: U8) -> Bool! =
+    return p = 42 ? true ; Error('Not 42')
+
+b := errIfNot42(42)      // true
+b := errIfNot42(101)     // Error!
+
+b: Opt<Bool> = errIfNot42(42)   // true
+b: Opt<Bool> = errIfNot42(101)  // Nothing
+```
+
+This will wrap the call in a try-catch (and look for a logger in the context?) and return Nothing on an Error.

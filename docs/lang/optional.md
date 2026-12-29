@@ -1,6 +1,6 @@
 # Optional Values
 
-There is no null or null-ptr in Z#. There is a syntax to structure the case where a value may not be available. The `?` is used on the type to indicate this.
+There is no null or null-ptr in Z#. There is a syntax to structure the case where a value may not be available. The `?` (or `Opt<T>`) is used on the type to indicate this.
 
 ```C#
 valueMaybe: () -> U8? =
@@ -62,9 +62,8 @@ boundFn: (self: MyStruct) -> Opt<MyStruct> =
 s := MyStruct
     ...
 
-// syntax TBD
+// safe navigation
 _ := s?.boundFn()?.boundFn()
-_ := s&.boundFn()&.boundFn()
 ```
 
 ---
@@ -93,25 +92,6 @@ o := s.f1?.f1?.f2  // first non-value optional will stop navigation of path, res
 ```
 
 > It is not recommended to use optional in general data structures because it does not clarify WHEN that data will or will not be available.
-
----
-
-## Optional Inference
-
-> TBD: changes if an error is reported.
-
-```csharp
-errIfNot42: (p: U8) -> Bool! =
-    return p = 42 ? true ; Error('Not 42')
-
-b := errIfNot42(42)      // true
-b := errIfNot42(101)     // Error!
-
-b: Opt<Bool> = errIfNot42(42)   // true
-b: Opt<Bool> = errIfNot42(101)  // Nothing
-```
-
-This will wrap the call in a try-catch (and look for a logger in the context?) and return Nothing on an Error.
 
 ---
 
@@ -173,12 +153,6 @@ endDate: Opt<DateTime> =
 ```
 
 > TBD: We may add the `Nullable<T>` members for compatibility.
-
----
-
-> TBD
-
-Boolean operators on optional values?
 
 ---
 
