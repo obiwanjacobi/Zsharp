@@ -88,9 +88,7 @@ Enumerators use the standard `IEnumerable<T>` and related types.
 
 .NET Types that implement IDisposable can be used as is. Z# can call the Dispose method - no problem.
 
-The C# `using` construct (which is a try-finally block) has to be build with `defer` to 'schedule' the Dispose being called when the scope is exited. This would do: `defer myobj.Dispose()`.
-
-Note: `defer` has not received a whole lot of thought yet, so things may change.
+The C# `using` construct (which is a try-finally block) has to be build with `scope` to 'schedule' the Dispose being called when the scope is exited. This would do: `scope myobj` (`myobj` implements `IDisposable`).
 
 ## Exceptions vs Errors
 

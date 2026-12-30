@@ -3228,7 +3228,7 @@ Will there be an automatic overload of `fn` (using an immutable ptr to the param
 
 ## Implicit Parameters
 
-From [functions.md](lang/functions.md). Parked: context parameters (filled in implicitly at the call site). The call-site idea continues in [Context Variables](lang/variables.md#context-variables).
+From [functions.md](lang/functions.md). Parked: context parameters (filled in implicitly at the call site). The call-site idea continues in [Implicit Arguments](lang/capture.md#implicit-arguments).
 
 > TBD
 
@@ -3252,7 +3252,7 @@ fn(42, c)   // explicit
 fn(42)   // implicit
 ```
 
-> TBD For implicit parameter on the call site we can use the `with` keyword or a capture to indicate what instances to use for the implicit parameters. See also [Context Variables](variables.md#context-variables).
+> TBD For implicit parameter on the call site we can use the `with` keyword or a capture to indicate what instances to use for the implicit parameters. See also [Implicit Arguments](lang/capture.md#implicit-arguments).
 
 ## Parameter Inference
 
@@ -4200,3 +4200,137 @@ b: Opt<Bool> = errIfNot42(101)  // Nothing
 ```
 
 This will wrap the call in a try-catch (and look for a logger in the context?) and return Nothing on an Error.
+
+## Scoped Context (Context Variables)
+
+Parked from [Variables](lang/variables.md). A context object that is passed along the call stack implicitly, with data attached to it. Not the same as argument injection (see [Implicit Arguments](lang/capture.md#implicit-arguments)), which fills in left-out arguments at the call site.
+
+A context object instance passed to all functions implicitly that is cleared at a certain boundary / valid for a certain scope.
+
+Can contain loggers, temp preallocated memory buffers and any application specific data.
+
+```csharp
+// some syntax for static bound functions (namespace or struct)
+Context.LogInfo("Context demo.")
+
+ctx := Context::Replace(Context
+    Logger = MyLogger
+)
+// schedule pop context
+defer Context::Replace(ctx)
+
+// will use new context
+fn(42)
+
+// end of scope pops context (defer)
+```
+
+> Should the setup/structure of the context be compile-time code?
+That way no funny runtime stuff is going on and it remains deterministic and verifyable.
+
+```csharp
+log1: Logger = ...
+log2: Logger = ...
+
+#Ctx.Log = log2
+
+// no capture or params needed for context vars
+
+fn1: () =
+    Ctx.LogInfo("Hello from fn1")
+    // but in the end it is a runtime operation...
+    // compiler will manage context-scopes (restore on fn return)
+    #Ctx.Log = log2
+    fn2()
+
+fn2: () =
+    Ctx.LogInfo("Hello from fn2")
+```
+
+## ErrUse
+
+Parked from [Scope](lang/scope.md) (then `use`). Dropped: there is no on-error variant of `scope`. On-error cleanup is written out and calls `Dispose()` explicitly.
+
+To only dispose a resource in case of an error, use the `erruse` keyword.
+
+```csharp
+createResourceFn: () -> Resource! =
+    erruse a := AcquireResource(42) // name open
+    a.b = AcquireResource(42)       // fails -> a disposed
+    return a                        // success -> nothing happens
+```
+
+> `erruse` runs for both a propagating `Err` and a propagating exception.
+
+## Implicit Arguments (before the rewrite)
+
+Parked from [Variables](lang/variables.md), the text before it was reworded and moved to [Implicit Arguments](lang/capture.md#implicit-arguments). The syntax is decided as `|use x|` inside the capture fence; the other syntax options below are superseded.
+
+> TBD
+
+See this as local parameter dependency injection for functions.
+
+This helps with passing necessary but non-informative parameters.
+
+> Note: The function declares a regular parameter (for example `ct: CancellationToken`); the call site may leave it out and the value comes from the context.
+
+The `with` keyword starts a scope that contain the specified type instances. A list of instances can be specified separated by a comma (default list separator).
+
+```csharp
+// syntax / keywords?
+with x
+    ...
+```
+
+- How does this differ from capture blocks?
+- How to combine context vars and capture blocks?
+
+Could be useful for passing async cancellation tokens etc.
+
+> TBD: What if we could use a capture block and indicate/mark each variable that could be used as a context variable?
+
+```csharp
+x := 42
+y := 101
+
+// keyword
+with |x, y|     // all or nothing (x and y are context vars)
+|with x, y|     // capture var with marked 'with'
+|use x, y|      // capture var with marked 'use'
+|dep x, y|      // capture var with marked 'dep'endency
+// operator
+|&x, y|         // syntax for some sort of operator?
+    ...         // x is a context variable, y is plain capture
+
+// type
+x : Ctx<U8> = 42
+y := 101
+
+|x, y|      // normal capture syntax
+    ...     // x is ctx var based on type
+```
+
+> What happens when multiple of the same type are specified? Compile Error? Match Array\<T>? Keyed/Named?
+
+> Can `self` parameters also come from context? Is there a reason to prohibit that?
+
+```csharp
+fn: (self: MyStruct, p: U8) =
+    ...
+pred: (p: U8) -> Bool =
+    return p = 42
+
+s := MyStruct
+    ...
+v := 42
+
+with s, v
+with (s, v)     // use '()' for lists? Or is (s, v) a tuple now?
+    // matches parameters on type (U8)
+    if pred()
+        // specified U8 -> overrule context
+        // allow self-params to be implicit?
+        fn(101)
+```
+
+Nested `with` contexts are stacked with a reference to its parent. That means that existing types can be overridden with new values and type-lookup is done from most nested (or current) context up to the root context. The value of the first context that has the type registered, will be used.

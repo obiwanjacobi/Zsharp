@@ -15,7 +15,7 @@ Captures as defined on the declaration side of code not on the calling site (mai
 
 ## Function Capture
 
-Function can use captures to be able to reference global variables in their body. All dependencies of a function are explicitly declared either as normal parameters (implicit or context parameters) or captures.
+Function can use captures to be able to reference global variables in their body. All dependencies of a function are explicitly declared either as normal parameters or captures.
 
 The function capture follows the `=`, the same as a block capture.
 
@@ -39,23 +39,15 @@ x = 42
 fn(42, (p) => |x| p = x)
 ```
 
-> TBD: Can capture of global vars occure anywhere in th function body?
-
-```csharp
-x := 42     //global
-fn: () -> U8 =
-    some_code_here
-    |x|     // capture global
-        work_with_x_here
-    
-    x_is_out_of_scope_here
-```
+> TBD: A function capture (`fn: () = |x|`) is made when the function value is created. Are calls in its body then given `x` implicitly?
 
 ---
 
-## Capture Context
+## Capture Block
 
-An additional syntax is considered for capturing dependencies of any code block. This may be a valuable feature when reviewing or refactoring code.
+This syntax allows capturing dependencies of any code block. This may be a valuable feature when reviewing or refactoring code.
+
+Nested captures are stacked: an inner capture overrides an outer one, and the lookup goes from the most nested capture outwards. The first match is used.
 
 ```csharp
 v := 42
@@ -63,24 +55,6 @@ v := 42
 |v|
     // use v here
 ```
-
-That would also suggest that capture blocks themselves could be multi-threading / execute separately from other parts of the function if the dependencies would allow it. Not sure if this 'feature' would be desirable for it would make reasoning about the code harder.
-
-```csharp
-v := 42
-async |v|
-    // async code block (async TBD)
-```
-
-> How do we allow to opt-in for all these different capture behaviors?
-
-> Add syntax/semantics for auto-disposing captured vars?
-
-> Do captures also wait for nested async calls (join) until exiting their scope? - Yes.
-
-Read-only capture are never a problem, the problem exists when using pointer-captures that are written to sometime during the execution of the function/lambda or code block.
-
-We might not always want to make a hidden state object to store their 'captures'. New in dotnet is `static` lambdas...
 
 Lambda-captures may outlive the function they're declared in. Not sure how pointer-captures would work in that scenario?
 
@@ -100,10 +74,6 @@ sameAsX = fn(42)   // true
 > How does capture work inside loops?
 
 ```csharp
-#use
-    Fn
-    Print
-
 // Fn<()>: no parameters, no return value
 l = List<Fn>(10)
 loop c in (0..10)
@@ -120,7 +90,7 @@ Capture state is not 'committed' when the capture scope is exited in an error co
 
 ```csharp
 x := 42
-try |x|
+|x|
     x = 101
     Error("Oh no!")
 
@@ -141,17 +111,50 @@ fn: (p: U8) -> Bool = |y=x|
 
 ---
 
-> TBD: How to 'add scopes' without indenting too much. Capture, error handling (with and use) etc. also require scopes.
+## Implicit Arguments
+
+An implicit argument is an argument that the call site leaves out. The function declares a regular parameter; the value comes from a capture around the call that marks the variable with `use`. This helps with passing arguments that are necessary but tell the reader nothing, such as a `CancellationToken` or a logger.
 
 ```csharp
-a := 42
-use, with, |a|  // commas?
+fn: (p: U8, ct: CancellationToken) -> U8 =
     ...
-use; with; |a|  // line breaks?
+
+ct: CancellationToken = ...
+
+fn(42, ct)      // explicit argument
+|use ct|
+    fn(42)      // ct is passed implicitly
+```
+
+The function declaration does not change: any parameter can receive an implicit argument. Dependencies stay explicit: the capture lists what is passed implicitly (see [Function Capture](#function-capture)). A capture without `use` is a plain capture and passes nothing implicitly.
+
+An argument that is specified at the call site overrules the implicit argument.
+
+Implicit Arguments are matched on type. Ambiguity is a compile error and have to be fixed by explicitly specifying the argument.
+
+Bound function `self` parameters can also be an implicit argument.
+
+```csharp
+fn: (self: MyStruct, p: U8) =
     ...
+pred: (p: U8) -> Bool =
+    return p = 42
+
+s := MyStruct
+    ...
+v := 42
+
+|use s, v|
+    // matches parameters on type (U8) - v
+    if pred()
+        // specified U8 -> overrules the implicit argument
+        // self-arg 's' is implicit
+        fn(101)
 ```
 
 ---
+
+## Capture List (TBD)
 
 > TBD: Use captures as a dependency list to run a function when one of the captured values changes?
 
@@ -174,28 +177,13 @@ x = 2112    // trigger fn
 
 ---
 
+## Debug Capture (TBD)
+
 > TBD: debug-only captures?
 
-> TBD: have a capture syntax that forwards the dependency towards any subsequent calls inside the capture block. This would help in identifying pure functions?
-
 ---
 
-> TBD
-
-Have a capture syntax that defines a superset where all down stream called functions/code must match the set (as a subset).
-
-```csharp
-x := 42
-y := 101
-// fn capture is a subset of otherFn
-fn: (p: U8) -> Bool = |x|
-// special syntax (TBD) to define master capture
-otherFn: ||x, y||(p: U8): Bool = fn(p+y)
-
-otherFn(2112)
-```
-
----
+## Capture Context (TBD)
 
 > TBD
 
@@ -205,7 +193,7 @@ This is returned as an IDisposable object that will reinstate the previous prope
 ```csharp
 o := {x = 1, y = 2}
 
-|o|
+||o||
     o.x = 42
     o.y = 101
     // work with those values here
@@ -213,5 +201,23 @@ o := {x = 1, y = 2}
 // Dispose/Revert on leaving capture scope
 
 // o.x == 1
-// 0.y == 2
+// o.y == 2
 ```
+
+That would also suggest that capture blocks themselves could be multi-threading / execute separately from other parts of the function if the dependencies would allow it. Not sure if this 'feature' would be desirable for it would make reasoning about the code harder.
+
+```csharp
+v := 42
+async |v|
+    // async code block (async TBD)
+```
+
+> How do we allow to opt-in for all these different capture behaviors?
+
+> Add syntax/semantics for auto-disposing captured vars?
+
+> Do captures also wait for nested async calls (join) until exiting their scope? - Yes.
+
+Read-only capture are never a problem, the problem exists when using pointer-captures that are written to sometime during the execution of the function/lambda or code block.
+
+We might not always want to make a hidden state object to store their 'captures'. New in dotnet is `static` lambdas...

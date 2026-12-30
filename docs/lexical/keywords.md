@@ -15,8 +15,12 @@ The number of keywords have been kept to a minimum. Much of the language is expr
 | `ret` | Alternative return?
 | `yield` | Exits a Coroutine Function
 | `in` | Iterating values / range condition *
-| `self` | A bound Type
+| `self` | A bound Type instance name
 | `match` | Pattern matching (also handles errors and exceptions, see [Errors](../lang/errors.md))
+
+> These keywords are reserved words and cannot be used as [identifiers](identifiers.md) in the code.
+
+*) as an alternative for collections that support 'Contains'?
 
 ## Project and File keywords
 
@@ -29,29 +33,14 @@ The number of keywords have been kept to a minimum. Much of the language is expr
 | `pub` | Declare symbols to be publicly available from a module.
 | `include` | Copy in the content of a file at the location of this statement.
 
-
----
-
-> These keywords are reserved words and cannot be used as [identifiers](identifiers.md) in the code.
-
-*) as an alternative for collections that support 'Contains'?
-
-```csharp
-arr = (1, 2, 3, 4, 5)
-if 42 in arr        // false
-    ...
-
-// can also use in a match expression?
-```
-
 ---
 
 ## Operators
 
-- and
-- or
-- not
-- xor?
+- `and`
+- `or`
+- `not`
+- `xor`?
 
 ---
 
@@ -68,14 +57,14 @@ if 42 in arr        // false
 | `ref` | explicit reference? / read-only pointer?
 | `deref` | unpack a reference (too similar to defer)
 | `rec` | recursive function?
-| `use` | dispose an `IDisposable` at the end of the scope (see [Defer](../lang/defer.md#use))
+| `scope` | dispose an `IDisposable` at the end of the scope (see [Scope](../lang/scope.md))
+| `use` | import public code from another module and use variable as implicit function argument
 | `any` | a type that can be anything (object) (not a keyword but a type?)
 | `asm` | inline assembly (IL?)
-| `with` | context variables
+| `with` | context parameters
 | `async` | async execution (state machine)
 | `fun` | for pure functions?
 | `class` | for future OOP extension
-| `use` | import public code from another module
 | `pub` | public  code
 | `is` | TBD
 | `as` | TBD

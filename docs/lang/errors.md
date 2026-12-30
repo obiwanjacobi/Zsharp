@@ -174,11 +174,12 @@ x := parse(s) !! 0
 
 ## Error Cleanup
 
-Cleanup is done with `use` (always) and `erruse` (only when leaving with a failure). See [Use](use.md).
+Cleanup is done with `scope` (always). See [Scope](scope.md).
+Any error specific cleanup has to be coded manually (call `Dispose()`).
 
 ```csharp
 fn: ()!
-    use f := open(path)
+    scope f := open(path)
     ...
 ```
 

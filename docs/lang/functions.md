@@ -909,7 +909,7 @@ A function with the same name as a (struct) type is considered a Type Constructo
 
 The return type of the function is the type being constructed. A Type constructor or conversion function can have any number of parameters of any type including the type being constructed (which makes it a copy-constructor).
 
-If both the return type as well as the first parameter type are the same and immutable, the constructor function will be called whenever the 'with' syntax (not the context variables) is encountered for that immutable type. See [Immutable Types](types.md#Immutable-Types).
+If both the return type as well as the first parameter type are the same and immutable, the constructor function will be called whenever the 'with' syntax is encountered for that immutable type. See [Immutable Types](types.md#Immutable-Types).
 If multiple overloads exist, standard overload resolution is applied to choose the correct function to call.
 
 More information on [Type Constructors](types.md#Type-Constructors) and [Conversions](conversions.md).
@@ -1398,6 +1398,8 @@ Inside an async function, a call to a function that returns `Async<T>` or `Task<
 
 A function with a `Task<T>` or a normal `T` return type is a sync function: its calls to async functions are not awaited.
 
+> All async functions MUST have a `CancellationToken` parameter.
+
 ```csharp
 // C#: async Task<Byte> fnAsync()
 fnAsync: () -> Async<U8> =
@@ -1496,15 +1498,14 @@ But can we find a way to pass the cancellation token down the call hierarchy wit
 ```csharp
 task: (p: U8, s: Str, c: CancellationToken) -> Async =
     // exit condition ...
-    with c  // TBD: with-syntax
+    |use c|
         // c passed as CancellationToken
         task(p, s)
 
 cts := CancellationTokenSource
 
-// TBD: with-syntax
-with cts.Token
-    // c passed as CancellationToken
+|use cts.Token|
+    // passed as CancellationToken
     task(42, "42");
 ```
 

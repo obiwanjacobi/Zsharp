@@ -272,7 +272,7 @@ Atomic locking requires guaranteed unlocking.
 ```csharp
 a: Atom<U8> = 42
 
-use a.Lock(500)     // mandatory timeout, unlocks at the end of the scope
+scope a.Lock(500)     // mandatory timeout, unlocks at the end of the scope
 
 // atomic assignment
 a = 101
@@ -280,15 +280,15 @@ a = 101
 // end of scope unlocks
 ```
 
-`Lock()` returns a scope (`IDisposable`). Disposing it unlocks the atom: `use a.Lock(500)` does that at the end of the scope (see [Use](defer.md#use)).
+`Lock()` returns a scope (`IDisposable`). Disposing it unlocks the atom: `use a.Lock(500)` does that at the end of the scope (see [Scope](scope.md)).
 
 `Lock()` returns an error when the timeout expires. Unhandled, the error propagates to the caller; handle it with a `match` (see [Errors](errors.md)):
 
 ```csharp
-scope := match a.Lock(500)
+locked := match a.Lock(500)
     s: LockScope -> s
     err: Error -> return false
-use scope
+scope locked
 ```
 
 Using `Atom<T>` also allows to manage access to structs that are larger than a single primitive data type.
