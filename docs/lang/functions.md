@@ -290,7 +290,7 @@ fn(x^)          // Mut and Out arguments are marked with ^ at the call site
 
 | .NET emits | .NET imports |
 | -- | -- |
-| `Mut<T>` becomes a `ref` parameter, `Out<T>` an `out` parameter, an immutable structure an `in` parameter. | A .NET `ref` parameter is a `Mut<T>`, an `out` parameter an `Out<T>`, an `in` parameter an immutable parameter. |
+| `Mut<T>` becomes a `ref` parameter for structures, `Out<T>` an `out` parameter, an immutable structure an `in` parameter. | A .NET `ref` parameter is a `Mut<T>`, an `out` parameter an `Out<T>`, an `in` parameter an immutable parameter. |
 
 #### Out Parameter Call Styles
 

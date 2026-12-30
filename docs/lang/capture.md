@@ -1,53 +1,13 @@
 # Capture
 
-Captures are read-only snapshots (copies) or references to contextual state -like local variables- that accompany a child context.
-
-```csharp
-x := 42
-// basic capture syntax
-|x|
-    ...
-```
-
-Captures as defined on the declaration side of code not on the calling site (mainly for functions).
-
----
-
-## Function Capture
-
-Function can use captures to be able to reference global variables in their body. All dependencies of a function are explicitly declared either as normal parameters or captures.
-
-The function capture follows the `=`, the same as a block capture.
-
-```csharp
-x = 42
-fn: (p: U8) -> Bool = |x|
-    return p = x        // true if p = 42
-```
-
-Captures are made when the function value is created, not on each call. Every call, including a recursive call, sees the same captured values (a mutable capture is shared by all calls).
-
-Lambda's can use captures to be able to reference data in their vicinity to use during execution of the lambda.
-
-```csharp
-fn: (p: U8, predicate: Fn<(U8) -> Bool>) =
-    if predicate(p)
-        ...
-
-x = 42
-// lambda captures x to compare with: the capture follows the '=>'
-fn(42, (p) => |x| p = x)
-```
-
-> TBD: A function capture (`fn: () = |x|`) is made when the function value is created. Are calls in its body then given `x` implicitly?
+Captures are references to contextual state -like local variables- that accompany a child context. A capture refers to the variable itself, not to a copy of its value (as in C#).
+The capture is mutable (or immutable) based on the declaration of the captured symbol (variable or type).
 
 ---
 
 ## Capture Block
 
 This syntax allows capturing dependencies of any code block. This may be a valuable feature when reviewing or refactoring code.
-
-Nested captures are stacked: an inner capture overrides an outer one, and the lookup goes from the most nested capture outwards. The first match is used.
 
 ```csharp
 v := 42
@@ -56,9 +16,29 @@ v := 42
     // use v here
 ```
 
-Lambda-captures may outlive the function they're declared in. Not sure how pointer-captures would work in that scenario?
+Nested captures are stacked: code in the inner capture block can use captures of the outer capture block (normal scope behavior).
 
-Block-captures work as functions would.
+| .NET emits | .NET imports |
+| -- | -- |
+| none: the capture is checked by the compiler; the block is emitted inline and uses the same locals. | n/a |
+
+---
+
+## Function Capture
+
+Function can use captures to be able to reference global variables in their body. All dependencies of a function are explicitly declared either as normal parameters or captures.
+
+Captures for function bodies are defined on the declaration side of code not on the calling site.
+
+The function capture follows the `=`, the same as a block capture.
+
+```csharp
+x := 42
+fn: (p: U8) -> Bool = |x|
+    return p = x        // true if p = 42
+```
+
+Captures are made when the function value is created, not on each call. A capture refers to the variable, so every call, including a recursive call, sees its current value (a mutable capture is shared by all calls).
 
 ```csharp
 x := 42
@@ -66,36 +46,47 @@ fn: (p: U8) -> Bool = |x|
     return x = p
 
 // no capture has to be specified in call
-sameAsX = fn(42)   // true
+sameAsX := fn(42)   // true
 ```
 
----
+| .NET emits | .NET imports |
+| -- | -- |
+| A module function that captures a global reads the static field of the module's static class directly: no closure. A local function that captures locals becomes a C# local function or a closure (compiler generated class). | n/a: a .NET method has no capture list; it is used as a function without captures. |
+
+### Lambda Capture
+
+Lambda-captures may outlive the function they're declared in.
+
+Lambda's can use captures to be able to reference data in their vicinity to use during execution of the lambda.
+
+```csharp
+fn: (p: U8, predicate: Fn<(U8) -> Bool>) =
+    if predicate(p)
+        ...
+
+x := 42
+// lambda captures x to compare with: the capture follows the '=>'
+fn(42, (p) => |x| p = x)
+```
 
 > How does capture work inside loops?
 
 ```csharp
 // Fn<()>: no parameters, no return value
-l = List<Fn>(10)
+l := List<Fn>(10)
 loop c in (0..10)
     l.Add(() => |c| Print(c))
-for fn in l
-    fn();   // what does it print?
+loop fn in l
+    fn()    // what does it print?
 ```
 
-`|c|` is capturing by value, so it should print 0-9.
+It prints 0-9: `loop c in` declares a new `c` for each iteration (as C# `foreach`), so each lambda captures its own `c`.
 
----
+A parameter that is emitted as `ref` or `out` (a `Mut` structure or scalar, an `Out` parameter) cannot be captured in a lambda or local function: compile error. A `Mut` reference-struct parameter can be captured: it is a normal parameter (only its fields can change). An immutable structure parameter (emitted as `in`) is copied into the closure.
 
-Capture state is not 'committed' when the capture scope is exited in an error condition (exception).
-
-```csharp
-x := 42
-|x|
-    x = 101
-    Error("Oh no!")
-
-// x = 42
-```
+| .NET emits | .NET imports |
+| -- | -- |
+| A .NET delegate with a closure (compiler generated class), as in C#: the captured variables are moved into the closure, which the function and the lambda share. A lambda without captures is emitted as a `static` lambda. | A .NET delegate is a function value (`Fn<...>`); what it captured is not visible. |
 
 ---
 
@@ -130,7 +121,7 @@ The function declaration does not change: any parameter can receive an implicit 
 
 An argument that is specified at the call site overrules the implicit argument.
 
-Implicit Arguments are matched on type. Ambiguity is a compile error and have to be fixed by explicitly specifying the argument.
+Implicit Arguments are matched on type, the first match is used. Ambiguity is a compile error and has to be fixed by explicitly specifying the argument. For parameter matching of the specified parameters, the normal default-parameter rules apply.
 
 Bound function `self` parameters can also be an implicit argument.
 
@@ -151,6 +142,10 @@ v := 42
         // self-arg 's' is implicit
         fn(101)
 ```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| none: the compiler fills in the argument at the call site; the .NET method has a normal parameter. | Any parameter of a .NET method can receive an implicit argument. |
 
 ---
 
@@ -202,6 +197,17 @@ o := {x = 1, y = 2}
 
 // o.x == 1
 // o.y == 2
+```
+
+For Error-handling, capture state is not 'committed' when the capture scope is exited in an error condition (exception).
+
+```csharp
+x :=^ 42    // mutable
+|x|
+    x = 101
+    Error("Oh no!")
+
+// x = 42
 ```
 
 That would also suggest that capture blocks themselves could be multi-threading / execute separately from other parts of the function if the dependencies would allow it. Not sure if this 'feature' would be desirable for it would make reasoning about the code harder.
