@@ -15,28 +15,16 @@ Two rules govern the symbols:
 
 The parser determines the context from syntax alone, not from types.
 
-- **Positions** decide how a symbol _parses_: its arity, precedence and associativity.
+- **Positions** (type, prefix, binary, postfix, operand, pattern, statement) decide how a symbol _parses_: its arity, precedence and associativity.
 - **Zones** are areas where the lexer works differently. A zone can give a symbol its own meaning.
 - **Operand categories** (arithmetic, string, structural, type, ...) decide which _implementation_ of an operator is used. That is overloading, resolved after parsing: same concept, arity and precedence in every category. See [Operators](operators.md).
 
-### Positions
-
-| Position | Code | Where | Example |
-| -- | -- | -- | -- |
-| Type | `T` | After `:` in a declaration, inside `< >` type arguments, in type declarations | `p: U8?` |
-| Prefix | `Pre` | Directly before an operand (no space) | `-a`, `?fn(v)` |
-| Binary | `B` | Between two operands, with a space on both sides | `a + b` |
-| Postfix | `Post` | Directly after an operand (no space) | `v?`, `s^` |
-| Operand | `Op` | Where a name or value stands | `_`, `_id`, `_.Name` |
-| Pattern | `Pat` | A `match` arm or a `#` rule line: an operator may have no left operand | `# value > 0` |
-| Statement | `St` | Assignments composed around `=`, declarations, directives | `a += b`, `o :=? v`, `#module` |
-
 ### Zones
 
-| Zone | Code | Where | Example |
-| -- | -- | -- | -- |
-| Delimited | `D` | Inside paired brackets or fences | `( )`, `[ ]`, `\|x\|`, `[[ ]]` |
-| Lexical | `L` | Inside literals, identifiers and comments | `0x_FF`, `"$a"` |
+| Zone | Where | Example |
+| -- | -- | -- |
+| Delimited | Inside paired brackets or fences | `( )`, `[ ]`, `\|x\|`, `[[ ]]` |
+| Lexical | Inside literals, identifiers and comments | `0x_FF`, `"$a"` |
 
 Whitespace separates several contexts: binary operators have a space on both sides, prefix and postfix operators attach to their operand, and `<` of type arguments attaches to the type name (`List<U8>` vs `a < b`). See [Whitespace](whitespace.md#significant-whitespace-or-lack-thereof).
 
@@ -46,204 +34,204 @@ Whitespace separates several contexts: binary operators have a space on both sid
 
 ### `?`: Maybe / test for presence
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `T` | `T?` | `Opt<T>` | [Types](../lang/types.md#types-operators) |
-| `Post` | `v?` | has a value (`Bool`) | [Optional](../lang/optional.md) |
-| `Post` | `x?.y`, `x[?i]` | safe navigation, safe index | [Operators](operators.md#reserved-operator-symbols) |
-| `Pre` | `?root.a.b` | safe navigation over the whole path | [Operators](operators.md#reserved-operator-symbols) |
-| `Pre` | `fn(?v)`, `?fn(v)` | call only if present; the result is `R?` | [Functions](../lang/functions.md#optional-parameters) |
-| `St` | `?=`, `?+=` | assign if empty, conditional read-add-write | [Assignment](../lang/assignment.md#conditional-assignment) |
-| `St` | `=?`, `:=?` | wrap the value as `Opt<T>` | [Operators](operators.md#data-type-wrapper-conversion-assignment-operators) |
-| `B` mod | `a +? b` | overflow results in Nothing | [Operators](operators.md#arithmetic-operators) |
-| `B` | `a ?? b` | fallback | [Optional](../lang/optional.md) |
-| `B` | `c ? a ; b` | ternary | [Operators](operators.md#operator-symbols). ⚠️ The nested ternary example there still uses `:`. |
-| `Pre` | `#?s.field`, `#?Type.fn` | member exists: an optional member reference over the whole path, on a type or an instance; `#?s.field?` is the `Bool` test. On a `Dyn` a compile error (the runtime test is `d.prop1?`). TBD: overloads (`#?Type.Func<Type1, Type2>`?) | [Types](../lang/types.md#member-references), [Meta](../compiler/meta.md#symbol-exists) |
+| Type | `T?` | `Opt<T>` | [Types](../lang/types.md#types-operators) |
+| Postfix | `v?` | has a value (`Bool`) | [Optional](../lang/optional.md) |
+| Postfix | `x?.y`, `x[?i]` | safe navigation, safe index | [Operators](operators.md#reserved-operator-symbols) |
+| Prefix | `?root.a.b` | safe navigation over the whole path | [Operators](operators.md#reserved-operator-symbols) |
+| Prefix | `fn(?v)`, `?fn(v)` | call only if present; the result is `R?` | [Functions](../lang/functions.md#optional-parameters) |
+| Statement | `?=`, `?+=` | assign if empty, conditional read-add-write | [Assignment](../lang/assignment.md#conditional-assignment) |
+| Statement | `=?`, `:=?` | wrap the value as `Opt<T>` | [Operators](operators.md#data-type-wrapper-conversion-assignment-operators) |
+| Binary (modifier) | `a +? b` | overflow results in Nothing | [Operators](operators.md#arithmetic-operators) |
+| Binary | `a ?? b` | fallback | [Optional](../lang/optional.md) |
+| Binary | `c ? a ; b` | ternary | [Operators](operators.md#operator-symbols). ⚠️ The nested ternary example there still uses `:`. |
+| Prefix | `#?s.field`, `#?Type.fn` | member exists: an optional member reference over the whole path, on a type or an instance; `#?s.field?` is the `Bool` test. On a `Dyn` a compile error (the runtime test is `d.prop1?`). TBD: overloads (`#?Type.Func<Type1, Type2>`?) | [Types](../lang/types.md#member-references), [Meta](../compiler/meta.md#symbol-exists) |
 
 ### `!`: Error
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `T` | `T!` | `Err<T>` | [Errors](../lang/errors.md) |
-| `T` | `T!!` | may throw an exception (one token, never `Err<Err<T>>`) | [Errors](../lang/errors.md) |
-| `B` mod | `a +! b`, `a +!! b` | overflow results in an error / throws an exception | [Operators](operators.md#arithmetic-operators) |
-| `B` | `a !! b` | error fallback (not for exceptions), twin of `??` | [Errors](../lang/errors.md#error-handling) |
-| `St` | `=!`, `:=!` | wrap the value as `Err<T>` | [Operators](operators.md#data-type-wrapper-conversion-assignment-operators) |
-| `St` | `#!` | compile-time error | [Meta](../compiler/meta.md) (TBD) |
-| `St` | `#!?` | compile-time warning: "maybe an error" (as `T!?`) | [Meta](../compiler/meta.md) (TBD) |
+| Type | `T!` | `Err<T>` | [Errors](../lang/errors.md) |
+| Type | `T!!` | may throw an exception (one token, never `Err<Err<T>>`) | [Errors](../lang/errors.md) |
+| Binary (modifier) | `a +! b`, `a +!! b` | overflow results in an error / throws an exception | [Operators](operators.md#arithmetic-operators) |
+| Binary | `a !! b` | error fallback (not for exceptions), twin of `??` | [Errors](../lang/errors.md#error-handling) |
+| Statement | `=!`, `:=!` | wrap the value as `Err<T>` | [Operators](operators.md#data-type-wrapper-conversion-assignment-operators) |
+| Statement | `#!` | compile-time error | [Meta](../compiler/meta.md) (TBD) |
+| Statement | `#!?` | compile-time warning: "maybe an error" (as `T!?`) | [Meta](../compiler/meta.md) (TBD) |
 
 ⚠️ [Operators](operators.md) still lists `!` as reserved (factorial?) and `!=` (read - error - write) in the mutating operators.
 
 ### `:`: Is-a / has type
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `T` | `name: Type` | declaration | [Variables](../lang/variables.md) |
-| `T` | `fn: (p: U8) -> U8 = body` | function declaration: the signature is the type | [Functions](../lang/functions.md) |
-| `T` | `MyType: Base` | based on | [Structures](../lang/structures.md#composition) |
-| `St` | `:=` | declare with inferred type | [Variables](../lang/variables.md) |
-| `St` | `#label:` | compile-time label | [Identifiers](identifiers.md#symbols-and-labels) |
-| `St` | `#name: ...` | compile-time function | [Meta](../compiler/meta.md#compile-time-code) |
-| `D` | `[[: Attr]]` | decorator on the return value | [Extensions](../compiler/extensions.md) |
-| `B` | `::` | traits (reserved) | [Operators](operators.md#reserved-operator-symbols) |
+| Type | `name: Type` | declaration | [Variables](../lang/variables.md) |
+| Type | `fn: (p: U8) -> U8 = body` | function declaration: the signature is the type | [Functions](../lang/functions.md) |
+| Type | `MyType: Base` | based on | [Structures](../lang/structures.md#composition) |
+| Statement | `:=` | declare with inferred type | [Variables](../lang/variables.md) |
+| Statement | `#label:` | compile-time label | [Identifiers](identifiers.md#symbols-and-labels) |
+| Statement | `#name: ...` | compile-time function | [Meta](../compiler/meta.md#compile-time-code) |
+| Delimited | `[[: Attr]]` | decorator on the return value | [Extensions](../compiler/extensions.md) |
+| Binary | `::` | traits (reserved) | [Operators](operators.md#reserved-operator-symbols) |
 
 ### `=`: Equality / binding
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `St` | `a = b` | assignment (a statement, never an expression) | [Assignment](../lang/assignment.md) |
-| `B` | `a = b` | equality (in an expression) | [Comparison](../expressions/comparison.md) |
-| `T` | `p: U8 = 42`, `<#T=U8>` | default value, template default | [Functions](../lang/functions.md), [Templates](../lang/templates.md#template-parameter-defaults) |
-| `St` | `flag = 0x8000`, `MyAlias = Fn`, `Alias = U16` | enum value, alias, type alias: same shape as assignment | [Enums](../lang/enums.md), [Identifiers](identifiers.md#aliases), [Types](../lang/types.md#type-alias) |
-| `D` | `fn(p = 42)` | named argument | [Functions](../lang/functions.md) |
-| `St` | `+=`, `=?`, ... | anchor of all composed assignment operators | see [Composition](#composition) |
+| Statement | `a = b` | assignment (a statement, never an expression) | [Assignment](../lang/assignment.md) |
+| Binary | `a = b` | equality (in an expression) | [Comparison](../expressions/comparison.md) |
+| Type | `p: U8 = 42`, `<#T=U8>` | default value, template default | [Functions](../lang/functions.md), [Templates](../lang/templates.md#template-parameter-defaults) |
+| Statement | `flag = 0x8000`, `MyAlias = Fn`, `Alias = U16` | enum value, alias, type alias: same shape as assignment | [Enums](../lang/enums.md), [Identifiers](identifiers.md#aliases), [Types](../lang/types.md#type-alias) |
+| Delimited | `fn(p = 42)` | named argument | [Functions](../lang/functions.md) |
+| Statement | `+=`, `=?`, ... | anchor of all composed assignment operators | see [Composition](#composition) |
 
 ### `~`: Approximately / cyclic
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `B` | `x ~ m` | range around a value: `[x-m, x+m]` | [Operators](operators.md#other-symbols) |
-| `B` | `f in pi ~ 0.01` | comparison with a margin | [Operators](operators.md#comparison-operator-with-margin-symbols) |
-| `B` | `=~ <>~ >~ <~ >=~ =<~` | case / culture insensitive comparison | [Operators](operators.md#string-operator-symbols) |
-| `B` mod | `a +~ b` | overflow wraps around | [Operators](operators.md#arithmetic-operators) |
-| `Pre` | `~a` | bitwise invert (accepted outlier: prefix is its own position) | [Bitwise](../expressions/bitwise.md) |
+| Binary | `x ~ m` | range around a value: `[x-m, x+m]` | [Operators](operators.md#other-symbols) |
+| Binary | `f in pi ~ 0.01` | comparison with a margin | [Operators](operators.md#comparison-operator-with-margin-symbols) |
+| Binary | `=~ <>~ >~ <~ >=~ =<~` | case / culture insensitive comparison | [Operators](operators.md#string-operator-symbols) |
+| Binary (modifier) | `a +~ b` | overflow wraps around | [Operators](operators.md#arithmetic-operators) |
+| Prefix | `~a` | bitwise invert (accepted outlier: prefix is its own position) | [Bitwise](../expressions/bitwise.md) |
 
 ⚠️ [Operators](operators.md#comparison-operator-with-margin-symbols) still presents the margin comparison as six 3-operand operators (`= ~`); the `in` form makes them unnecessary.
 
 ### `^`: Mutable (attached), xor (binary)
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `T` | `T^` | `Mut<T>` | [Types](../lang/types.md#types-operators) |
-| `St` | `:=^`, `=^`, `:<=^`, `<=^` | mutable binding / wrap | [Assignment](../lang/assignment.md#structure-assignment) |
-| `Post` | `fn(a^)`, `s^.fn()` | call-site marker: the call can change `a` / `s` | [Functions](../lang/functions.md#immutable-self) |
-| `B` | `a ^ b` | bitwise xor | [Bitwise](../expressions/bitwise.md) |
-| `B` | `<^` | structural xor | see [Structural family](#structural-family--prefix) |
-| `St` | `^=` | xor and write back | [Operators](operators.md#mutating-operators) |
+| Type | `T^` | `Mut<T>` | [Types](../lang/types.md#types-operators) |
+| Statement | `:=^`, `=^`, `:<=^`, `<=^` | mutable binding / wrap | [Assignment](../lang/assignment.md#structure-assignment) |
+| Postfix | `fn(a^)`, `s^.fn()` | call-site marker: the call can change `a` / `s` | [Functions](../lang/functions.md#immutable-self) |
+| Binary | `a ^ b` | bitwise xor | [Bitwise](../expressions/bitwise.md) |
+| Binary | `<^` | structural xor | see [Structural family](#structural-family--prefix) |
+| Statement | `^=` | xor and write back | [Operators](operators.md#mutating-operators) |
 
 ⚠️ [Operators](operators.md#mutating-operators) lists `^=` twice: xor and "immutable ??".
 
 ### `|`: Union (binary), fence (delimiter)
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `B` | `a \| b` | bitwise or | [Bitwise](../expressions/bitwise.md) |
-| `B` | `<\|` | structural union / _with_ | see [Structural family](#structural-family--prefix) |
-| `B` mod | `a +\| b` | overflow saturates | [Operators](operators.md#arithmetic-operators) |
-| `B` | `\|<`, `>\|` | rotate | [Bitwise](../expressions/bitwise.md) |
-| `D` | `\|x\|` | capture | [Capture](../lang/capture.md) |
-| `D` | `\|\|o\|\|` | capture context | [Capture](../lang/capture.md#capture-context-tbd) (TBD) |
-| `St` | `\|+=\|` | interlocked operation | [Assignment](../lang/assignment.md#atomic-type) |
-| `B` | `c = 42 \|\| 101` | cascading or | [Operators](operators.md#operator-symbols) (TBD). ⚠️ Needs grouping unlike any other binary operator; `c in (42, 101)` does the same. |
+| Binary | `a \| b` | bitwise or | [Bitwise](../expressions/bitwise.md) |
+| Binary | `<\|` | structural union / _with_ | see [Structural family](#structural-family--prefix) |
+| Binary (modifier) | `a +\| b` | overflow saturates | [Operators](operators.md#arithmetic-operators) |
+| Binary | `\|<`, `>\|` | rotate | [Bitwise](../expressions/bitwise.md) |
+| Delimited | `\|x\|` | capture | [Capture](../lang/capture.md) |
+| Delimited | `\|\|o\|\|` | capture context | [Capture](../lang/capture.md#capture-context-tbd) (TBD) |
+| Statement | `\|+=\|` | interlocked operation | [Assignment](../lang/assignment.md#atomic-type) |
+| Binary | `c = 42 \|\| 101` | cascading or | [Operators](operators.md#operator-symbols) (TBD). ⚠️ Needs grouping unlike any other binary operator; `c in (42, 101)` does the same. |
 
 ### `&`: Intersection / and
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `B` | `a & b` | bitwise and | [Bitwise](../expressions/bitwise.md) |
-| `B` | `<&` | structural intersection | see [Structural family](#structural-family--prefix) |
-| `B` | `&&` | cascading and | [Operators](operators.md#operator-symbols) (TBD). ⚠️ With `=` always false; with comparisons it is a range: `c in ['a'..'z']`. |
+| Binary | `a & b` | bitwise and | [Bitwise](../expressions/bitwise.md) |
+| Binary | `<&` | structural intersection | see [Structural family](#structural-family--prefix) |
+| Binary | `&&` | cascading and | [Operators](operators.md#operator-symbols) (TBD). ⚠️ With `=` always false; with comparisons it is a range: `c in ['a'..'z']`. |
 
 ### `%`: Modular arithmetic
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `B` | `a % b`, `a %% b`, `a /% b` | remainder, modulo, divide and remainder | [Operators](operators.md#operator-symbols) |
-| `D` | `[**%n]` | parallel enumerator, max n threads | [Operators](operators.md#array-and-list-operators). ⚠️ Not modular. |
+| Binary | `a % b`, `a %% b`, `a /% b` | remainder, modulo, divide and remainder | [Operators](operators.md#operator-symbols) |
+| Delimited | `[**%n]` | parallel enumerator, max n threads | [Operators](operators.md#array-and-list-operators). ⚠️ Not modular. |
 
 ### `*`: Multiply (binary), all (pattern)
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `B` | `a * b`, `a ** b` | multiply, power | [Operators](operators.md#operator-symbols) |
-| `D` | `[*]`, `[**]`, `[**/n]` | enumerator, parallel enumerator | [Operators](operators.md#array-and-list-operators). |
-| `St` | `#use System.*` | all of the namespace | [Identifiers](identifiers.md#navigation) |
+| Binary | `a * b`, `a ** b` | multiply, power | [Operators](operators.md#operator-symbols) |
+| Delimited | `[*]`, `[**]`, `[**/n]` | enumerator, parallel enumerator | [Operators](operators.md#array-and-list-operators). |
+| Statement | `#use System.*` | all of the namespace | [Identifiers](identifiers.md#navigation) |
 
 ### `+` `-`: Add / join, subtract / remove
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `B` | `a + b`, `a - b` | add, subtract (also element-wise on arrays) | [Operators](operators.md#operator-symbols) |
-| `Pre` | `-a`, `-(0..5)` | negate, reversed sequence | [Range](../types/range.md#step) |
-| `Pre`, `Post` | `++`, `--` | increment, decrement | [Operators](operators.md#mutating-operators) |
-| `Pat` | `# value += "Abc"`, `=+`, `+=+`, `-=`, `=-`, `-=-` | starts with, ends with, contains, and their negations | [Types](../lang/types.md#custom-data-constraints) |
-| `Pre` | `+a` | | ⚠️ Undefined ("Absolute?" in [operators](operators.md#operator-symbols)). |
+| Binary | `a + b`, `a - b` | add, subtract (also element-wise on arrays) | [Operators](operators.md#operator-symbols) |
+| Prefix | `-a`, `-(0..5)` | negate, reversed sequence | [Range](../types/range.md#step) |
+| Prefix, Postfix | `++`, `--` | increment, decrement | [Operators](operators.md#mutating-operators) |
+| Pattern | `# value += "Abc"`, `=+`, `+=+`, `-=`, `=-`, `-=-` | starts with, ends with, contains, and their negations | [Types](../lang/types.md#custom-data-constraints) |
+| Prefix | `+a` | | ⚠️ Undefined ("Absolute?" in [operators](operators.md#operator-symbols)). |
 
 ### `/`: Divide / split
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `B` | `a / b`, `a // b` | divide, root | [Operators](operators.md#operator-symbols) |
-| `B` | `</` | split into chunks | see [Structural family](#structural-family--prefix) |
-| `D` | `(0..10 / 2)` | sequence step (always positive) | [Range](../types/range.md#step) |
+| Binary | `a / b`, `a // b` | divide, root | [Operators](operators.md#operator-symbols) |
+| Binary | `</` | split into chunks | see [Structural family](#structural-family--prefix) |
+| Delimited | `(0..10 / 2)` | sequence step (always positive) | [Range](../types/range.md#step) |
 
 ⚠️ [Operators](operators.md#string-operator-symbols) lists `/<+` (join with path separator) and `'x'<+`: library candidates.
 
 ### `<` `>`: Order / direction
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `B` | `<`, `>`, `>=`, `=<`, `<>` | comparison | [Comparison](../expressions/comparison.md) |
-| `B` | `<<`, `>>`, `>>>` | shift (`>>` arithmetic on signed types), logical shift right (as in C#) | [Bitwise](../expressions/bitwise.md) |
-| `D` | `List<U8>` | type parameters and arguments | [Templates](../lang/templates.md) |
-| `B` | `<+`, `<-`, ... | structural prefix | see [Structural family](#structural-family--prefix) |
-| `B` | `a <=> b` | swap | [Assignment](../lang/assignment.md#swap-scalar-variables) |
-| `T` | `(p: U8) -> U8` | return type of a signature | [Functions](../lang/functions.md) |
-| `B` | `->` | match arm result, `if c -> a else b`, line continuation | [Match](../expressions/match.md), [Flow](../lang/flow.md#if-expressions), [Whitespace](whitespace.md#merging-lines) |
-| `B` | `(p) => body` | lambda | [Functions](../lang/functions.md#lambdas). |
-| `B` | `->>` | parallel execution | [Flow](../lang/flow.md) |
-| `St` | `:=>>`, `=>>` | run a list of async functions in parallel and assign the results (value modifier `>>`, see [Composition](#composition)) | [Functions](../lang/functions.md#asynchronous-functions) |
-| `B` | `arr.>Name`, `arr.>fn(42)` | aggregate over all elements | [Operators](operators.md#array-and-list-operators) |
+| Binary | `<`, `>`, `>=`, `=<`, `<>` | comparison | [Comparison](../expressions/comparison.md) |
+| Binary | `<<`, `>>`, `>>>` | shift (`>>` arithmetic on signed types), logical shift right (as in C#) | [Bitwise](../expressions/bitwise.md) |
+| Delimited | `List<U8>` | type parameters and arguments | [Templates](../lang/templates.md) |
+| Binary | `<+`, `<-`, ... | structural prefix | see [Structural family](#structural-family--prefix) |
+| Binary | `a <=> b` | swap | [Assignment](../lang/assignment.md#swap-scalar-variables) |
+| Type | `(p: U8) -> U8` | return type of a signature | [Functions](../lang/functions.md) |
+| Binary | `->` | match arm result, `if c -> a else b`, line continuation | [Match](../expressions/match.md), [Flow](../lang/flow.md#if-expressions), [Whitespace](whitespace.md#merging-lines) |
+| Binary | `(p) => body` | lambda | [Functions](../lang/functions.md#lambdas). |
+| Binary | `->>` | parallel execution | [Flow](../lang/flow.md) |
+| Statement | `:=>>`, `=>>` | run a list of async functions in parallel and assign the results (value modifier `>>`, see [Composition](#composition)) | [Functions](../lang/functions.md#asynchronous-functions) |
+| Binary | `arr.>Name`, `arr.>fn(42)` | aggregate over all elements | [Operators](operators.md#array-and-list-operators) |
 
 ### `.`: Navigate into
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `B` | `a.b`, `A.B.C` | member access, qualified name; a chain may continue with `.fn()` on the next line ([Breaking up lines](whitespace.md#breaking-up-lines), TBD) | [Identifiers](identifiers.md#fully-qualified-names) |
-| `Pre` | `.opt2` | enum member, type inferred | [Enums](../lang/enums.md) |
-| `B` | `a..b` | range | [Range](../types/range.md) |
-| `Pre` | `...x`, `(x, ...lst) ->` | spread, rest in a pattern | [Assignment](../lang/assignment.md#deconstructing-function-parameters) |
-| `L` | `1.0` | decimal point (always digits on both sides) | [Literals](literals.md#floating-point) |
-| `St` | `a, b, c := ...x`, `a, ...rest := x` | deconstruction: exact fit, rest bucket (array or anonymous type) | [Assignment](../lang/assignment.md#deconstruction) |
-| `B` | `a.#size`, `U8.#max`, `fn.#parameters` | intrinsic attributes (compile time) | [Meta](../compiler/meta.md#intrinsic-attributes) |
-| `B` | `x.#type` | type of an instance: the runtime type, a constant when the compiler knows it. ⚠️ The one `.#` that can be evaluated at run time | [Types](../lang/types.md#type-comparison--checking) |
+| Binary | `a.b`, `A.B.C` | member access, qualified name; a chain may continue with `.fn()` on the next line ([Breaking up lines](whitespace.md#breaking-up-lines), TBD) | [Identifiers](identifiers.md#fully-qualified-names) |
+| Prefix | `.opt2` | enum member, type inferred | [Enums](../lang/enums.md) |
+| Binary | `a..b` | range | [Range](../types/range.md) |
+| Prefix | `...x`, `(x, ...lst) ->` | spread, rest in a pattern | [Assignment](../lang/assignment.md#deconstructing-function-parameters) |
+| Lexical | `1.0` | decimal point (always digits on both sides) | [Literals](literals.md#floating-point) |
+| Statement | `a, b, c := ...x`, `a, ...rest := x` | deconstruction: exact fit, rest bucket (array or anonymous type) | [Assignment](../lang/assignment.md#deconstruction) |
+| Binary | `a.#size`, `U8.#max`, `fn.#parameters` | intrinsic attributes (compile time) | [Meta](../compiler/meta.md#intrinsic-attributes) |
+| Binary | `x.#type` | type of an instance: the runtime type, a constant when the compiler knows it. ⚠️ The one `.#` that can be evaluated at run time | [Types](../lang/types.md#type-comparison--checking) |
 
 - ⚠️ [Operators](operators.md#data-type-wrapper-conversion-assignment-operators) shows `a.!` / `a.?` as alternate syntax for `=!` / `=?`.
 
 ### `,` `;`: Separators
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `D` | `(a, b)` | list item separator (a newline also separates) | |
-| `B` | `c ? a ; b` | ternary else-branch | [Operators](operators.md#operator-symbols) |
+| Delimited | `(a, b)` | list item separator (a newline also separates) | |
+| Binary | `c ? a ; b` | ternary else-branch | [Operators](operators.md#operator-symbols) |
 
 ### `_`: Nothing / don't care
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `Op` | `_ := fn()`, `(_: U8)` | discard | [Identifiers](identifiers.md#discard) |
-| `Op` | `return _`, `v: U8? = _` | Nothing | [Optional](../lang/optional.md) |
-| `St` | `Age: U8 _`, `fn: () = _` | nothing follows | [Types](../lang/types.md#custom-data-types), [Functions](../lang/functions.md) |
-| `T` | `fn<_, Str>` | infer this one | [Templates](../lang/templates.md#template-parameters) |
-| `Op` | `_.Name` | implicit parameter | [Functions](../lang/functions.md) |
-| `Op` | `_id` | private to the module (not a different name: `_id` and `id` clash) | [Identifiers](identifiers.md#private) |
-| `L` | `0xFF_FF`, `My_Fn` | digit / identifier separator (ignored) | [Literals](literals.md#numbers), [Identifiers](identifiers.md) |
+| Operand | `_ := fn()`, `(_: U8)` | discard | [Identifiers](identifiers.md#discard) |
+| Operand | `return _`, `v: U8? = _` | Nothing | [Optional](../lang/optional.md) |
+| Statement | `Age: U8 _`, `fn: () = _` | nothing follows | [Types](../lang/types.md#custom-data-types), [Functions](../lang/functions.md) |
+| Type | `fn<_, Str>` | infer this one | [Templates](../lang/templates.md#template-parameters) |
+| Operand | `_.Name` | implicit parameter | [Functions](../lang/functions.md) |
+| Operand | `_id` | private to the module (not a different name: `_id` and `id` clash) | [Identifiers](identifiers.md#private) |
+| Lexical | `0xFF_FF`, `My_Fn` | digit / identifier separator (ignored) | [Literals](literals.md#numbers), [Identifiers](identifiers.md) |
 
 ### `#`: Compile time
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `St` | `#module`, `#use`, `#pub`, `#ignore(...)`, ... | directives | [Modules](../modules/module.md), [Meta](../compiler/meta.md#compiler-directives) |
-| `St` | `#_`, `##` | comment, temporary comment (warning) | [Comments](comments.md) |
-| `St` | `#!`, `#!?` | compile-time error, warning | [Meta](../compiler/meta.md) (TBD) |
-| `St` | `#label:` | compile-time label | [Identifiers](identifiers.md#symbols-and-labels) |
-| `St` | `#name: ...`, `#name(m)`, `#if`, `#run` | compile-time function, call, condition, code | [Meta](../compiler/meta.md#compile-time-code), [Conditional](../compiler/conditional.md) |
-| `D` | `<#T>`, `(#count: U16)` | template parameter, template value parameter | [Templates](../lang/templates.md#non-type-template-parameters) |
-| `B` | `a.#size`, `x.#type` | intrinsic attributes, type of an instance | see [`.`](#-navigate-into) |
-| `Pre` | `#Order.amount`, `#Shape<Circle>.area` | member reference: `#` covers the whole path (like `$`); with `( )` it is a compile-time call | [Types](../lang/types.md#member-references) |
-| `Pre` | `#?s.field` | member exists (optional member reference) | see [`?`](#-maybe--test-for-presence) |
-| `Pat` | `# value > 0` | type and parameter rules | [Types](../lang/types.md#custom-data-constraints) |
-| `St` | `#$Name` | canonical string constant: declares `#Name := "Name"` (a C# `const`) | [Literals](literals.md#canonical-string-constants) |
+| Statement | `#module`, `#use`, `#pub`, `#ignore(...)`, ... | directives | [Modules](../modules/module.md), [Meta](../compiler/meta.md#compiler-directives) |
+| Statement | `#_`, `##` | comment, temporary comment (warning) | [Comments](comments.md) |
+| Statement | `#!`, `#!?` | compile-time error, warning | [Meta](../compiler/meta.md) (TBD) |
+| Statement | `#label:` | compile-time label | [Identifiers](identifiers.md#symbols-and-labels) |
+| Statement | `#name: ...`, `#name(m)`, `#if`, `#run` | compile-time function, call, condition, code | [Meta](../compiler/meta.md#compile-time-code), [Conditional](../compiler/conditional.md) |
+| Delimited | `<#T>`, `(#count: U16)` | template parameter, template value parameter | [Templates](../lang/templates.md#non-type-template-parameters) |
+| Binary | `a.#size`, `x.#type` | intrinsic attributes, type of an instance | see [`.`](#-navigate-into) |
+| Prefix | `#Order.amount`, `#Shape<Circle>.area` | member reference: `#` covers the whole path (like `$`); with `( )` it is a compile-time call | [Types](../lang/types.md#member-references) |
+| Prefix | `#?s.field` | member exists (optional member reference) | see [`?`](#-maybe--test-for-presence) |
+| Pattern | `# value > 0` | type and parameter rules | [Types](../lang/types.md#custom-data-constraints) |
+| Statement | `#$Name` | canonical string constant: declares `#Name := "Name"` (a C# `const`) | [Literals](literals.md#canonical-string-constants) |
 
 - ⚠️ `#$` is also "compile info" (TBD in [meta](../compiler/meta.md)): `#$ message` and `#$Name` differ only in what follows. [Operators](operators.md#other-symbols) lists `#*` for compile info.
 - ⚠️ An attached `X#y` is invalid; `Stub#T` / `fld#c` (name pasting) in [functions](../lang/functions.md#generator-functions) is an exploration. [Meta](../compiler/meta.md) still writes `a#size`, `m#type` (to be rewritten).
@@ -251,30 +239,30 @@ Whitespace separates several contexts: binary operators have a space on both sid
 
 ### `$`: String
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `Pre` | `$name` | the name of a symbol as a string (short for `name.#name`), as C# `nameof`: `$Order.amount` is `'amount'` | [Meta](../compiler/meta.md) |
-| `Pre` | `$"..."` | resource string | [Assembly](../modules/assembly.md) |
+| Prefix | `$name` | the name of a symbol as a string (short for `name.#name`), as C# `nameof`: `$Order.amount` is `'amount'` | [Meta](../compiler/meta.md) |
+| Prefix | `$"..."` | resource string | [Assembly](../modules/assembly.md) |
 
 ⚠️ [Operators](operators.md#mutating-operators) lists `$=` without a meaning.
 
 ### `@`: Compiler extension
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `Pre` | `@Xml"""..."""` | structured literal handled by an extension; the extension declares its hole `$` count | [Literals](literals.md#structured-string) (syntax may change) |
-| `L` | `package@v1.2.3`, `System.Console@>=5.0.*` | version in a package / assembly reference (part of the token) | [Use](../modules/use.md), [Assembly](../modules/assembly.md#project-attributes) |
+| Prefix | `@Xml"""..."""` | structured literal handled by an extension; the extension declares its hole `$` count | [Literals](literals.md#structured-string) (syntax may change) |
+| Lexical | `package@v1.2.3`, `System.Console@>=5.0.*` | version in a package / assembly reference (part of the token) | [Use](../modules/use.md), [Assembly](../modules/assembly.md#project-attributes) |
 
 [Match](../expressions/match.md) has a `` `@` `` pattern in the regex exploration (TBD).
 
 ### `'` `"` `` ` ``: Quoting
 
-| Ctx | Syntax | Meaning | Spec |
+| Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `L` | `'X'`, `'ABCD'` | character, multi-character | [Literals](literals.md#character) |
-| `L` | `''.>>.''`, `''if''` | quoted name, keyword escape | [Operators](operators.md#other-symbols), [Functions](../lang/functions.md) |
-| `L` | `"..."`, `"""..."""` | string, raw / multi-line string | [Literals](literals.md#strings) |
-| `L` | `` `n `` | escape character | [Literals](literals.md#escaped-characters) |
+| Lexical | `'X'`, `'ABCD'` | character, multi-character | [Literals](literals.md#character) |
+| Lexical | `''.>>.''`, `''if''` | quoted name, keyword escape | [Operators](operators.md#other-symbols), [Functions](../lang/functions.md) |
+| Lexical | `"..."`, `"""..."""` | string, raw / multi-line string | [Literals](literals.md#strings) |
+| Lexical | `` `n `` | escape character | [Literals](literals.md#escaped-characters) |
 
 ### Brackets
 
