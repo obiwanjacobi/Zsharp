@@ -62,20 +62,20 @@ f := fn                     // same, type inferred
 aliasFn = fn                // an alias (module level only)
 ```
 
-A member reference `X#member` in the signature position reuses the signature of a member of any type (Z# or .NET), including its parameter names (see [Member References](types.md#member-references)).
+A member reference `#X.member` in the signature position reuses the signature of a member of any type (Z# or .NET), including its parameter names (see [Member References](types.md#member-references)).
 
 ```csharp
 Shape<#S>
     area: (self: S) -> F64 = _
 
-circleArea: Shape<Circle>#area =            // (self: Circle) -> F64
+circleArea: #Shape<Circle>.area =            // (self: Circle) -> F64
     return self.radius * self.radius * Pi
 
-compare: IComparer<U8>#Compare =            // .NET import: (x: U8, y: U8) -> I32
+compare: #IComparer<U8>.Compare =            // .NET import: (x: U8, y: U8) -> I32
     return x - y
 ```
 
-- A Z# interface function has an explicit `self: S`: the interface needs its self type (`Shape<Circle>#area`). The `this` of a .NET instance method is not part of the signature.
+- A Z# interface function has an explicit `self: S`: the interface needs its self type (`#Shape<Circle>.area`). The `this` of a .NET instance method is not part of the signature.
 - An overloaded member is ambiguous: a compile error.
 
 > TBD: Selecting one overload of an overloaded member.
@@ -414,18 +414,18 @@ fn(s)       // A (MyStruct) must have param1 and param2 fields
 | -- | -- |
 | none: the spread is expanded at the call site. | See [Deconstructing Function Parameters](assignment.md#deconstructing-function-parameters). |
 
-> TBD (nice to have): `fn#parameters` is the parameters of a function as a compile-time type: the anonymous structure type of its parameters.
+> TBD (nice to have): `fn.#parameters` is the parameters of a function as a compile-time type: the anonymous structure type of its parameters.
 >
 > - Pass it with a spread only: `fn(...p)`. A plain `fn(p)` would mean a function with one parameter of that type.
 > - The compiler unpacks it at the call site: no overload is generated.
 > - Each overload has its own parameter type. On an overloaded name the expected type selects the overload, as with `f: Fn<(U8)> = fn`.
-> - Being a type, it can be filled from another object with `<=`: `p: fn#parameters <= obj`.
+> - Being a type, it can be filled from another object with `<=`: `p: fn.#parameters <= obj`.
 
 ```csharp
 fn: (p: U8, s: Str) =
     ...
 
-p: fn#parameters = { p = 42, s = "42" }
+p: fn.#parameters = { p = 42, s = "42" }
 fn(...p)        // fn(42, "42")
 ```
 
@@ -626,7 +626,7 @@ Fn<()>                  // no parameters, no return value
 - Parameter names are documentation only: the type is positional (like [anonymous structures](structures.md#anonymous-structures)). `Fn<(p: U8) -> Bool>` and `Fn<(x: U8) -> Bool>` are the same type.
 - A function type has no type parameters of its own (.NET delegates cannot be generic). A template or generic function is a value only after instantiation: `f := fnT<I32>` (see [Pre-Instantiation](templates.md#pre-instantiation)). The compile-time function type is [`MetaFn<...>`](types.md#compile-time-types), with the same notation.
 - A [function interface](interfaces.md#function-interface) is a named function type; `Fn<...>` is the anonymous one. A function fits both when the signature matches.
-- `Fn<...>` takes a signature or a named function type: a function interface (`Fn<Handler>`) or a member reference to a function (`Fn<Shape<Circle>#area>`).
+- `Fn<...>` takes a signature or a named function type: a function interface (`Fn<Handler>`) or a member reference to a function (`Fn<#Shape<Circle>.area>`).
 - A bare signature or function interface after the `:` declares a function; `Fn<...>` holds a function value (variable, field, parameter). A bare function interface as a parameter type is a compile error, like a bare signature.
 
 ```csharp
@@ -1159,7 +1159,7 @@ Coroutines should be lazily evaluated. This should work and only execute the cod
 ```csharp
 allInts: () -> IEnumerable<I32> =
     i = 0
-    while i < I32#max
+    while i < I32.#max
         yield i
         i += 1
 ```
@@ -1368,6 +1368,8 @@ txt := #genFn<MyStruct>(2)
 //     fld2: Str
 ```
 
+> Note: `Stub#T` and `fld#c` (an attached `#` that pastes a name together) are exploratory. Elsewhere an attached `X#y` is invalid: compile-time attributes are written `X.#y` (see [Symbols](../lexical/symbols.md#-compile-time)).
+
 These functions only run during the build and therefor need some orchestration. Perhaps extend the syntax in the [assembly](../modules/assembly.md) file, although the generator functions should be run before build composition in order to include their output.
 
 Some compiler functions to manipulate files would come in handy.
@@ -1481,7 +1483,7 @@ asyncFn3: (s: Str) -> Task<Bool> =
 result = InvokeAsync(() => asyncFn1(42), asyncFn2, () => asyncFn3("42"))
 r1, _, r3 := ...result // deconstruct result
 
-// parallel operator?
+// run in parallel and collect the results
 r1, _, r3 :=>> (asyncFn1(42), asyncFn2(), asyncFn3("42"))
 ```
 

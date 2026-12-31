@@ -125,7 +125,7 @@ Restrict the template parameter based on metadata with rule lines (see [Field Va
 
 ```csharp
 TemplateType<#T=U8>
-    # T#bits = 8
+    # T.#bits = 8
     field: T
 ```
 
@@ -318,7 +318,7 @@ repeat(42, runtimeFn)               // a runtime function: called directly
 | -- | -- |
 | One instantiation per function argument. A runtime function is called directly; a compile-time only function becomes a local function of the instantiation. | n/a |
 
-A field as a template parameter is a special case of a code template parameter: code written once that works on a field chosen by the caller. The field reference (`Order#amount`) is a [`MetaProperty<T, V>`](types.md#compile-time-types): the structure type and the field type. The field access is substituted in the instantiated code.
+A field as a template parameter is a special case of a code template parameter: code written once that works on a field chosen by the caller. The field reference (`#Order.amount`) is a [`MetaProperty<T, V>`](types.md#compile-time-types): the structure type and the field type. The field access is substituted in the instantiated code.
 
 ```csharp
 sumField: <#T>(#field: MetaProperty<T, U32>, items: Array<T>) -> U32 =
@@ -327,7 +327,7 @@ sumField: <#T>(#field: MetaProperty<T, U32>, items: Array<T>) -> U32 =
         total = total + item[field]     // substituted: item.amount
     return total
 
-sumField(Order#amount, orders)
+sumField(#Order.amount, orders)
 ```
 
 ---

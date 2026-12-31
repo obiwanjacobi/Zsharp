@@ -186,18 +186,17 @@ s := "Braces: {{a}}"
 
 Where the name of the constant is the same as the value of the constant.
 
+`#$Name` declares a compile-time string constant: like any immutable compile-time variable it is a C# `const` (see [Variables](../lang/variables.md)).
+
 ```csharp
-$ConstantAsValue
-// ConstantAsValue: Str = "ConstantAsValue"
+#$ConstantAsValue
+// #ConstantAsValue := "ConstantAsValue"
 
 s := "This is a {ConstantAsValue}"
 // s = 'This is a ConstantAsValue'
 ```
 
-```csharp
-$ConstantAsValue    // readonly field (run time)
-#$ConstantAsValue   // const value (compile time)
-```
+Not to be confused with `$name` (no `#`): an expression that results in the name of an existing symbol as a string, as C# `nameof` (`$Order.amount` is `'amount'`) (see [Meta](../compiler/meta.md)).
 
 ---
 

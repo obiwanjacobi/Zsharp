@@ -50,7 +50,7 @@ Root scopes are usually function-scope or for 'global' variables it is file-scop
 | -- | -- | -- |
 | Local | A local variable; without a value it is initialized with `default(T)`. Immutability is checked by the compiler (.NET has no readonly locals). | n/a |
 | Global (module) | A static field of the module's static class, initialized in its static constructor. An immutable variable is a `static readonly` field; an exported one is `public`. | n/a |
-| Compile-time (`#`) | none: only its effect on the generated code is emitted. | n/a |
+| Compile-time (`#`) | An immutable compile-time variable (`#max := 42`) is always a C# `const`, also when it is private (an exported one is `public`); inside a function it is a local `const`. The C# rules for `const` apply (for now). A mutable compile-time variable (`#code :=^ 0`) emits nothing: only its effect on the generated code is emitted. | TBD: a .NET `const` is a compile-time value (like a `#` variable)? |
 
 ---
 

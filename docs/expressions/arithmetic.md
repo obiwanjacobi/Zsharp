@@ -53,12 +53,12 @@ Each arithmetic operator has its own result type promotion.
 
 | Operator | Result Type | Description |
 | -- | -- | -- |
-| `+` | Type#size * 2 | U8=>U16, U16=>U32 |
+| `+` | Type.#size * 2 | U8=>U16, U16=>U32 |
 | `-` | Type => signed | U8=>I8, U16=>I16, etc |
-| `*` | Type#size * 2 | U8=>U16, U16=>U32 |
+| `*` | Type.#size * 2 | U8=>U16, U16=>U32 |
 | `/` | Type | unchanged |
-| `%` | Type#size / 2 | U16=>U8, U32=>U16 |
-| `**` | Type#size * 2 | U8=>U16, U16=>U32 |
+| `%` | Type.#size / 2 | U16=>U8, U32=>U16 |
+| `**` | Type.#size * 2 | U8=>U16, U16=>U32 |
 | `** x` | Float? | approx. |
 | `-` | Type => signed | U8=>I8, U16=>I16, etc |
 

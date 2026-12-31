@@ -26,7 +26,7 @@ The parser determines the context from syntax alone, not from types.
 | Type | `T` | After `:` in a declaration, inside `< >` type arguments, in type declarations | `p: U8?` |
 | Prefix | `Pre` | Directly before an operand (no space) | `-a`, `?fn(v)` |
 | Binary | `B` | Between two operands, with a space on both sides | `a + b` |
-| Postfix | `Post` | Directly after an operand (no space) | `v?`, `a#size` |
+| Postfix | `Post` | Directly after an operand (no space) | `v?`, `s^` |
 | Operand | `Op` | Where a name or value stands | `_`, `_id`, `_.Name` |
 | Pattern | `Pat` | A `match` arm or a `#` rule line: an operator may have no left operand | `# value > 0` |
 | Statement | `St` | Assignments composed around `=`, declarations, directives | `a += b`, `o :=? v`, `#module` |
@@ -58,9 +58,7 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | `B` mod | `a +? b` | overflow results in Nothing | [Operators](operators.md#arithmetic-operators) |
 | `B` | `a ?? b` | fallback | [Optional](../lang/optional.md) |
 | `B` | `c ? a ; b` | ternary | [Operators](operators.md#operator-symbols). ⚠️ The nested ternary example there still uses `:`. |
-| `St` | `#?` | compile-time warning | [Meta](../compiler/meta.md) (TBD) |
-| `Post` | `s?#field1` | field exists | [Meta](../compiler/meta.md#symbol-exists) (TBD) |
-| `Post` | `x?false?.y` | default value in safe navigation | ⚠️ Exploration in [operators](operators.md#reserved-operator-symbols); `x?.y ?? false` already works. |
+| `Pre` | `#?s.field`, `#?Type.fn` | member exists: an optional member reference over the whole path, on a type or an instance; `#?s.field?` is the `Bool` test. On a `Dyn` a compile error (the runtime test is `d.prop1?`). TBD: overloads (`#?Type.Func<Type1, Type2>`?) | [Types](../lang/types.md#member-references), [Meta](../compiler/meta.md#symbol-exists) |
 
 ### `!`: Error
 
@@ -72,6 +70,7 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | `B` | `a !! b` | error fallback (not for exceptions), twin of `??` | [Errors](../lang/errors.md#error-handling) |
 | `St` | `=!`, `:=!` | wrap the value as `Err<T>` | [Operators](operators.md#data-type-wrapper-conversion-assignment-operators) |
 | `St` | `#!` | compile-time error | [Meta](../compiler/meta.md) (TBD) |
+| `St` | `#!?` | compile-time warning: "maybe an error" (as `T!?`) | [Meta](../compiler/meta.md) (TBD) |
 
 ⚠️ [Operators](operators.md) still lists `!` as reserved (factorial?) and `!=` (read - error - write) in the mutating operators.
 
@@ -193,7 +192,7 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | `B` | `->` | match arm result, `if c -> a else b`, line continuation | [Match](../expressions/match.md), [Flow](../lang/flow.md#if-expressions), [Whitespace](whitespace.md#merging-lines) |
 | `B` | `(p) => body` | lambda | [Functions](../lang/functions.md#lambdas). |
 | `B` | `->>` | parallel execution | [Flow](../lang/flow.md) |
-| `St` | `:=>>` | parallel execution, collect the results | [Functions](../lang/functions.md) |
+| `St` | `:=>>`, `=>>` | run a list of async functions in parallel and assign the results (value modifier `>>`, see [Composition](#composition)) | [Functions](../lang/functions.md#asynchronous-functions) |
 | `B` | `arr.>Name`, `arr.>fn(42)` | aggregate over all elements | [Operators](operators.md#array-and-list-operators) |
 
 ### `.`: Navigate into
@@ -206,8 +205,10 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | `Pre` | `...x`, `(x, ...lst) ->` | spread, rest in a pattern | [Assignment](../lang/assignment.md#deconstructing-function-parameters) |
 | `L` | `1.0` | decimal point (always digits on both sides) | [Literals](literals.md#floating-point) |
 | `St` | `a, b, c := ...x`, `a, ...rest := x` | deconstruction: exact fit, rest bucket (array or anonymous type) | [Assignment](../lang/assignment.md#deconstruction) |
+| `B` | `a.#size`, `U8.#max`, `fn.#parameters` | intrinsic attributes (compile time) | [Meta](../compiler/meta.md#intrinsic-attributes) |
+| `B` | `x.#type` | type of an instance: the runtime type, a constant when the compiler knows it. ⚠️ The one `.#` that can be evaluated at run time | [Types](../lang/types.md#type-comparison--checking) |
 
-⚠️ [Operators](operators.md#data-type-wrapper-conversion-assignment-operators) shows `a.!` / `a.?` as alternate syntax for `=!` / `=?`.
+- ⚠️ [Operators](operators.md#data-type-wrapper-conversion-assignment-operators) shows `a.!` / `a.?` as alternate syntax for `=!` / `=?`.
 
 ### `,` `;`: Separators
 
@@ -234,25 +235,25 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | -- | -- | -- | -- |
 | `St` | `#module`, `#use`, `#pub`, `#ignore(...)`, ... | directives | [Modules](../modules/module.md), [Meta](../compiler/meta.md#compiler-directives) |
 | `St` | `#_`, `##` | comment, temporary comment (warning) | [Comments](comments.md) |
-| `St` | `#!`, `#?` | compile-time error, warning | [Meta](../compiler/meta.md) (TBD) |
+| `St` | `#!`, `#!?` | compile-time error, warning | [Meta](../compiler/meta.md) (TBD) |
 | `St` | `#label:` | compile-time label | [Identifiers](identifiers.md#symbols-and-labels) |
 | `St` | `#name: ...`, `#name(m)`, `#if`, `#run` | compile-time function, call, condition, code | [Meta](../compiler/meta.md#compile-time-code), [Conditional](../compiler/conditional.md) |
 | `D` | `<#T>`, `(#count: U16)` | template parameter, template value parameter | [Templates](../lang/templates.md#non-type-template-parameters) |
-| `Post` | `a#size`, `U8#max` | intrinsic attributes | [Meta](../compiler/meta.md#intrinsic-attributes) |
-| `Post` | `x.#type` | runtime type of an instance | [Types](../lang/types.md#type-comparison--checking) |
-| `Post` | `Order#amount`, `Shape<Circle>#area` | member reference | [Types](../lang/types.md#member-references) |
+| `B` | `a.#size`, `x.#type` | intrinsic attributes, type of an instance | see [`.`](#-navigate-into) |
+| `Pre` | `#Order.amount`, `#Shape<Circle>.area` | member reference: `#` covers the whole path (like `$`); with `( )` it is a compile-time call | [Types](../lang/types.md#member-references) |
+| `Pre` | `#?s.field` | member exists (optional member reference) | see [`?`](#-maybe--test-for-presence) |
 | `Pat` | `# value > 0` | type and parameter rules | [Types](../lang/types.md#custom-data-constraints) |
-| `Pre` | `#$name` | name as string | [Meta](../compiler/meta.md), [Literals](literals.md#canonical-string-constants) |
+| `St` | `#$Name` | canonical string constant: declares `#Name := "Name"` (a C# `const`) | [Literals](literals.md#canonical-string-constants) |
 
-- ⚠️ `#$` is also "compile info" (TBD in [meta](../compiler/meta.md)), and [operators](operators.md#other-symbols) lists `#*` for compile info.
-- ⚠️ On an instance the type is `x.#type`; `x#type` is invalid. [Meta](../compiler/meta.md) still writes `a#size`, `m#type` on variables.
+- ⚠️ `#$` is also "compile info" (TBD in [meta](../compiler/meta.md)): `#$ message` and `#$Name` differ only in what follows. [Operators](operators.md#other-symbols) lists `#*` for compile info.
+- ⚠️ An attached `X#y` is invalid; `Stub#T` / `fld#c` (name pasting) in [functions](../lang/functions.md#generator-functions) is an exploration. [Meta](../compiler/meta.md) still writes `a#size`, `m#type` (to be rewritten).
 - ⚠️ `# runtimeFn(m)` (call at compile time, [meta](../compiler/meta.md#compile-time-code)) has the same shape as a rule line `# value > 0`.
 
 ### `$`: String
 
 | Ctx | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| `Pre` | `$Name` | canonical string constant | [Literals](literals.md#canonical-string-constants) |
+| `Pre` | `$name` | the name of a symbol as a string (short for `name.#name`), as C# `nameof`: `$Order.amount` is `'amount'` | [Meta](../compiler/meta.md) |
 | `Pre` | `$"..."` | resource string | [Assembly](../modules/assembly.md) |
 
 ⚠️ [Operators](operators.md#mutating-operators) lists `$=` without a meaning.
@@ -264,6 +265,8 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | `Pre` | `@Xml"""..."""` | structured literal handled by an extension; the extension declares its hole `$` count | [Literals](literals.md#structured-string) (syntax may change) |
 | `L` | `package@v1.2.3`, `System.Console@>=5.0.*` | version in a package / assembly reference (part of the token) | [Use](../modules/use.md), [Assembly](../modules/assembly.md#project-attributes) |
 
+[Match](../expressions/match.md) has a `` `@` `` pattern in the regex exploration (TBD).
+
 ### `'` `"` `` ` ``: Quoting
 
 | Ctx | Syntax | Meaning | Spec |
@@ -272,8 +275,6 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | `L` | `''.>>.''`, `''if''` | quoted name, keyword escape | [Operators](operators.md#other-symbols), [Functions](../lang/functions.md) |
 | `L` | `"..."`, `"""..."""` | string, raw / multi-line string | [Literals](literals.md#strings) |
 | `L` | `` `n `` | escape character | [Literals](literals.md#escaped-characters) |
-
-[Match](../expressions/match.md) has a `` `@` `` pattern in the regex exploration (TBD).
 
 ### Brackets
 
@@ -290,7 +291,7 @@ Whitespace separates several contexts: binary operators have a space on both sid
 Decorators stand on their own line before a declaration; an index (`arr[(1, 2)]`) is always attached to an operand.
 
 - ⚠️ `{ }` as an escape from indentation is explored in [whitespace](whitespace.md) (TBD).
-- ⚠️ `WithParent<T> { }` in [templates](../lang/templates.md#template-groups) (syntax?).
+- ⚠️ Template Groups in [templates](../lang/templates.md#template-groups) (syntax?).
 
 ---
 
@@ -338,7 +339,7 @@ cond  structural   + - * / % ...  overflow        assign value / type
 | Base operator | `+ - * / % ** // << >> ...` | The operation |
 | Overflow modifier | `\|` saturate, `~` wrap, `!` error, `!!` exception, `?` nothing | What happens on overflow (none = compiler profile). Never an arithmetic symbol. |
 | `=` | `=` | Write the result back (read - operate - write) |
-| Value / type modifier | `! ? ^` after `=` | Wrap the assigned value: `=?` Opt, `=!` Err, `=^` Mut |
+| Value / type modifier | `! ? ^ >>` after `=` | Change the assigned value: `=?` Opt, `=!` Err, `=^` Mut, `=>>` run in parallel and collect the results |
 
 Rule: **a modifier before `=` changes the operation, a modifier after `=` changes the value.**
 So `?=` = assign if empty, `=?` = assign wrapped as optional.

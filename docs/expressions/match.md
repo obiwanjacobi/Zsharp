@@ -23,7 +23,7 @@ The syntax continues after the `->` which contains the result of the expression 
 
 `->` is also the return type of a function signature (`(p: U8) -> U8`): there it follows a parameter list, here a pattern.
 
-Patterns for values and patterns for types can be used at the same time. Type matching is done base on the underlying `#typeid`.
+Patterns for values and patterns for types can be used at the same time. Type matching is done base on the underlying `#type`.
 
 ```csharp
 s := "42"

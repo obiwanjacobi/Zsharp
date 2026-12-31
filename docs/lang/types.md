@@ -938,12 +938,12 @@ Types that exist only in the compiler. They are never emitted and can only be us
 
 | Type | Value | Substituted as |
 | -- | -- | -- |
-| `MetaProperty<T, V>` | A field of `T` with value type `V`: `Order#amount` | The field access: `item.amount` |
+| `MetaProperty<T, V>` | A field of `T` with value type `V`: `#Order.amount` | The field access: `item.amount` |
 | `MetaFn<...>` | A function | A direct call to a runtime function; a compile-time only (`#`) function is copied in as a local function (see [Code Template Parameters](templates.md#code-template-parameters-inlining)). The signature notation follows `Fn<>` (see [Functions](functions.md)). |
 
 - Types are passed in `< >`: there is no compile-time type value.
 - A `Meta` type in a runtime position (a runtime parameter, a field, a variable) is a compile error.
-- In runtime code a field reference is only used through a library function, which the compiler emits as .NET reflection: `propertyOf(Order#amount)` becomes `typeof(Order).GetProperty("Amount")`.
+- In runtime code a field reference is only used through a library function, which the compiler emits as .NET reflection: `propertyOf(#Order.amount)` becomes `typeof(Order).GetProperty("Amount")`.
 
 | .NET emits | .NET imports |
 | -- | -- |
@@ -953,21 +953,23 @@ Types that exist only in the compiler. They are never emitted and can only be us
 
 ## Member References
 
-`X#member` refers to a member (field or function) of a type. The position decides what is used:
+`#X.member` refers to a member (field or function) of a type. The `#` covers the whole path, like `$X.member` (the name). With arguments, `#X.fn(...)` is a compile-time call, not a reference. On a member reference, `.#` gives an intrinsic attribute of the member (`#Order.amount.#type`). The position decides what is used:
 
 | Position | Example | Means |
 | -- | -- | -- |
-| Type (after `:` in a declaration, in `< >`) | `total: Order#amount = 0`, `circleArea: Shape<Circle>#area = ...` | The member's type: the field type, or the function signature (as a function interface: declares a function) |
-| Compile-time value (`#` argument) | `sumField(Order#amount, orders)` | The member reference: `MetaProperty` / `MetaFn` |
-| Library function | `propertyOf(Order#amount)` | The member reference, for runtime reflection |
+| Type (after `:` in a declaration, in `< >`) | `total: #Order.amount = 0`, `circleArea: #Shape<Circle>.area = ...` | The member's type: the field type, or the function signature (as a function interface: declares a function) |
+| Compile-time value (`#` argument) | `sumField(#Order.amount, orders)` | The member reference: `MetaProperty` / `MetaFn` |
+| Library function | `propertyOf(#Order.amount)` | The member reference, for runtime reflection |
 
-The name is explicit: `Order#amount#name` (a `Str`); the reference is never implicitly converted. `Order#amount#type` is the explicit form of the type.
+The name is explicit: `#Order.amount.#name` (a `Str`); the reference is never implicitly converted. `#Order.amount.#type` is the explicit form of the type.
 
 It works on members of any type: structures, reference-structs, interfaces and imported .NET types. An overloaded function member is ambiguous: a compile error.
 
+`#?X.member` is the optional member reference: it has no value when a member on the path does not exist (`#?s.field?` is the `Bool` test). It works on a type or an instance, for fields and functions. On a `Dyn` it is a compile error: members of a dynamic object only exist at run time (test with `d.prop1?`, see [Dynamic Type](#dynamic-type)). TBD: selecting an overload (`#?Type.Func<Type1, Type2>`?).
+
 | .NET emits | .NET imports |
 | -- | -- |
-| Nothing: resolved at compile time. | .NET fields, properties and methods are members: `IComparer<U8>#Compare`. |
+| Nothing: resolved at compile time. | .NET fields, properties and methods are members: `#IComparer<U8>.Compare`. |
 
 ---
 
@@ -1258,6 +1260,8 @@ if d.MyFunc(42)
 ```
 
 > What functions are available to which `Dyn` instances?
+
+> Note: the compile-time member test `#?d.prop1` (see [Member References](#member-references)) is a compile error on a `Dyn`; the runtime test is `d.prop1?`.
 
 Calling non-existent functions should raise an (runtime) Error.
 Accessing non-existing fields returns 0? -or- always requires a check in the same scope (like optional)?

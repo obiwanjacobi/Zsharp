@@ -4513,6 +4513,38 @@ b := c is (>= 'a' and =< 'z') or (>= 'A' and =< 'Z')
 
 ---
 
+## Type Cast Operators
+
+Symbol operators for type comparison and casts, replaced by `is` / `as`, `T(x)` (down cast) and the implicit up cast. `:=` already means declare with inferred type, and `<` is the structural prefix. From [Operators](lexical/operators.md#type-operator-symbols) (later summarized in a note there, now removed):
+
+| Operator | Description |
+| -- | -- |
+| `:=` | equals type (bool/condition) (also assignment with type inference) |
+| `:?` | type is (C# is keyword) |
+| `<:?` | type as (optional cast) |
+| `<:` | down cast type |
+| `:>` | up cast type? (is implicit) |
+
+Alternatives where the `:` is always last (more consistent?):
+
+| Operator | Description |
+| -- | -- |
+| `=:` | equals type (no clash with assignment) |
+| `?:` | type is (C# is keyword) |
+| `<?:` | type as (optional cast) |
+| `<:` | down cast type |
+| `>:` | up cast type? (is implicit) |
+
+```csharp
+MyStruct : BaseStruct
+    ...
+x := MyStruct
+y := x <? OtherStruct   // y: Opt<OtherStruct>(Nothing)
+z := x <: BaseStruct    // z: BaseStruct
+```
+
+---
+
 ## Deconstruction Rest without Marker
 
 From [Assignment](lang/assignment.md#deconstructing-an-array), before the rest bucket got the `...` marker:
@@ -4626,3 +4658,22 @@ partialFn(42) // calls fn(42, "42")
 partialFn = fn(s="42")
 partialFn("42") // calls fn(42, "42")
 ```
+
+## Run-time Canonical String Constant
+
+Replaced by `#$Name` (always a `const`); `$name` is now the name of a symbol as a string. From [Literals](lexical/literals.md#canonical-string-constants):
+
+```csharp
+$ConstantAsValue
+// ConstantAsValue: Str = "ConstantAsValue"
+
+s := "This is a {ConstantAsValue}"
+// s = 'This is a ConstantAsValue'
+```
+
+```csharp
+$ConstantAsValue    // readonly field (run time)
+#$ConstantAsValue   // const value (compile time)
+```
+
+Former description of `$` in [Operators](lexical/operators.md#reserved-operator-symbols): "to-string / auto-constant string checked by compiler / String formatting parameter".

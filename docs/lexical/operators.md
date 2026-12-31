@@ -173,7 +173,8 @@ So instead of `if c = 42 or c = 101` you can write something like `if c = 42 || 
 | `#` | (Type) Attribute access / Execute at compile-time |
 | `#` | Compile-time code definition |
 | `#!` | Compile-time error |
-| `#?` | Compile-time warning |
+| `#!?` | Compile-time warning |
+| `#?` | Member exists: optional member reference (`#?s.field`) |
 | `#*` | Compile-time info? |
 | `##` | Temporary comment (compiler 'warning') |
 | `#xxx:` | Compile-time label 'xxx' used to identity code blocks / scopes |
@@ -234,7 +235,7 @@ To be determined:
 | Operator | Description |
 | -- | -- |
 | `\` | reserved |
-| `$` | to-string / auto-constant string checked by compiler / String formatting parameter |
+| `$` | `$name`: the name of a symbol as a string; `#$Name`: canonical string constant (see [Symbols](symbols.md#-string)) |
 | `!` | reserved (factorial?) |
 | `?.` | Safe Navigation |
 | `=>` | lambda: `(p) => body` |
@@ -242,8 +243,6 @@ To be determined:
 | `()` | Function Object operator |
 | `<=>` | Swap operator? / bi-directional mapping operator |
 | `::` | traits? (type of type) |
-| `->>` | parallel execution |
-| `=>>` | parallel execution and collect results (in tuple or deconstruct) |
 | `[[ ]]` | Decorators syntax |
 | `[< >]` | .NET code attribute (the decorator is a type) |
 | `[( )]` | Function decorator (the decorator is a function: code injection) |
@@ -309,6 +308,23 @@ b := x?[false].IsTrue   // No, [] is for indexing arrays/lists
 b := x?|false|.IsTrue   // No, || is alt for captures
 b := x?false?.IsTrue    // could work
 // other?
+```
+
+---
+
+## Parallel Operators
+
+`>>` marks parallel (async) execution, in flow and in assignment.
+
+| Operator | Description |
+| -- | -- |
+| `->>` | parallel execution (TBD, see [Parallel Loop Execution](../lang/flow.md#parallel-loop-execution)) |
+| `=>>` | run a list of async functions in parallel and assign the results (in a tuple or deconstructed), see [Asynchronous Functions](../lang/functions.md#asynchronous-functions) |
+
+```csharp
+loop (0..10) ->> LogInt
+
+r1, _, r3 :=>> (asyncFn1(42), asyncFn2(), asyncFn3("42"))
 ```
 
 ---
@@ -386,8 +402,6 @@ y := z as MyStruct          // optional cast (y: Opt<MyStruct>)
 ```
 
 > TBD: rule for the result type of a `match` (to be written in [Match](../expressions/match.md)): when one or more arms result in `_` (Nothing) and the others in `T`, the type of the `match` expression is `Opt<T>`.
->
-> Former alternatives (`:=` / `=:` equals type, `<:?` / `<?:` optional cast, `<:` down cast, `:>` / `>:` up cast) have been removed. `:=` already means declare with inferred type, and `<` is the structural prefix.
 
 ---
 

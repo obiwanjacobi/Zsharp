@@ -112,7 +112,6 @@ v := map[Names.Field1]   // 'Field1'
 
 // alternate map syntax?
 v := map.Field1          // 'Field1'
-v := map.$Field1         // 'Field1'
 ```
 
 ## Bits / Flags
@@ -232,14 +231,14 @@ MyEnum
     opt1, opt2, opt3
 
 // compiler attributes?
-loop v in MyEnum#values
+loop v in MyEnum.#values
     ...
-loop o in MyEnum#options
+loop o in MyEnum.#options
     ...
 
 // first and last option value?
-first := MyEnum#first
-last := MyEnum#last
+first := MyEnum.#first
+last := MyEnum.#last
 ```
 
 | .NET emits | .NET imports |

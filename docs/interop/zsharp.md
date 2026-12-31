@@ -25,8 +25,7 @@ Z# has a simplified type identification system that needs to be mapped from .NET
 
 | .NET | Z# | Notes |
 | -- | -- | -- |
-| `typeof()` | `#typeinfo` | |
-| `TypeCode` | `#typeid` | Higher values are custom types. |
+| `typeof()` | `#type` | |
 
 At runtime Z# code can always use the `Object.GetType()` method to gain access to type info.
 

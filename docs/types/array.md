@@ -206,7 +206,7 @@ Based on value?
 ```csharp
 arr :=^ (1, 2, 3, 4, 5)
 // var of array index type
-i: arr#Index = 0    // also default
+i: arr.#Index = 0    // also default
 n := arr[i]          // 1
 
 i := 5               // Error! out of range
@@ -218,8 +218,8 @@ Based on type?
 arr8 := (1, 2, 3, 4, 5)
 arr16 := (501, 502, 503, 504, 505)
 
-i8: arr8#Index
-i16: arr16#Index
+i8: arr8.#Index
+i16: arr16.#Index
 
 // even if index value itself is valid
 arr8[i16]   // Error! wrong index type

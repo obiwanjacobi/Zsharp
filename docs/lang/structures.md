@@ -327,11 +327,11 @@ Above 128 bits, a new storage field starts: a bit field never crosses the bounda
 The compiler supplies the bit layout of a bit field: `#bitOffset` is the position of its lowest bit in the bit storage, `#mask` the mask for retrieving its value.
 
 ```C#
-MyStruct#field2#bitOffset   // 2
-MyStruct#field2#mask        // 0b11100
+#MyStruct.field2.#bitOffset   // 2
+#MyStruct.field2.#mask        // 0b11100
 ```
 
-> TBD: The syntax for the meta values of a field (`MyStruct#field2#bitOffset`).
+> TBD: The syntax for the meta values of a field (`#MyStruct.field2.#bitOffset`).
 
 A bit field has no address of its own: a `Ptr` to a bit field is a compile error.
 
@@ -398,7 +398,7 @@ s :=^ MyStruct           // mutable
     fld2 = "42"
 
 f1 := s.fld1             // dot notation
-f2 := s[MyStruct#fld2]   // indexed by name(of) at compile time (metadata)
+f2 := s[#MyStruct.fld2]   // indexed by name(of) at compile time (metadata)
 ```
 
 Accessing a field by a name that is only known at runtime is done with a library function (reflection): `propertyOf("MyProperty")`.
@@ -413,14 +413,14 @@ Struct
     name: Str
 
 sub: Struct.NestedStruct    // the nested type
-sub: Struct#nested          // the type of field 'nested' (also works with anonymous nested types)
+sub: #Struct.nested          // the type of field 'nested' (also works with anonymous nested types)
 ```
 
-The compile-time form `s[MyStruct#fld2]` is for a field as a template parameter: `MyStruct#fld2` is a [`MetaProperty`](types.md#compile-time-types) (see [Templates](templates.md#code-template-parameters-inlining)).
+The compile-time form `s[#MyStruct.fld2]` is for a field as a template parameter: `#MyStruct.fld2` is a [`MetaProperty`](types.md#compile-time-types) (see [Templates](templates.md#code-template-parameters-inlining)).
 
 | .NET emits | .NET imports |
 | -- | -- |
-| Dot notation and `s[MyStruct#fld2]` become a property access. | The same for .NET fields and properties: a property access calls its getter or setter. |
+| Dot notation and `s[#MyStruct.fld2]` become a property access. | The same for .NET fields and properties: a property access calls its getter or setter. |
 
 ---
 
