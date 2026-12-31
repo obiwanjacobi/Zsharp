@@ -1,5 +1,9 @@
 # Map
 
+Use `Dictionary<K, T>`.
+
+> PARKED
+
 A key-value map.
 
 ```C#
@@ -19,25 +23,7 @@ indexer: <K, V>(self: Map<K, V>, key: K, val: V) =
 
 ## Map Initializers
 
-A map is initialized with a [field list](../lang/structures.md#field-lists) of indexer entries: `[key] = value`.
-
-```csharp
-m: Map<Str, U8> = { ["key1"] = 1, ["key2"] = 2, ["key3"] = 42 }
-m := { ["key1"] = 1, ["key2"] = 2 }     // inferred: Map<Str, U8>
-m: Map<Str, U8> =
-    ["key1"] = 1
-    ["key2"] = 2
-```
-
-Without an expected type, the map type is inferred from the entries. When it cannot be inferred, it is a compile error. A bare name is always a field, never a key: `{ key1 = 1 }` is not a map.
-
-Construction parameters are passed to the type constructor function: `m := Map<Str, U8>(42)` (capacity).
-
-> TBD: Combining construction parameters and a field list.
-
-| .NET emits | .NET imports |
-| -- | -- |
-| Indexer sets after construction, like a C# index initializer. | Any .NET type with an indexer can be initialized with `[key] = value` entries. |
+Moved to [Dictionary Initializers](../lang/structures.md#dictionary-initializers).
 
 ---
 

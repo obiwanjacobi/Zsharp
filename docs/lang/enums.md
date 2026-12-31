@@ -106,9 +106,10 @@ Names: Str
     Field2
 
 
-map = (Field1 = "Field1", Field2 = "Field2")
+map := ([Field1] = "Field1", [Field2] = "Field2")
 
 v := map[Names.Field1]   // 'Field1'
+
 // alternate map syntax?
 v := map.Field1          // 'Field1'
 v := map.$Field1         // 'Field1'

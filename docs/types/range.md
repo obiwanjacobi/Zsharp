@@ -30,27 +30,19 @@ There are two kinds of ranges. Brackets `[]` select, parentheses `()` make data:
 [..-1]      // till one before end
 ```
 
-Negative values count backward from the end. Selecting from an array or list with an index range results in a [Slice](#slices).
+Negative values count backward from the end. Selecting from an array or list with an index range results in a span (see [Slices](#slices)).
 
 ```csharp
 arr := (1, 2, 3, 4, 5, 6)
-s := arr[1..3]      // Slice: (2, 3)
+s := arr[1..3]      // span: (2, 3)
 r := [2..]          // an index range as a value
-t := arr[r]         // Slice: (3, 4, 5, 6)
+t := arr[r]         // span: (3, 4, 5, 6)
 ```
 
 A step is not supported on index ranges (for now).
 
 ```csharp
 rng := Range(1, 6)     // allow??
-```
-
-```csharp
-arr := (1, 2, 3, 4, 5, 6)
-// index-based array composition?
-x := arr[0, 3, 1, 4]
-// x: Array<U8> = (1, 4, 2, 5)
-// x cannot be a Slice
 ```
 
 ### Number Sequence
@@ -141,13 +133,12 @@ Range
     end: U32?
 ```
 
-Ranges convert to Slices when paired with an array or list.
+A range selects a span when paired with an array or list.
 
 ```csharp
 a: Array<U8> = (1, 2, 3, 4, 5)
 r := [0..]              // Range object
-s := Slice(a, r)        // Slice<T> object
-i := GetEnumerable(s)   // IEnumerable<T> object
+s := a.Slice(r)         // ReadOnlySpan<U8>, same as a[r]
 ```
 
 > Use ranges for value range checking (range-condition).
@@ -171,24 +162,15 @@ flt := (0.0..1.0 / 0.2)  // 0.0, 0.2, 0.4, 0.6, 0.8
 - Array
 - List
 - Range
-- Slice
+- Span (in a loop only: a span is not an `IEnumerable<T>`)
 
 Uses the standard .NET `IEnumerable<T>` and related types.
 
 ## Slices
 
-> A pointer and a length
+`Slice` is a compiler intrinsic, not a type: `arr[0..3]` is short for `arr.Slice(0..3)` and returns a .NET `Span<T>` (mutable source) or `ReadOnlySpan<T>` (immutable source). The span limitations are compile errors (see [Array](array.md)).
 
-```csharp
-Slice<T>
-    ptr: Ptr<T>     // ptr to first element
-    length: U32
-
-Slice<T>
-    ptr: Ptr<T>     // pointer to object
-    offset: U32     // offset to first element
-    length: U32
-```
+> Slicing a list is only allowed on an `Imm<List<T>>` (for now a .NET `ImmutableList<T>`).
 
 ---
 

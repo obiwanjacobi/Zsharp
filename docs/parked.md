@@ -968,6 +968,128 @@ From [Array](types/array.md). Resolved: creating data uses `()`, indexing and ra
 Should creating data use the same operator/syntax as indexing?
 Introduce a syntax difference between indexing/ranges `[]` and making data `()`?
 
+### Array Size and Storage
+
+From [Array](types/array.md). Replaced: an array stays close to the .NET array (`T[]`): the size is set at creation, the elements are on the heap. Fixed-size inline arrays are a TBD in [Non-Type Template Parameters](lang/templates.md#non-type-template-parameters). The replaced text:
+
+An array has a fixed size, determined at compile time that cannot be changed: the array cannot be made larger or smaller. All its data is stored on the stack (or in the global segment).
+
+### Appending to an Array
+
+From [Array](types/array.md). Replaced: an array has a fixed size; `<+=` / `<-=` are a compile error on an array, `+=` adds to each element. The replaced text:
+
+```csharp
+// Array Initializers
+arr :=^ Array<U8>(10)
+arr += (1, 2, 3, 4, 5)
+
+// Array specific index (types)
+arr += 6    // add an item
+i := 5       // now its okay?
+```
+
+### Slice Type
+
+From [Array](types/array.md), [Range](types/range.md) and [Pointers](lang/pointers.md). Replaced: `Slice` is a compiler intrinsic that returns a .NET `Span<T>` / `ReadOnlySpan<T>`; there is no `Slice<T>` type. Unequal range assignments: compile error when the lengths are known, .NET behavior otherwise. The replaced text:
+
+The resulting type of a Range operation is a `Slice`. A slice is a view into the original array bounded by the range that created it. It is continuous and sequential, just like an array. Think of it as a subset.
+
+A slice does not take up storage (other than a pointer and a length) and therefor is not a real concrete type. It is a virtual and dynamic type that is implemented by the compiler. A slice takes on the type of the array it originated from.
+
+> Do we repeat (or truncate) range assignments of unequal length?
+
+What operators does the Slice have overloaded?
+
+```csharp
+s := Slice(a, r)        // Slice<T> object
+```
+
+> A pointer and a length
+
+```csharp
+Slice<T>
+    ptr: Ptr<T>     // ptr to first element
+    length: U32
+
+Slice<T>
+    ptr: Ptr<T>     // pointer to object
+    offset: U32     // offset to first element
+    length: U32
+```
+
+> TODO: `Slice<T>`
+
+### Array Pointers and Read-only
+
+From [Array](types/array.md). Parked as is.
+
+To avoid copying over the complete array for a function call, it has to be passed by reference (pointer).
+
+What will the syntax be when accessing (dereferencing) an array pointer?
+
+```csharp
+arrayFn: (Ptr<Array<U8>> arr)
+    first = arr()[0]
+
+arr := (12, 23, 34, 45, 56, 67)
+arrayFn(arr.Ptr())
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| TBD: A .NET `T[]` is already a reference, so passing it does not copy the elements. Is `Ptr<Array<T>>` a `ref T[]`, or a `Span<T>` (see [Pointer to Arrays](lang/pointers.md#pointer-to-arrays))? | TBD: A `ref T[]` parameter as `Ptr<Array<T>>`? |
+
+---
+
+> TBD
+
+Difference between `readonly` and `immutable`:
+
+- ReadOnly: An Immutable object that does not have any way to change it.
+- Immutable: A fixed/frozen object that performs changes by creating new representations, leaving the original immutable object intact.
+
+> There is no syntax for read-only!
+
+```csharp
+arr := (1, 2, 3, 4, 5)  // immutable
+arr[0] = 42             // error: array is immutable
+
+arr: Array<U8> = (1, 2, 3, 4, 5)   // immutable
+arr2 := arr.SetAt(i, 42)    // returns a new array with changed value at index 'i'
+```
+
+### Indexing as a Function
+
+From [Array](types/array.md). Parked as is.
+
+Creating data uses `()` (for arrays and lists), indexing and ranges use `[]`.
+
+You could argue that indexing is a function that looks up the value at a specific position.
+
+Would `[]` be an operator - with a backing function? Would it be overloadable. Would it apply to other Types?
+
+What would the syntax look like if there were no special operators to work with an array?
+
+```csharp
+arr :=^ ( 1, 2, 3 )  // list construction syntax
+
+i := 1               // index
+x := arr.At(i)       // lookup value (U8)
+p := arr.PtrTo(i)    // lookup pointer (Ptr<U8>)
+s := arr.PtrTo(i, 2) // sub-array (Span<U8>)
+
+arr: Array<U8> = ( 1, 2, 3 )     // mutable
+arr.At(i) = 42      // At() used as getter and setter?
+
+// or separate?
+x := arr.GetAt(i)
+arr.SetAt(i, 42)
+```
+
+> What type would the `At()` function return in order to read and write from it? (A reference as a transparent pointer?)
+
+Are spans the single way to return references into an array (or list)? Overhead for single values, meant for sub-ranges...
+
 ### Range Syntax
 
 From [Range](types/range.md). Resolved: `[a..b]` is an index range (selects), `(a..b)` is a number sequence (makes data). The replaced text:

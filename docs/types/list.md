@@ -8,4 +8,4 @@ The List structure itself maintains a reference to that memory as well as some h
 
 Supports `map`, `filter` and `reduce`.
 
-> For .NET interop we could just use `List<T>` and add these alias functions.
+> For .NET interop we just use `List<T>` and add these alias functions.

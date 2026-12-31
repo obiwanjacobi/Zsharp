@@ -104,9 +104,7 @@ arr := [1, 2, 3, 4]
 p := arr.Ptr()       // Ptr<Array<U8>>
 ```
 
-The pointer _into_ an Array is not expressed with the `Ptr<T>` type. Instead the `Slice<T>` type is used for this.
-
-> TODO: `Slice<T>`
+The pointer _into_ an Array is not expressed with the `Ptr<T>` type. Instead a span is used for this (see [Slices](../types/range.md#slices)).
 
 ### Pointer to Immutable
 
@@ -118,7 +116,7 @@ p() := 101       // error! immutable
 
 ### Pointer Arithmetic
 
-Typically a `Slice<T>` should be used to index into a pointer. See Pointer to Arrays.
+Typically a span should be used to index into a pointer. See Pointer to Arrays.
 
 For typed pointers the pointer value can only be manipulated with a value from its type. This is to accommodate variable length elements in an 'array'.
 

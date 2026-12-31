@@ -390,7 +390,7 @@ s: MyStruct =
 fn(...s)    // s.i is ignored
 ```
 
-A map cannot be spread: its keys are only known at runtime, and a spread is expanded at compile time.
+> A Dictionary or Hashtable cannot be spread: its keys are only known at runtime, and a spread is expanded at compile time.
 
 A template accepts any structure that has the fields the function uses (see [Duck Typing](templates.md#duck-typing)).
 
@@ -899,7 +899,7 @@ Access follows the same rules as other module functions. A type function of a te
 
 | .NET emits | .NET imports |
 | -- | -- |
-| A static method of the type when the type is compiled in the same project. Otherwise a C# 14 static extension member. | A .NET static method is a type function: `Console.WriteLine("")`. A static factory method is called by name: `Map.Create(...)`. |
+| A static method of the type when the type is compiled in the same project. Otherwise a C# 14 static extension member. | A .NET static method is a type function: `Console.WriteLine("")`. A static factory method is called by name: `Class.Create(...)`. |
 
 ---
 
@@ -931,7 +931,7 @@ ThatType: (self: MyType, p: U8) -> ThatType
 
 | .NET emits | .NET imports |
 | -- | -- |
-| A type constructor becomes a static factory method `Create` (overloads keep the name). A conversion function becomes a [type function](#type-functions) `From` on the target type: a static method when the target type is in the same project, otherwise a C# 14 static extension member. The instance is created with object initializers (`init`). A derived reference-struct gets constructors that pass the base constructor parameters on (`: base(...)`); the base constructors it needs are `protected`, other generated constructors are `private`. A structure always has a public parameterless constructor in .NET. | A .NET constructor is a type constructor function: `Map<Str, U8>(42)`. A static factory method is a [type function](#type-functions), called by name: `Map.Create(...)`. |
+| A type constructor becomes a static factory method `Create` (overloads keep the name). A conversion function becomes a [type function](#type-functions) `From` on the target type: a static method when the target type is in the same project, otherwise a C# 14 static extension member. The instance is created with object initializers (`init`). A derived reference-struct gets constructors that pass the base constructor parameters on (`: base(...)`); the base constructors it needs are `protected`, other generated constructors are `private`. A structure always has a public parameterless constructor in .NET. | A .NET constructor is a type constructor function: `Struct<Str, U8>(42)`. A static factory method is a [type function](#type-functions), called by name: `Class.Create(...)`. |
 
 ---
 

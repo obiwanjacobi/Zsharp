@@ -54,7 +54,7 @@ fn({field1 = 42, field2 = "42"})   // see Field Lists
 
 | .NET emits | .NET imports |
 | -- | -- |
-| A structure becomes a .NET `struct` (see [Composition](#composition)). All fields become .NET properties. Creating an instance sets them at construction (`init`). Default values become property initializers. TBD: `default` and new arrays zero the fields and skip the default values. | A .NET `struct` is a structure: create it with a [field list](#field-lists). A constructor parameter that is not a member is passed to the type constructor function: `Map<Str, U8>(42)`. |
+| A structure becomes a .NET `struct` (see [Composition](#composition)). All fields become .NET properties. Creating an instance sets them at construction (`init`). Default values become property initializers. `default` and new arrays zero the fields and skip the default values - the compiler will add initialization code. | A .NET `struct` is a structure: create it with a [field list](#field-lists). A constructor parameter that is not a member is passed to the type constructor function: `Dictionary<Str, U8>(42)`. |
 
 ---
 
@@ -68,7 +68,7 @@ A field list fills an ordered set of named slots: the fields of a structure, the
 - A missing slot takes its default value. A slot without a default value is a compile error.
 - More values than slots is a compile error (unless the last parameter is a `Params<T>`).
 - `...x` spreads `x` into the list: by name when `x` has field names, in order otherwise. A spread by name ignores the fields of `x` that have no slot; in order, more values than slots stays a compile error. A field given by a spread and explicitly is a compile error: use `<|` for 'right side wins' (see [Structural Type Construction](types.md#structural-type-construction)).
-- `[key] = value` sets through an indexer (see [Map](../types/map.md#map-initializers)). A name is always a field. Names and indexer entries can be mixed when the target type has both.
+- `[key] = value` sets through an indexer (see [Dictionary Initializers](#dictionary-initializers)). A name is always a field. Names and indexer entries can be mixed when the target type has both.
 - Inline, values are separated by `,`. An indented block is a field list with one value per line.
 - Array and list literals `(1, 2, 3)` are in order only.
 
@@ -100,6 +100,28 @@ The indented block form is only used in a declaration. Inside a call, use `{ }`.
 | .NET emits | .NET imports |
 | -- | -- |
 | Named arguments become C# named arguments. Values in order and mixed values are matched to the slots at compile time. Z# types are created with object initializers (`init` members): no constructor is generated. | A .NET type is created from values by name: they are matched to constructor parameters (ignoring case), the rest are set through setters or `init`, and `required` members must be given. A constructor parameter wins over a member with the same name. Values are evaluated in source order. When no constructor matches, or two match equally, it is a compile error. A list without names needs an array or `params` target. TBD: matching by order. |
+
+### Dictionary Initializers
+
+A dictionary is initialized with a field list of indexer entries: `[key] = value`.
+
+```csharp
+d: Dictionary<Str, U8> = { ["key1"] = 1, ["key2"] = 2, ["key3"] = 42 }
+d := { ["key1"] = 1, ["key2"] = 2 }     // inferred: Dictionary<Str, U8>
+d: Dictionary<Str, U8> =
+    ["key1"] = 1
+    ["key2"] = 2
+```
+
+Without an expected type, the dictionary type is inferred from the entries. When it cannot be inferred, it is a compile error. A bare name is always a field, never a key: `{ key1 = 1 }` is not a dictionary.
+
+Construction parameters are passed to the type constructor function: `d := Dictionary<Str, U8>(42)` (capacity).
+
+> TBD: Combining construction parameters and a field list.
+
+| .NET emits | .NET imports |
+| -- | -- |
+| Indexer sets after construction, like a C# index initializer. | Any .NET type with an indexer can be initialized with `[key] = value` entries. |
 
 ---
 

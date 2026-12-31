@@ -476,7 +476,7 @@ The mutating form (`<+=`, `<-=`, `<|=`, ...) writes the result back into the (mu
 - `<|` results in the union of both shapes. On an anonymous object this can add fields. On a named type the right side must be a subset of its fields (no new fields can be added), so the result keeps the same type.
 - `<=` always keeps the shape (and type) of the left. Matching fields are mapped (possibly converted), the others are ignored. This makes it the mapping operator between different types. This is an assignment statement (not an expression).
 
-`<=` only works on structured types (structures, objects, maps, arrays / lists). On primitive types it is a compile error: `a <= b` on two numbers is almost certainly meant as _less or equal_, which is `=<` in Z#.
+`<=` only works on structured types (structures, objects, dictionaries, arrays / lists). On primitive types it is a compile error: `a <= b` on two numbers is almost certainly meant as _less or equal_, which is `=<` in Z#.
 
 For both `<=` and `<|` an empty option field (nothing) on the right side is ignored.
 
@@ -514,6 +514,7 @@ Operators for working with `Array<T>` and `List<T>` types.
 
 Any arithmetic operator also works on arrays and lists.
 Operators starting with `<` indicates a structural operation, like adding or removing elements from an array/list.
+An array has a fixed size: the in-place structural operators (`<+=`, `<-=`) only work on a `List<T>` and are a compile error on an `Array<T>`. `<+` and `<-` create a new array or list and work on both.
 
 > TBD: Do we also support comparison and logical operators that result in an array of booleans?
 > What about set operators (union etc.)?
@@ -547,12 +548,16 @@ arr2 := (5, 4, 3, 2, 1)
 arr3 := arr1 + arr2
 // arr3 = (6, 6, 6, 6, 6)
 
-// mutable
-arr1 <+= 42      // arr1 = (1, 2, 3, 4, 5, 42)
-arr2.InsertAt(0, 101)  // arr2 = (101, 5, 4, 3, 2, 1) - library function
+arr1 <+= 42      // error! an array cannot grow
 
-arr4 := arr1 <+ arr2
-// arr4 = (1, 2, 3, 4, 5, 42, 101, 5, 4, 3, 2, 1)
+// mutable list
+lst1: Mut<List<U8>> = (1, 2, 3, 4, 5)
+lst2: Mut<List<U8>> = (5, 4, 3, 2, 1)
+lst1 <+= 42      // lst1 = (1, 2, 3, 4, 5, 42)
+lst2.InsertAt(0, 101)  // lst2 = (101, 5, 4, 3, 2, 1) - library function
+
+lst3 := lst1 <+ lst2
+// lst3 = (1, 2, 3, 4, 5, 42, 101, 5, 4, 3, 2, 1)
 ```
 
 ```csharp
