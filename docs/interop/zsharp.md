@@ -23,10 +23,10 @@ Each namespace in .NET is a namespace in Z#: the .NET namespace `System.IO` is u
 
 Z# has a simplified type identification system that needs to be mapped from .NET.
 
-.NET | Z# | Notes
---|--|--
-`typeof()` | `#typeinfo` |
-`TypeCode` | `#typeid` | Higher values are custom types.
+| .NET | Z# | Notes |
+| -- | -- | -- |
+| `typeof()` | `#typeinfo` | |
+| `TypeCode` | `#typeid` | Higher values are custom types. |
 
 At runtime Z# code can always use the `Object.GetType()` method to gain access to type info.
 
@@ -34,27 +34,27 @@ At runtime Z# code can always use the `Object.GetType()` method to gain access t
 
 How to map the primitive .NET type to Z# types?
 
-.NET | Z# | Notes
---|--|--
-Boolean | Bool |
-Byte | U8 |
-SByte | I8 |
-Char | U16 |
-Decimal | ?? | 96 bits!
-Double | F64 |
-Single | F32 |
-Int32 | I32 |
-UInt32 | U32 |
-Int64 | I64 |
-UInt64 | U64 |
-Int16 | I16 |
-UInt16 | U16 |
-Object | ?? | `Any` type?
-String | Str | StrUtf16?
-DateTime | ?? |
-DbNull | ?? |
-dynamic/Object | Dyn |
-void | Void | ?
+| .NET | Z# | Notes |
+| -- | -- | -- |
+| Boolean | Bool | |
+| Byte | U8 | |
+| SByte | I8 | |
+| Char | U16 | |
+| Decimal | ?? | 96 bits! |
+| Double | F64 | |
+| Single | F32 | |
+| Int32 | I32 | |
+| UInt32 | U32 | |
+| Int64 | I64 | |
+| UInt64 | U64 | |
+| Int16 | I16 | |
+| UInt16 | U16 | |
+| Object | ?? | `Any` type? |
+| String | Str | StrUtf16? |
+| DateTime | ?? | |
+| DbNull | ?? | |
+| dynamic/Object | Dyn | |
+| void | Void | ? |
 
 > TBD: Convert classes to structs with the properties of the classes as -potentially readonly- fields? class methods will be exposed as self-bound (to the struct) functions.
 We currently have no readonly fields for structs.
@@ -65,12 +65,8 @@ The standard Z# cast functions (use the Type name as cast function name) will ma
 
 > The C# `is` and `as` keywords
 
-The `is` keyword is a type test. In Z# the `#type` can be used to test for type equality. However this does not include interfaces.
-
-The `as` keyword is a dynamic type cast (at runtime).
-
-There are several options in Z# to do this.
-See [Test for Interface Implementation](./lang/interfaces.md#Test-for-Interface-Implementation) for more details.
+The C# `is` type test is the Z# `is` (`x is T`). The C# `as` cast is the Z# `as` (`x as T`, resulting in `Opt<T>`).
+See [Test for Interface Implementation](../lang/interfaces.md#test-for-interface-implementation) for more details.
 
 ## Null vs Optional
 

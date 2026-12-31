@@ -1,14 +1,14 @@
 # Arithmetic Expressions
 
-|Operator|Function
-|--|--
-| `+` | Addition
-| `-` | Subtraction
-| `*` | Multiplication
-| `/` | Division*
-| `%` | Remainder (integer)
-| `**` | Power
-| `-` | Negation
+| Operator | Function |
+| -- | -- |
+| `+` | Addition |
+| `-` | Subtraction |
+| `*` | Multiplication |
+| `/` | Division* |
+| `%` | Remainder (integer) |
+| `**` | Power |
+| `-` | Negation |
 
 > *) Division for integer types are rounded towards zero.
 
@@ -51,16 +51,16 @@ c := a * b
 
 Each arithmetic operator has its own result type promotion.
 
-|Operator|Result Type|Description
-|--|--|--
-| `+` | Type#size * 2  | U8=>U16, U16=>U32
-| `-` | Type => signed | U8=>I8, U16=>I16, etc
-| `*` | Type#size * 2  | U8=>U16, U16=>U32
-| `/` | Type           | unchanged
-| `%` | Type#size / 2  | U16=>U8, U32=>U16
-| `**` | Type#size * 2 | U8=>U16, U16=>U32
-| `** x` | Float?      | approx.
-| `-` | Type => signed | U8=>I8, U16=>I16, etc
+| Operator | Result Type | Description |
+| -- | -- | -- |
+| `+` | Type#size * 2 | U8=>U16, U16=>U32 |
+| `-` | Type => signed | U8=>I8, U16=>I16, etc |
+| `*` | Type#size * 2 | U8=>U16, U16=>U32 |
+| `/` | Type | unchanged |
+| `%` | Type#size / 2 | U16=>U8, U32=>U16 |
+| `**` | Type#size * 2 | U8=>U16, U16=>U32 |
+| `** x` | Float? | approx. |
+| `-` | Type => signed | U8=>I8, U16=>I16, etc |
 
 This all should play nice in [Custom Data Types](../lang/types.md#Custom-Data-Types) too, although they have their own operator implementations.
 

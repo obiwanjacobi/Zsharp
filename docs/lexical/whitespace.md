@@ -79,7 +79,7 @@ global-scope        // exports
 
 ## Breaking up lines
 
-As a general rule: broken up lines continue on the next line one indent further than a new (child) scope would be: a double indent.
+> TBD: Do broken up lines continue on the next line one indent further than a new (child) scope would be (a double indent), or is a single indent enough? Depends on what the parser needs.
 
 ---
 
@@ -191,4 +191,12 @@ Allow `{}` as an escape of indent based parsing.
 When after certain keywords an opening `{` is detected, the indentation rules are dropped and the closing `}` ends the code block.
 This could be a nice balance between both types of block detection mechanisms.
 
-`{}` could also be used as an inline block.
+> Conflicts with `{ }` as a structure (object construction, anonymous structure, see [Structures](../lang/structures.md)). In a value position a block and a structure cannot be told apart, for example a one-line function body that returns an anonymous structure:
+>
+> ```csharp
+> fn: () -> { a: U8 } = { a = 42 }    // structure value, or a code block?
+> ```
+>
+> Directly after a keyword (`loop`, `if`) the conflict is smaller.
+
+`{}` could also be used as an inline code block.

@@ -10,7 +10,6 @@ An immutable array is initialized once and its contents cannot be changed after 
 // immutable
 arr := (1, 2, 3, 4, 5)                   // 5 x U8
 arr: Array<U16> = (1, 2, 3, 4, 5)       // 5 x U16
-arr: U16[] = (1, 2, 3, 4, 5)            // alternate syntax? 5 x U16
 
 arr[0] = 42                             // error!
 ```
@@ -168,7 +167,7 @@ v4 := v1 * v2    // (4, 10, 18)
 ```
 
 | Operator | Description |
-| --- | --- |
+| -- | -- |
 | `+` | apply `+` operator between all items of two arrays. |
 | `-` | apply `-` operator between all items of two arrays. |
 | `/` | apply `/` operator between all items of two arrays. |

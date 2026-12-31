@@ -96,12 +96,12 @@ Modules globally imported in an assembly file are available throughout the proje
 > TBD: Also allow `pub` modules to have assembly-public modules that can be used by other projects?
 > That would mean that to determine at what accessability to generate the code, we need the full hierarchy of assembly-file and module file.
 
-| Assembly | Module | Module Access
-| -- | -- | --
-| - | - | Private to the module.
-| - | public | Internal to the assembly.
-| public | - | Module (type) is assembly-public, but empty. (*)
-| public | public | Public to the assembly.
+| Assembly | Module | Module Access |
+| -- | -- | -- |
+| - | - | Private to the module. |
+| - | public | Internal to the assembly. |
+| public | - | Module (type) is assembly-public, but empty. (*) |
+| public | public | Public to the assembly. |
 
 *) Should probably give a warning.
 
@@ -174,7 +174,7 @@ An Assembly file can also contain compile time code and other `#` directives.
 #assembly Name.OfMy.Assembly
 
 // a compile-time function
-#calculateVersion(): Str
+#calculateVersion: () -> Str =
     ...
 
 // calling the function to yield the version string

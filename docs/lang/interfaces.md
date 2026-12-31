@@ -142,17 +142,19 @@ shapes: Array<Shape> = (a, r)
 
 ### Test for Interface Implementation
 
-At runtime, an interface is tested with `match`:
+At runtime, an interface is tested with `is`, `as` or `match`:
 
 ```csharp
-check: (x: Any) -> Str =
-    return match x
-        s: Shape -> s.describe()
-        _ -> "not a shape"
-```
+x: Any = ...
 
-> TBD: A compile-time test (a `#` meta query) if a type implements an interface.
+b := x is Shape
+shape := x as Shape // Opt<Shape>
+
+str := match x
+    s: Shape -> s.describe()
+    _ -> "not a shape"
+```
 
 | .NET emits | .NET imports |
 | -- | -- |
-| A type pattern: `x switch { Shape s => ..., _ => ... }`. | n/a |
+| `is` and `as` are literal C#. `match`: a type pattern: `x switch { Shape s => ..., _ => ... }`. | n/a |

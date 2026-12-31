@@ -12,21 +12,21 @@ The compiler will allow accessing intrinsic attributes of the compiled code. The
 
 A special operator is used to access them: `#`
 
-| Attribute | Description
-|----|-----
-| `#type` | Full type info.
-| `#typeid` | A unique numerical type identifier.
-| `#name` | The identifier (name).
-| `#min` | The minimum value possible.
-| `#max` | The maximum value possible.
-| `#bits` | The number of bits for the type.
-| `#count` | The number of elements.
-| `#size` | The size in bytes the type takes up in memory.
-| `#default` | Default value for the type.
-| `#mask` | Mask for retrieving a bit field value.
-| `#bitOffset` | Position of the lowest bit of a bit field in the bit storage of a structure.
-| `#expr` | Expression that was passed as a parameter (tracing)
-| `#caller` | name of the caller of the function (tracing)
+| Attribute | Description |
+| -- | -- |
+| `#type` | Full type info. |
+| `#typeid` | A unique numerical type identifier. |
+| `#name` | The identifier (name). |
+| `#min` | The minimum value possible. |
+| `#max` | The maximum value possible. |
+| `#bits` | The number of bits for the type. |
+| `#count` | The number of elements. |
+| `#size` | The size in bytes the type takes up in memory. |
+| `#default` | Default value for the type. |
+| `#mask` | Mask for retrieving a bit field value. |
+| `#bitOffset` | Position of the lowest bit of a bit field in the bit storage of a structure. |
+| `#expr` | Expression that was passed as a parameter (tracing) |
+| `#caller` | name of the caller of the function (tracing) |
 
 - `#typeid` is a U16 hash value over (part of) the module name and type name (Not really needed for .NET).
 
@@ -71,18 +71,18 @@ a := 42
 - Are directives, Compile-time functions and compiler functions all the same?
 Directives and compiler functions are the same and custom compile-time functions are simply a way to add 'directives'...?
 
-| Directive | Description
-|--|--
-| module | Assigning code to a module
-| use | Importing code from a module
-| pub | Making code public
-| push | Pushing compiler configuration onto the (compile-time) stack
-| pop | Popping compiler configuration from the (compile-time) stack
-| enable | Enable a compiler feature (checks)
-| ignore | Disable a compiler warning
-| restore | re-enable previously disabled warnings
-| align | align structure
-| pack | pack structure
+| Directive | Description |
+| -- | -- |
+| module | Assigning code to a module |
+| use | Importing code from a module |
+| pub | Making code public |
+| push | Pushing compiler configuration onto the (compile-time) stack |
+| pop | Popping compiler configuration from the (compile-time) stack |
+| enable | Enable a compiler feature (checks) |
+| ignore | Disable a compiler warning |
+| restore | re-enable previously disabled warnings |
+| align | align structure |
+| pack | pack structure |
 
 ```C#
 #ignore("CW3091") // ignore this warning
@@ -104,10 +104,10 @@ inlineFn: (p: U8) -> Bool = p = 42
 
 > The expression body function syntax `=` could be used for inline functions...
 
-| Attributes | Description
-| -- | --
-| `inline` | duplicate function body at each call site (before optimization)
-| `align x` | line struct up at a memory address that is a multiple of specified value
+| Attributes | Description |
+| -- | -- |
+| `inline` | duplicate function body at each call site (before optimization) |
+| `align x` | line struct up at a memory address that is a multiple of specified value |
 
 Use standard .NET code attributes for align? (I think those only work on .NET structs and not on classes)
 
@@ -119,10 +119,10 @@ Use standard .NET code attributes for align? (I think those only work on .NET st
 
 Add a directive that provides the compilation context and the project settings (think Visual Studio macros).
 
-| Project Setting | Description
-|--|--
-| `#project.targetPath` | Full path to the generated assembly.
-| `#project.configuration` | Debug or Release
+| Project Setting | Description |
+| -- | -- |
+| `#project.targetPath` | Full path to the generated assembly. |
+| `#project.configuration` | Debug or Release |
 
 Compiler context are the current file, line, column, symbol etc functions/directives?
 
@@ -145,14 +145,14 @@ well_behaved_code
 
 The compiler supplies a set of functions that allows interaction with- and modification of the generated code. There is also contextual information available for formatting diagnostic messages.
 
-| Function | Note
-| -- | --
-| line() | the current source code line number
-| col() | the current source code column number
-| file() | the current source code file name
-| module() | the current module the source code is part of
-| name() | the name of current function or type being compiled
-| location() | Fully formatted file/name/line/col text.
+| Function | Note |
+| -- | -- |
+| line() | the current source code line number |
+| col() | the current source code column number |
+| file() | the current source code file name |
+| module() | the current module the source code is part of |
+| name() | the name of current function or type being compiled |
+| location() | Fully formatted file/name/line/col text. |
 
 ```csharp
 msg := "Error in '{#file()}' at line {#line()}: {#name()} is invalid."

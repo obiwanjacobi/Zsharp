@@ -695,10 +695,10 @@ The interop .NET keyword (class,record,struct) used for each case is TBD. Once a
 
 From [Reference](lang/reference.md). A structure is now a .NET `struct` and a class (`: Ref`) a .NET class.
 
-| Z# | C# |Description
-|--|--|--
-| struct | record | Reference Type with value semantics
-| custom data type | struct | A value object
+| Z# | C# | Description |
+| -- | -- | -- |
+| struct | record | Reference Type with value semantics |
+| custom data type | struct | A value object |
 
 ### Struct Derivation
 
@@ -4456,3 +4456,173 @@ with (s, v)     // use '()' for lists? Or is (s, v) a tuple now?
 ```
 
 Nested `with` contexts are stacked with a reference to its parent. That means that existing types can be overridden with new values and type-lookup is done from most nested (or current) context up to the root context. The value of the first context that has the type registered, will be used.
+
+---
+
+---
+
+## Type Test Operator and `is` Patterns
+
+`:?` was the type test operator, replaced by the `is` / `as` keywords. From [Operators](lexical/operators.md):
+
+| `:?` | type test: has type? (`Bool`). Like `v?` tests for a value, `x :? T` tests for a type. |
+
+```csharp
+b := x :? OtherStruct       // false
+
+y := match z                // optional cast
+    s: MyStruct -> s
+    _ -> _                  // y: Opt<MyStruct>
+```
+
+From [Keywords](lexical/keywords.md):
+
+> Use `is` to do type checking and for use in conditional expressions?
+
+> Use `as` to cast (`Option<T>`) to a type?
+
+> Note: `is` / `as` are explored ideas borrowed from C#. The current model uses the `:?` operator for type tests, conversion syntax `T(x)` for casts and `match` for optional casts (see [Operators](operators.md)).
+
+From [Match](expressions/match.md):
+
+```C#
+    is Str ->   // use is? (alt) - note: `is` is an explored keyword (from C#), not decided
+```
+
+> TBD
+
+Replace the `match` keyword with `is` to align other pattern matching constructions like: `c is >= 'a' and =< 'z' or >= 'A' and =< 'Z'`
+
+```C#
+a := s is
+    n: U8 -> make42(n)
+    x: MyStruct if x.field1 = 12 -> 42
+    x: MyStruct -> 0
+
+a := 42
+s := a is
+    < 10 -> "Smaller than 10"                   // `<` operator
+    >= 10 and =< 100 -> "between 10 and 100"    // logical and
+    > 100 -> "bigger than 100"                  // `>` operator
+
+// boolean result
+b := c is (>= 'a' and =< 'z') or (>= 'A' and =< 'Z')
+```
+
+? How to distinguish (parsing: both start with `var := var is ...` - only diff is the newline) between pattern matching conditional expressions (bool) and selecting a matching case (switch)?
+
+---
+
+## Deconstruction Rest without Marker
+
+From [Assignment](lang/assignment.md#deconstructing-an-array), before the rest bucket got the `...` marker:
+
+```C#
+// spread the array. rest array is the left-over
+a, b, rest := ...(1, 2, 3, 4, 5)
+// a: U8 = 1
+// b: U8 = 2
+// rest: Array<U8> = (3, 4, 5)
+```
+
+---
+
+## String Interpolation with `$`
+
+From [Literals](lexical/literals.md#string-formatting), before interpolation became `{a}` (as in C#, without the `$` prefix):
+
+```C#
+a := 42
+s := "Answer to everything is '$a'"
+// Answer to everything is '42'
+
+s := "Answer to everything is '$a:x'"
+// Answer to everything is '2a'
+```
+
+> This is not compatible with dotnet and requires parsing each literal string to convert it during the emit-phase of the compiler.
+
+```csharp
+s := "This is a $ConstantAsValue"
+// s = 'This is a ConstantAsValue'
+```
+
+From [Literals](lexical/literals.md#escaped-characters):
+
+| `$ | String format parameter |
+
+> What character to use to disable string features like formatting? `$`
+
+Using the `$` character as is in a string literal, requires the escape sequence.
+
+```C#
+// escape $
+s := "How much `$"
+// How much $
+```
+
+---
+
+## Multi Loop Combinators
+
+From [Flow](lang/flow.md#multi-loops), before `and` / `or` in a loop head became plain logic:
+
+Multi-loops allow one loop to iterate over multiple sets.
+
+```csharp
+loop w in (-(0..5))[*], h in (0..10)[*]
+    w_makes_two_rounds_and_h_one
+    w_makes_one_round_and_h_half
+```
+
+You can control how the 'ranges' (sets) are repeated or if first one done also ends the loop, using the `and` and `or` keywords.
+
+```csharp
+loop w in (-(0..5))[*] and h in (0..10)[*]
+    w_makes_two_rounds_and_h_one
+```
+
+```csharp
+loop w in (-(0..5))[*] or h in (0..10)[*]
+    w_makes_one_round_and_h_half
+```
+
+The `and` and `or` operands can also include conditions:
+
+```csharp
+ct: CancellationToken = ...
+
+// cancellable loop
+loop n in MyIter() or ct?
+    work_with_n
+```
+
+> When a type has the `?` operator overloaded it can be used as a boolean expression by adding the `?` to the end.
+
+---
+
+## Inline Partial Application Syntax
+
+From [Functional](lang/functional.md#partial-application), replaced by a lambda:
+
+How about (inline) partial application?
+
+Partial application results in an anonymous function that may be compiled to an function impl.
+
+```csharp
+fn: (p: U8, s: Str) =
+    ...
+
+// what syntax to indicate partial application
+// instead of trying to call a potential overload?
+partialFn = fn(42,)
+partialFn("42") // calls fn(42, "42")
+
+// also good
+partialFn = fn(,"42")
+partialFn(42) // calls fn(42, "42")
+
+// by name? (overloads: the expected type selects one, see Function Overloads)
+partialFn = fn(s="42")
+partialFn("42") // calls fn(42, "42")
+```

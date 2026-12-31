@@ -8,6 +8,8 @@
 
 > A 'code attribute' or 'decorator' extension. Annotated code that gets in the loop for generating the code for that scope. This, for instance, allows implementation of detailed entry and exit tracing and function interception etc.
 
+> A literal extension (`@Json"""..."""`) declares how many `$` its holes need (see [Structured String](../lexical/literals.md#structured-string)). TBD: where and how it declares this.
+
 > A compile-time attribute. Some tag that is visible at compile time to the compiler (or compiler extension) but does not appear in the binary. `#[MyCompilerTag]
 
 ```csharp
@@ -21,29 +23,29 @@ decoratedFn: ()
 ```C#
 // function code attributes
 [[CodeAttr]]
-myFunction: (p: U8) Bool
+myFunction: (p: U8) -> Bool
 
 // multiple code attributes
 [[CodeAttr1, CodeAttr2]]     // comma separated
-myFunction: (p: U8) Bool
+myFunction: (p: U8) -> Bool
 
 // parameter decorator
 [[p: CodeAttr]]
-myFunction: (p: U8) Bool
+myFunction: (p: U8) -> Bool
 
 // : for retval
 [[: CodeAttr]]
-myFunction: (p: U8) Bool
+myFunction: (p: U8) -> Bool
 
 // full set
 [[p: CodeAttr]]               // order does not matter
 [[: CodeAttr]]
 [[CodeAttr1, CodeAttr2]]      // for function
-myFunction: (p: U8) Bool
+myFunction: (p: U8) -> Bool
 
 // full set on 1 line
 [[p: CodeAttr, : CodeAttr, CodeAttr1, CodeAttr2]]
-myFunction: (p: U8) Bool
+myFunction: (p: U8) -> Bool
 ```
 
 Code attributes with parameters:

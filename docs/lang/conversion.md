@@ -85,12 +85,10 @@ v = MyType2
     ...
 t1: MyType1 = v
 
-t2 := t1 as MyType2      // keyword
+t2 := t1 as MyType2      // optional cast
 // t2: Opt<MyType2>
 
-if v is MyType1         // keyword
-    ...
-if v :? MyType1         // operator
+if v is MyType1         // type test (Bool)
     ...
 
 // runtime error if fails
@@ -98,7 +96,7 @@ c1 := v.MyType1()        // cast converter
 c2 := MyType2(t1)        // cast (conversion syntax)
 ```
 
-> Current model: `:?` is the type test, `MyType2(t1)` is the down cast (a failure propagates, see [Errors](errors.md)) and an optional cast is a `match` with a type arm. The `is` / `as` keywords are explored alternatives (borrowed from C#), not decided. The `<:?` and `<:` operators have been removed (see [Operators](../lexical/operators.md)).
+`x is T` is the type test (`Bool`; an immutable `x` is narrowed to `T` afterwards), `x as T` is the optional cast (`Opt<T>`) and `MyType2(t1)` is the down cast (a failure propagates, see [Errors](errors.md)). See [Operators](../lexical/operators.md#type-operator-symbols).
 
 ---
 

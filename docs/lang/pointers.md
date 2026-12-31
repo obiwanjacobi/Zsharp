@@ -270,13 +270,13 @@ Purpose is to not expose internal structures that are allocated on behalf of cli
 Use a type-less `Ptr`.
 
 ```csharp
-#pub outFn: (p: U8): Ptr
+#pub outFn: (p: U8) -> Ptr
     s := MyStruct
         ...
 
     return s.Ptr()  // cast/convert
 
-#pub inFn: (p: Ptr): U8
+#pub inFn: (p: Ptr) -> U8
     s: MyStruct = p()
     x: OtherStruct = p()  // error! not the correct type
     ...

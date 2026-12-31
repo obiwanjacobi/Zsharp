@@ -6,10 +6,10 @@ A reference is a .NET garbage collected pointer to an object instance.
 
 In .NET the the type determines the kind of reference. Regular classes are reference-types and structs are value-types.
 
-|Type | Description
-|--|--
-| Reference | The object instance is passed by reference.
-| Value | The object instance is passed by value (copied).
+| Type | Description |
+| -- | -- |
+| Reference | The object instance is passed by reference. |
+| Value | The object instance is passed by value (copied). |
 
 A reference type can never be passed by value (without explicitly copying).
 A value type can be passed by reference (ref keyword in C#).

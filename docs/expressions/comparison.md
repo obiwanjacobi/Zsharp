@@ -2,15 +2,15 @@
 
 These operators are used to compare to values in different ways. The result is a boolean (`Bool`) value that can be used in a [Logical Expression](logical.md).
 
-| Operator | Function
-|-------|------
-| `=` | Equal to
-| `<>` | Not Equal to
-| `>` | Greater than
-| `<` | Smaller than
-| `>=` | Greater or Equal
-| `=<` | Smaller or Equal
-| `? :` | Ternary Conditional Comparison
+| Operator | Function |
+| -- | -- |
+| `=` | Equal to |
+| `<>` | Not Equal to |
+| `>` | Greater than |
+| `<` | Smaller than |
+| `>=` | Greater or Equal |
+| `=<` | Smaller or Equal |
+| `? :` | Ternary Conditional Comparison |
 
 Here is an example of using several comparison expressions combined into a logical expression to build the condition of an `if` statement.
 

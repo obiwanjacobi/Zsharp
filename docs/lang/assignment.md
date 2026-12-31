@@ -347,16 +347,31 @@ Deconstruction is *copying* the value into a variable or parameter.
 ### Deconstructing an Array
 
 ```C#
-// spread the array. rest array is the left-over
-a, b, ..rest := ...(1, 2, 3, 4, 5)
+arr := (1, 2, 3, 4, 5)
+
+// exact fit: one name per item
+a, b, c, d, e := ...arr
+a, b := ...arr          // error! 5 items, 2 names
+
+// rest bucket: the last name gets the remaining items
+a, b, ...rest := arr
 // a: U8 = 1
 // b: U8 = 2
 // rest: Array<U8> = (3, 4, 5)
+
+a, b, ...rest := ...arr // the same: with a rest bucket the `...` on the right is optional
+
+a, b, c, d, e, ...rest := arr
+// rest: Array<U8> = () (empty)
 ```
+
+The number of items must be known at compile time (a literal, or an array of known size). Otherwise (a `List<T>`, an array of runtime size) deconstruction is a compile error, as in C#: use a `match` with a list pattern `(a, b, ...rest) ->` (see [Match](../expressions/match.md)).
+
+> TBD: Allow deconstructing a `List<T>` (or an array of runtime size). When it has too few items, the failure propagates as an `Err`, like a failing down cast `T(x)` (see [Errors](errors.md#automatic-propagation)).
 
 | .NET emits | .NET imports |
 | -- | -- |
-| Element reads by index. `..rest` becomes a new array with the remaining elements (a copy, like C# `arr[2..]` on an array). | A .NET array (`T[]`) is an `Array<T>` and deconstructs the same way. |
+| Element reads by index. `...rest` becomes a new array with the remaining elements (a copy, like C# `arr[2..]` on an array). | A .NET array (`T[]`) is an `Array<T>` and deconstructs the same way. |
 
 ### Deconstructing Function Parameters
 
@@ -407,9 +422,22 @@ a, _, _ := ...s
 _, _, a := ...s
 // a: U8 = <value of s.Field3>
 // <value of s.Field1 and s.Field2> are ignored
+
+// rest bucket by name: all fields except the named ones
+field1, ...rest := s
+// field1: U8 = <value of s.Field1>
+// rest: { Field2: U8, Field3: U8 } (anonymous type, the same as s <- { Field1 })
+
+// rest bucket in order
+a, ...rest := s
+// a: U8 = <value of s.Field1>
+// rest: { Field2: U8, Field3: U8 }
+
+field1, field2, field3, ...rest := s
+// rest: { } (empty)
 ```
 
-> Use the spread operator `...` on the right-hand-side value to indicate it is being deconstructed
+The spread operator `...` on the right side marks the value as being deconstructed. With a rest bucket (`...rest`) on the left it is optional.
 
 > Is there a need to override how deconstruction is done on a (custom) type? => Yes
 
@@ -424,7 +452,7 @@ A custom `deconstruct` replaces the in-order deconstruction only. Deconstruction
 
 | .NET emits | .NET imports |
 | -- | -- |
-| A custom `deconstruct` becomes a `Deconstruct` method with `out` parameters (see [Type Bound (Self)](functions.md#type-bound-self)). Deconstruction by field name is generated on the spot and has no .NET form. | In-order deconstruction uses the type's `Deconstruct` method (records, tuples). Deconstruction by name matches public fields and properties by name (ignoring case). |
+| A custom `deconstruct` becomes a `Deconstruct` method with `out` parameters (see [Type Bound (Self)](functions.md#type-bound-self)). Deconstruction by field name is generated on the spot and has no .NET form. A rest bucket is emitted like any anonymous type. | In-order deconstruction uses the type's `Deconstruct` method (records, tuples). Deconstruction by name matches public fields and properties by name (ignoring case). |
 
 ---
 

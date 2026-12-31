@@ -33,7 +33,8 @@ In order of precedence (top is highest):
 
 | Operator | Description |
 | -- | -- |
-| Unary | Unary operators are always applied first |
+| Postfix | Postfix operators, member access `.`, index `[ ]` and call `( )`: applied first, left to right |
+| Prefix | Prefix operators apply to the result of their operand's postfix chain: `-x.Length` is `-(x.Length)` |
 | Binary | infix operators typically require `()` |
 | Ternary | ternary operators are applied last. |
 
@@ -91,7 +92,7 @@ Arithmetic, comparison, bitwise and logical operators.
 | `<<` | - | Bitwise Shift Left |
 | `>\|` | - | Bitwise Rotate Right |
 | `\|<` | - | Bitwise Rotate Left |
-| `>>>` | - | sign extend (arithmetic) bit shift right |
+| `>>>` | - | logical (unsigned) bit shift right, also for signed types (as in C#) |
 | `=` | - | Value Assignment, both mutable and immutable |
 | `:=` | - | Value Assignment with inferred Type |
 
@@ -99,7 +100,7 @@ Arithmetic, comparison, bitwise and logical operators.
 That also means that the bitwise short-hand operators (`&=`, `|=` or `^=`) no longer work.
 >
 > Decided: `&`, `|` and `^` stay as bitwise operators (binary context; attached `^` means mutable).
-> `~` stays as bitwise invert for now, but it does not fit the `~` concept (approximately / cyclic). Alternative: `not` on integers.
+> `~` stays as bitwise invert: an accepted outlier of the `~` concept (approximately / cyclic), allowed because prefix is its own position.
 
 Ternary operators can contain other ternary operators. Nested ternaries each have their own indent level.
 
@@ -145,7 +146,7 @@ So instead of `if c = 42 or c = 101` you can write something like `if c = 42 || 
 ## Other Symbols
 
 | Symbol | Description |
-| --- | --- |
+| -- | -- |
 | `_` | Unused / Discard / Hidden / symbol separator (ignored) / digit separator (ignored) |
 | `.` | Members Access / bound access |
 | `..` | Range operator |
@@ -185,7 +186,7 @@ In case of a fallback `?` we could use `or` perhaps?
 > Are there others like conditional assignment `?=`? Can any (applicable) operator be made conditional by prefixing `?` to it?
 
 | Symbol | Description |
-| --- | --- |
+| -- | -- |
 | `?=` | conditional assignment |
 | `?+` | conditional add |
 | `?`-arithmetic | conditional any arithmetic operation |
@@ -231,7 +232,7 @@ All non-characters and numbers are reserved at this point.
 To be determined:
 
 | Operator | Description |
-| --- | --- |
+| -- | -- |
 | `\` | reserved |
 | `$` | to-string / auto-constant string checked by compiler / String formatting parameter |
 | `!` | reserved (factorial?) |
@@ -348,7 +349,7 @@ The modifier applies to the operator it is attached to, in the type the operatio
 ## Type Operator Symbols
 
 | Symbol | Type | Description |
-| --- | --- | --- |
+| -- | -- | -- |
 | `!` | `Err<T>` | Error return value or T |
 | `?` | `Opt<T>` | Optional; T or Nothing |
 | `^` | `Mut<T>` | Mutable T |
@@ -356,33 +357,32 @@ The modifier applies to the operator it is attached to, in the type the operatio
 A type gets a postfix symbol only when the symbol's family _is_ that concept (`?` maybe, `!` error, `^` mutable).
 All other wrapper types are written by name: `Ref<T>`, `Atom<T>`, `Ptr<T>`, `Async<T>`, ...
 
-Binary Operators that operate on types.
+Binary operators that operate on types are keywords:
 
 | Operator | Description |
-| --- | --- |
-| `:?` | type test: has type? (`Bool`). Like `v?` tests for a value, `x :? T` tests for a type. |
+| -- | -- |
+| `is` | type test: `x is T` (`Bool`) |
+| `as` | optional cast: `x as T` (`Opt<T>`) |
 
-There are no other type operators:
+Type operations:
 
 | Operation | How |
-| --- | --- |
-| Type test | `x :? T` (an immutable `x` is narrowed to `T` afterwards) |
+| -- | -- |
+| Type test | `x is T` (an immutable `x` is narrowed to `T` afterwards) |
 | Down cast | `T(x)`: conversion syntax (see [Conversion](../lang/conversion.md)). A failing cast propagates like any other failure. |
-| Optional cast | `match` with a type arm |
+| Optional cast | `x as T`: `Opt<T>`, Nothing if `x` is not a `T` |
 | Up cast | implicit |
-| Type equality | `x#type = T` |
+| Type equality | `x.#type = T` |
 
 ```csharp
 MyStruct : BaseStruct
     ...
 x := MyStruct
-b := x :? OtherStruct       // false
+b := x is OtherStruct       // false
 z: BaseStruct = x           // up cast (implicit)
 m := MyStruct(z)            // down cast (fails if z is not a MyStruct)
 
-y := match z                // optional cast
-    s: MyStruct -> s
-    _ -> _                  // y: Opt<MyStruct>
+y := z as MyStruct          // optional cast (y: Opt<MyStruct>)
 ```
 
 > TBD: rule for the result type of a `match` (to be written in [Match](../expressions/match.md)): when one or more arms result in `_` (Nothing) and the others in `T`, the type of the `match` expression is `Opt<T>`.
@@ -396,7 +396,7 @@ y := match z                // optional cast
 Operators for strings and characters.
 
 | Operator | Description |
-| --- | --- |
+| -- | -- |
 | `'' ''` | Delimiters for a symbol name with special characters. |
 | `=~` | Case (and culture) insensitive equals. |
 | `<>~` | Case (and culture) insensitive not-equals. |
@@ -420,7 +420,7 @@ Operators for comparing numbers with a margin.
 Typically useful for floating point numbers but should also work for integers.
 
 | Operator | Description |
-| --- | --- |
+| -- | -- |
 | `=  ~` | Equals with a margin. |
 | `<>  ~` | Not equals with a margin. |
 | `>  ~` | Greater than with a margin. |
@@ -462,7 +462,7 @@ The plain form produces a new instance; the left operand is unchanged.
 The mutating form (`<+=`, `<-=`, `<|=`, ...) writes the result back into the (mutable) left operand.
 
 | Operator | Array / List (items) | Object (fields) |
-| --- | --- | --- |
+| -- | -- | -- |
 | `<+` | add item(s) to the end (concat, same as string concat) | add field(s). Error if a field already exists. |
 | `<-` | remove item(s) (first exact match) | remove field(s). Results in a (smaller) anonymous type. |
 | `<\|` | union: add the item(s) that are not already present | _with_: union of the fields, the right side wins. |
@@ -521,7 +521,7 @@ An array has a fixed size: the in-place structural operators (`<+=`, `<-=`) only
 > What happens (arithmetic) if arrays are not of the same size? -> Take shortest, ignore long tail.
 
 | Operator | Description |
-| --- | --- |
+| -- | -- |
 | `+` | adds the values of each element of two array/lists together. |
 | `-` | subtracts the values from each element of two array/lists. |
 | `x` | x = any arithmetic operator that acts on each element of the two array/lists. |
@@ -596,7 +596,7 @@ people := { Name = arr.>Name, Age = arr.>Age }
 // Does it work the same with functions?
 
 fn: (self: Person) -> Str =
-    return "$self.Name is $self.Age years old."
+    return "{self.Name} is {self.Age} years old."
 
 // returns "'name' is 'age' years old." for all persons in the array
 names := arr.>fn
@@ -605,7 +605,7 @@ names := arr.>fn
 
 // 'self' param is array item-type
 fn: (self: Person, magic: U8) -> Str =
-    return "$self.Name called with $magic."
+    return "{self.Name} called with {magic}."
 
 // calls fn with magic=42 for all persons in the array
 names := arr.>fn(42)
@@ -623,7 +623,7 @@ _Read left, [op] right to left, write left_
 These operators cannot be overloaded, they simply use the standard operators.
 
 | Operator | Description |
-| --- | --- |
+| -- | -- |
 | `++` | Increment variable (prefix or postfix) |
 | `--` | Decrement variable (prefix or postfix) |
 | `xx` | x = Any arithmentic operator (prefix or postfix) |
@@ -651,7 +651,7 @@ These operators cannot be overloaded, they simply use the standard operators.
 What syntax to use? `|+=|`, `\\+=`
 
 | Operator | Description |
-| --- | --- |
+| -- | -- |
 | `\|+=\|` | interlocked (read - add - write) |
 | `\|-=\|` | interlocked (read - subtract - write) |
 
@@ -675,7 +675,7 @@ Note the type-operator is on the right side of the equals sign.
 > TBD: Should we add a `:` to the syntax to indicate it is about types? `opt =:? x`
 
 | Operator | Description |
-| --- | --- |
+| -- | -- |
 | `=!` | `Err<T>` = `T` |
 | `=?` | `Opt<T>` = `T` |
 | `=^` | `Mut<T>` = `T` |

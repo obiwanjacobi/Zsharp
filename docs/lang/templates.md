@@ -456,9 +456,9 @@ Perhaps some rule to govern the relations between these template parameters?
 
 ```csharp
 fnBits: <T>(#size: U8) -> T =
-    #size =< 8 => U8
-    #size =< 16 => U16
-    #size =< 32 => U32
+    #size =< 8 -> U8
+    #size =< 16 -> U16
+    #size =< 32 -> U32
 
 // syntax of rule table?
 fnBits: <T>(#size: U8) -> T =

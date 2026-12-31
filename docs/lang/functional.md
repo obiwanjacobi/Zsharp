@@ -38,15 +38,15 @@ pureFn: (x: U8, y: U8) -> U16
 // seems ok because capture is immutable
 // but what if it is a database connection?
 // then the function can still return different results for the same args
-pureFnMaybe: (x: U8, y: U8): U16 = |globalVar| ...
+pureFnMaybe: (x: U8, y: U8) -> U16 = |globalVar| ...
 
 // special syntax to promise purity?
 // on the return type? (haskell uses IO for impure)
-pureFn: (x: U8, y: U8): Pure<U16> = |globalVar| ...
+pureFn: (x: U8, y: U8) -> Pure<U16> = |globalVar| ...
 // with a 'pure' keyword?
-pure pureFn: (x: U8, y: U8): U16 = |globalVar| ...
+pure pureFn: (x: U8, y: U8) -> U16 = |globalVar| ...
 // with a 'fun' keyword?
-fun pureFn: (x: U8, y: U8): U16 = |globalVar| ...
+fun pureFn: (x: U8, y: U8) -> U16 = |globalVar| ...
 ```
 
 ### .NET Exceptions
@@ -87,7 +87,7 @@ fn: (p: U8, s: Str) -> Bool =
     ...
 
 // expression body => composition
-fnPartial (s: Str) = fn(42, s)
+fnPartial: (s: Str) -> Bool = fn(42, s)
 
 // calls fn(42, "42")
 b := fnPartial("42")
@@ -101,39 +101,27 @@ Due to our choices in syntax most of these functional principles have to be spel
 add: (p1: U8, p2: U8) -> U16 =
     return p1 + p2
 // partial application by hand
-add42 (p: U8): U16 = add(42, p)
+add42: (p: U8) -> U16 = add(42, p)
 ```
 
 By returning a local function it becomes anonymous. Any references to external variables / parameters need to be captured.
 
 ```csharp
 fn: (p1: U8, p2: Str) -> Fn<(U8) -> U8> =
-    internalFn: (p1: U8): U8 = |p2|
+    internalFn: (p1: U8) -> U8 = |p2|
         return p2.U8() + p1
     return internalFn
 ```
 
 ---
 
-How about (inline) partial application?
-
-Partial application results in an anonymous function that may be compiled to an function impl.
+Inline partial application is done with a lambda:
 
 ```csharp
 fn: (p: U8, s: Str) =
     ...
 
-// what syntax to indicate partial application
-// instead of trying to call a potential overload?
-partialFn = fn(42,)
-partialFn("42") // calls fn(42, "42")
-
-// also good
-partialFn = fn(,"42")
-partialFn(42) // calls fn(42, "42")
-
-// by name? (overloads: the expected type selects one, see Function Overloads)
-partialFn = fn(s="42")
+partialFn := (s: Str) => fn(42, s)
 partialFn("42") // calls fn(42, "42")
 ```
 

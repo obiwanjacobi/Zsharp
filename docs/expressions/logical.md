@@ -2,11 +2,11 @@
 
 Logical expressions evaluate boolean values. They are implemented lazily and only access the right operand when the left operand not already determines the result. This is pretty typical optimization for the `or` operator.
 
-| Operator | Function
-|-------|------
-| `and` | And
-| `or` | Or
-| `not` | Not
+| Operator | Function |
+| -- | -- |
+| `and` | And |
+| `or` | Or |
+| `not` | Not |
 
 ```C#
 true and true       // true

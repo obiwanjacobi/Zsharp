@@ -134,8 +134,8 @@ Although currently the idea is selectively generate C# records based on the pres
 | Mutable | x | x | x | x |
 | Value ref | - | x | - | x |
 | Reference ref | x | - | x | - |
-| Value equal | o |  x | x | x |
-| Reference equal | x |  - | x | - |
+| Value equal | o | x | x | x |
+| Reference equal | x | - | x | - |
 | Stack allocated | - | x (`ref`) | - | x |
 | Heap Allocated | x | - (box) | x | - (box) |
 | Inheritence | x | - | x | x |

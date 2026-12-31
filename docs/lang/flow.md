@@ -111,7 +111,7 @@ v := if a > 42 -> 101 else if a < 10 -> 0 else a * a
 To return one or more values, from a function.
 
 ```csharp
-fn: () U8
+fn: () -> U8
     return 42
 fn: () {U8, Str}
     return {42, "42"}
@@ -218,7 +218,7 @@ loop n in (0..10)
 
 ```csharp
 // explicit syntax to differ from range-condition
-loop n in (0..10).[*]   // [*] => iterator
+loop n in (0..10)[*]   // [*] => iterator
     foreach_n_0_to_9
 ```
 
@@ -245,7 +245,7 @@ loop n in MyIter()
 
 ```csharp
 arr := (1, 2, 3, 4, 5)
-loop n in arr.[*] // array iterator
+loop n in arr[*] // array iterator
     work_with_n
 ```
 
@@ -286,31 +286,31 @@ loop n in -(0..5)
 
 Multi-loops allow one loop to iterate over multiple sets.
 
+In a loop head, `x in A` takes the next item of `A` and is `true` when there was one. The loop runs while the head is `true`, so `and` and `or` are plain logic.
+
 ```csharp
-loop w in -(0..5).[*], h in (0..10).[*]
-    w_makes_two_rounds_and_h_one
+// runs while both have items: stops at the shorter one
+loop w in (-(0..5))[*] and h in (0..10)[*]
     w_makes_one_round_and_h_half
 ```
 
-You can control how the 'ranges' (sets) are repeated or if first one done also ends the loop, using the `and` and `or` keywords.
-
 ```csharp
-loop w in -(0..5).[*] and h in (0..10).[*]
-    w_makes_two_rounds_and_h_one
+// runs while either has items
+loop w in (-(0..5))[*] or h in (0..10)[*]
+    h_makes_one_round
 ```
 
-```csharp
-loop w in -(0..5).[*] or h in (0..10).[*]
-    w_makes_one_round_and_h_half
-```
+> TBD: with `or`, what the finished set gives: Nothing (its name is `Opt<T>`), or it starts over.
 
-The `and` and `or` operands can also include conditions:
+> TBD: the `,` form (`loop w in A, h in B`): the same as `and`, or remove it.
+
+Conditions combine the same way:
 
 ```csharp
 ct: CancellationToken = ...
 
 // cancellable loop
-loop n in MyIter() or ct?
+loop n in MyIter() and not ct?
     work_with_n
 ```
 
@@ -325,7 +325,7 @@ loop                        // endless loop
 loop <integer>              // loop count
 loop <var> in [-]<range>    // (reverse) for-loop
 loop <var> in <iter>        // for-each loop with iterator
-loop <var> in <coll>.[*]    // for-each loop (also async)
+loop <var> in <coll>[*]    // for-each loop (also async)
 loop <var> in <coll>.[**]   // parallel for-each loop
 ```
 
@@ -336,7 +336,7 @@ Expressions can be combined using the `and` and `or` keywords.
 | `loop`, `loop <condition>` | A `while` loop. | n/a |
 | `loop <integer>`, `loop <range>` | A `for` loop with a hidden counter. The sequence is not allocated. | n/a |
 | `loop <var> in [-]<range>` | A `for` loop (counting down when reversed). | n/a |
-| `loop <var> in <iter>`, `<coll>.[*]` | A `foreach` (C# enumerator pattern). In an async context, over an `IAsyncEnumerable<T>`: an `await foreach`. | An `IEnumerable<T>` or `IAsyncEnumerable<T>` can be looped over, with `[*]` or as a function result. TBD: is the C# duck-typed `GetEnumerator()` pattern also accepted? |
+| `loop <var> in <iter>`, `<coll>[*]` | A `foreach` (C# enumerator pattern). In an async context, over an `IAsyncEnumerable<T>`: an `await foreach`. | An `IEnumerable<T>` or `IAsyncEnumerable<T>` can be looped over, with `[*]` or as a function result. TBD: is the C# duck-typed `GetEnumerator()` pattern also accepted? |
 | `<coll>.[**]` | `Parallel.ForEach` or PLINQ (`AsParallel()`)? | `Parallel` and PLINQ are used as normal library calls. |
 | `loop (n, i) in ...` | a hidden index counter next to the loop variable. | n/a |
 | `and` / `or` (multi loops) | the enumerators are driven by hand (`MoveNext()` / `Current`), with restart or stop logic. | n/a |
@@ -391,7 +391,7 @@ loop (0..10) -> LogInt
 ```csharp
 // async context - auto-awaited
 lst := GetAsyncList()
-loop n in lst.[*]       // async-iterator uses the same operator
+loop n in lst[*]       // async-iterator uses the same operator
     work_with_n_awaited
 ```
 

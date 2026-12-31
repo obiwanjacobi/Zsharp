@@ -97,13 +97,14 @@ s := "Some text `n with newlines `n and `"quotes`"."
 
 | Char | Note |
 | -- | -- |
-| `n | NewLine |
-| `r | Carriage Return |
-| `t | Tab |
-| `f | Line Feed |
-| `b | Bell |
-| `` | ` (backtick) |
-| `$ | String format parameter |
+| `` `n `` | NewLine |
+| `` `r `` | Carriage Return |
+| `` `t `` | Tab |
+| `` `f `` | Line Feed |
+| `` `b `` | Bell |
+| ```` `` ```` | `` ` `` (backtick) |
+
+When the string is emitted, the compiler translates these escapes to C# (`` `n `` becomes `\n`, `\` becomes `\\`). The rest of the content is the same as a C# string.
 
 Multiple `"` charactes can be used to define a literal string that escapes the `"` character.
 
@@ -113,6 +114,8 @@ s := """This is a multi-line "string"
     """
     // indent position of closing quotes determine the leading whitespace to ignore
 ```
+
+A `"""` string is emitted as a C# raw interpolated string (`$"""`): it has holes `{a}`, and (as in C#) it cannot contain a literal `{` or `}`.
 
 ---
 
@@ -157,25 +160,22 @@ Basic formatting of dynamic values into a string is done in the following way:
 
 ```C#
 a := 42
-s := "Answer to everything is '$a'"
+s := "Answer to everything is '{a}'"
 // Answer to everything is '42'
 
-s := "Answer to everything is '$a:x'"
+s := "Answer to everything is '{a:x}'"
 // Answer to everything is '2a'
 ```
 
-> This is not compatible with dotnet and requires parsing each literal string to convert it during the emit-phase of the compiler.
+The syntax inside the string is the same as a C# interpolated string, but without the `$` prefix: every string literal can contain `{expression}` and `{expression:format}`.
 
 > More on formatting floats, dates, etc.
 
-> What character to use to disable string features like formatting? `$`
-
-Using the `$` character as is in a string literal, requires the escape sequence.
+Use `{{` and `}}` for a literal `{` and `}` (as in C#).
 
 ```C#
-// escape $
-s := "How much `$"
-// How much $
+s := "Braces: {{a}}"
+// Braces: {a}
 ```
 
 > TBD: Should it be possible for custom types to implement custom formatting? Not sure how to intercept that when compiling to dotnet interpolated string.
@@ -190,7 +190,7 @@ Where the name of the constant is the same as the value of the constant.
 $ConstantAsValue
 // ConstantAsValue: Str = "ConstantAsValue"
 
-s := "This is a $ConstantAsValue"
+s := "This is a {ConstantAsValue}"
 // s = 'This is a ConstantAsValue'
 ```
 
@@ -299,6 +299,19 @@ j := @Json"""
 ```
 
 The `@Xml` and `@Json` refer to the object (type) name that handles the content inside the `"""` block.
+
+Holes in the content are defined at language level. The extension declares how many `$` it needs (as in a C# raw string, `$$` means holes are `{{a}}` and single braces are content). The compiler splits the content into text and typed values and passes both to the extension, like a .NET interpolated string handler.
+
+```csharp
+// the Json extension declares $$
+j := @Json"""
+    { "name": {{name}}, "tags": [ {{tags}} ] }
+    """
+```
+
+> TBD: where the extension declares its `$` count (for example a decorator parameter, see [Extensions](../compiler/extensions.md)).
+>
+> TBD: overriding the `$` count for a single literal at the call site.
 
 Assign to vars and work with implicit object model (XDocument/JsonObject)?
 

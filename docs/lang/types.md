@@ -161,7 +161,7 @@ Uses .NET `System.Security.SecureString`.
 
 | .NET emits | .NET imports |
 | -- | -- |
-| `SecStr` compile to ``SecureString. | The same .NET type is used as the matching `SecStr` type. |
+| `SecStr` compiles to `SecureString`. | The same .NET type is used as the matching `SecStr` type. |
 
 #### Str-Of-T
 
@@ -525,14 +525,14 @@ s := h.Seconds()     // s = 7200
 Several wrapper types are used to add meaning to other types.
 
 | Type | Wrap/Mark | Meaning | Applies to |
-| -- | -- | -- |
+| -- | -- | -- | -- |
 | `Err<T>` | Wrap | T or Error [See Errors](./errors.md) | Any Type |
 | `Opt<T>` | Wrap | T or Nothing [See Optional](./optional.md) | Any Type |
 | `Ptr<T>` | Mark | Pointer to T | Any Type |
 | `Mut` / `Mut<T>` | Mark | The fields of instances can be changed (see [Mutability](structures.md#mutability)) | structures, reference-structs |
-| `Imm<T>` | Mark | T is guaranteed immutable: no mutable alias exists (see [Immutable Types](#immutable-types)) |
+| `Imm<T>` | Mark | T is guaranteed immutable: no mutable alias exists (see [Immutable Types](#immutable-types)) | |
 | `Atom<T>` | Wrap | Atomic access | Any Type |
-| `Volatile<T>` | Wrap | Volatile access (see [Volatile](assignment.md#volatile)) |
+| `Volatile<T>` | Wrap | Volatile access (see [Volatile](assignment.md#volatile)) | |
 | `Params<T>` | Wrap | Variable number of parameters (see [Functions](functions.md#variable-number-of-parameters)) | Any Type |
 | `Async<T>` | Mark | Asynchronous function (return type) | Any Type |
 | `Out<T>` | Mark | Out function parameter | Any Typpe |
@@ -794,7 +794,7 @@ A wrapper type means something different depending on where it is used. In a typ
 
 | Wrapper | In a type definition | In a declaration |
 | -- | -- | -- |
-| `Opt<T>` / `T?` | `MyOpt: MyStruct?`: every field is optional | `x: MyStruct?`: the struct may be missing |
+| `Opt<T>` / `T?` | `MyOpt: Opt<MyStruct>`: every field is optional | `x: MyStruct?`: the struct may be missing |
 | `Mut<T>` / `T^` | `MyMut: Mut<MyStruct>`: a mutable type based on `MyStruct` | `p: Mut<MyStruct>`: mutable access to the instance (`MyStruct` must be a mutable type) |
 | `Ref<T>` | `MyRef: Ref<MyStruct>`: a reference-struct that embeds `MyStruct` | Use `Mut<T>` for reference parameters. |
 
@@ -980,7 +980,7 @@ t1: Struct1
 t2: Struct2
 
 // exact match
-if t1#type = Struct2
+if t1.#type = Struct2
 if t1.#type = t2.#type
 
 // match expression
@@ -989,13 +989,13 @@ match t1
     s2: Struct2 -> ...
 
 // implements / castable
-if t1.#type is Struct2
-if t1.#type is t2.#type
+if t1 is Struct2
+if t1 is t2.#type
 ```
 
 | .NET emits | .NET imports |
 | -- | -- |
-| An exact match becomes `t1.GetType() == typeof(Struct2)`, `is` a C# `is` type test (or `IsAssignableFrom` for two runtime types), a `match` on types a C# `switch` with type patterns. TBD: the difference between `t1#type` and `t1.#type` (compile-time vs runtime type?); a compile-time result emits a constant. | .NET types are compared the same way; `is` also matches base classes and implemented interfaces. |
+| An exact match becomes `t1.GetType() == typeof(Struct2)`, `is` a C# `is` type test (or `IsAssignableFrom` for two runtime types), a `match` on types a C# `switch` with type patterns. A compile-time result emits a constant. | .NET types are compared the same way; `is` also matches base classes and implemented interfaces. |
 
 ---
 

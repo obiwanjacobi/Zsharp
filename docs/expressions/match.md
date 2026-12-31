@@ -14,7 +14,6 @@ a := match v
     x ->        // by variable value
     n: U8 ->    // by type (with var name)
     Str ->      // by type (without var name)
-    is Str ->   // use is? (alt) - note: `is` is an explored keyword (from C#), not decided
     s: MyStruct if s.fld1 = 20 ->  // by type with filter
     o: OtherStruct { fld1: 42, fld2: "42" } -> // by (property) prototype
     _ ->        // default (ignore) case
@@ -138,30 +137,6 @@ match a
     > 100 -> log("bigger than 100")
     I32 -> log("This int is smaller than 100 and its not 42.")
 ```
-
----
-
-> TBD
-
-Replace the `match` keyword with `is` to align other pattern matching constructions like: `c is >= 'a' and =< 'z' or >= 'A' and =< 'Z'`
-
-```C#
-a := s is
-    n: U8 -> make42(n)
-    x: MyStruct if x.field1 = 12 -> 42
-    x: MyStruct -> 0
-
-a := 42
-s := a is
-    < 10 -> "Smaller than 10"                   // `<` operator
-    >= 10 and =< 100 -> "between 10 and 100"    // logical and
-    > 100 -> "bigger than 100"                  // `>` operator
-
-// boolean result
-b := c is (>= 'a' and =< 'z') or (>= 'A' and =< 'Z')
-```
-
-? How to distinguish (parsing: both start with `var := var is ...` - only diff is the newline) between pattern matching conditional expressions (bool) and selecting a matching case (switch)?
 
 ---
 
