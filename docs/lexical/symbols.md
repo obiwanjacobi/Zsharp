@@ -15,9 +15,21 @@ Two rules govern the symbols:
 
 The parser determines the context from syntax alone, not from types.
 
-- **Positions** (type, prefix, binary, postfix, operand, pattern, statement) decide how a symbol _parses_: its arity, precedence and associativity.
+- **Positions** decide how a symbol _parses_: its arity, precedence and associativity.
 - **Zones** are areas where the lexer works differently. A zone can give a symbol its own meaning.
 - **Operand categories** (arithmetic, string, structural, type, ...) decide which _implementation_ of an operator is used. That is overloading, resolved after parsing: same concept, arity and precedence in every category. See [Operators](operators.md).
+
+### Positions
+
+| Position | Where | Example |
+| -- | -- | -- |
+| Type | After `:` in a declaration, inside `< >` type arguments, in type declarations | `p: U8?` |
+| Prefix | Directly before an operand (no space) | `-a`, `?fn(v)` |
+| Binary | Between two operands, with a space on both sides | `a + b` |
+| Postfix | Directly after an operand (no space) | `v?`, `s^` |
+| Operand | Where a name or value stands | `_`, `_id`, `_.Name` |
+| Pattern | A `match` arm or a `#` rule line: an operator may have no left operand | `# value > 0` |
+| Statement | Assignments composed around `=`, declarations, directives | `a += b`, `o :=? v`, `#module` |
 
 ### Zones
 

@@ -4677,18 +4677,3 @@ $ConstantAsValue    // readonly field (run time)
 ```
 
 Former description of `$` in [Operators](lexical/operators.md#reserved-operator-symbols): "to-string / auto-constant string checked by compiler / String formatting parameter".
-
-## Symbol Charter Positions
-
-From [Symbols](lexical/symbols.md#syntactic-contexts), before the context codes were replaced by their full names:
-
-| Position | Code | Where | Example |
-| -- | -- | -- | -- |
-| Type | `T` | After `:` in a declaration, inside `< >` type arguments, in type declarations | `p: U8?` |
-| Prefix | `Pre` | Directly before an operand (no space) | `-a`, `?fn(v)` |
-| Binary | `B` | Between two operands, with a space on both sides | `a + b` |
-| Postfix | `Post` | Directly after an operand (no space) | `v?`, `s^` |
-| Operand | `Op` | Where a name or value stands | `_`, `_id`, `_.Name` |
-| Pattern | `Pat` | A `match` arm or a `#` rule line: an operator may have no left operand | `# value > 0` |
-| Statement | `St` | Assignments composed around `=`, declarations, directives | `a += b`, `o :=? v`, `#module` |
-
