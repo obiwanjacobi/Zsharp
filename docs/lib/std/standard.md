@@ -10,7 +10,7 @@ No special magic - compiler functions are public anyway.
 
 > TBD: An idea, not decided.
 
-Integers with a width that the code chooses at compile time, as in Zig (`u27`): any number of bits, not only 8, 16, 32, 64 or 128. The width is fixed once chosen: a `UInt(27)` holds 0 to 2^27 - 1, and a result outside that range is an overflow at 27 bits. This models the exact range a value needs (see the research note [Signed and Unsigned Integers](../../parked.md#signed-and-unsigned-integers)). It is not an integer that grows with its value at runtime (like .NET `BigInteger`).
+Integers with a width that the code chooses at compile time, as in Zig (`u27`): any number of bits, not only 8, 16, 32, 64 or 128. The width is fixed once chosen: a `UInt(27)` holds 0 to 2^27 - 1, and a result outside that range is an overflow at 27 bits. This models the exact range a value needs. It is not an integer that grows with its value at runtime (like .NET `BigInteger`).
 
 A template type with a [compile-time value parameter](../../lang/templates.md#non-type-template-parameters) for the width. The value is stored in a built-in integer and the [operator functions](../../lang/functions.md#operator-functions) check every result against the width.
 

@@ -23,7 +23,7 @@ Instructions for AI agents (and anyone else) working on the Z# docs.
 
 - Argue from Z#'s own consistency: symbol families, one meaning per syntactic context, and the composition rules in the [Symbol Charter](lexical/symbols.md). Do not argue from what C# or other established languages do; familiarity is at most a secondary point.
 - A symbol may have several meanings when they are similar, or when they live in different syntactic contexts.
-- When removing text from a doc, copy it to [parked.md](parked.md) first, under a fitting heading. Nothing is deleted without a copy there.
+- When removing text from a doc, copy it to [parked.md](_parked/parked.md) first, under a fitting heading. Nothing is deleted without a copy there.
 
 ## .NET interop notes
 

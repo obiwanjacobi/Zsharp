@@ -1,6 +1,6 @@
 # Operators
 
-> See the [Symbol Charter](symbols.md) for the core concept behind each symbol and the open decisions on symbol usage.
+> See the [Symbol Charter](../lexical/symbols.md) for the core concept behind each symbol and the open decisions on symbol usage.
 
 Most operators are syntactic sugar over a set of wellknown functions.
 
@@ -235,7 +235,7 @@ To be determined:
 | Operator | Description |
 | -- | -- |
 | `\` | reserved |
-| `$` | `$name`: the name of a symbol as a string; `#$Name`: canonical string constant (see [Symbols](symbols.md#-string)) |
+| `$` | `$name`: the name of a symbol as a string; `#$Name`: canonical string constant (see [Symbols](../lexical/symbols.md#-string)) |
 | `!` | reserved (factorial?) |
 | `?.` | Safe Navigation |
 | `=>` | lambda: `(p) => body` |

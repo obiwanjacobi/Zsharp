@@ -4,7 +4,7 @@ Ideas that didn't make the cut.
 
 ## Functions
 
-> TBD: Allow local functions? and types to be made public. See also the discussion about calling public nested functions in [Fluent Functions](./lang/functions.md#Fluent-Functions) and the `.>` operator.
+> TBD: Allow local functions? and types to be made public. See also the discussion about calling public nested functions in [Fluent Functions](../../lang/functions.md#Fluent-Functions) and the `.>` operator.
 
 > TBD: Auto-Fluent syntax? `Build(p: MyStruct).>Into(target: Stream)`
 
@@ -172,7 +172,7 @@ You can use the `return` keyword in a function to exit its execution of course.
 
 ### Error Scopes
 
-For .NET Interop, we need a way to use the `try` and `catch` keywords for a block of code. Perhaps we could pin this to [Captures](capture.md)? Although both the capture and the `catch` keyword introduce an indent.
+For .NET Interop, we need a way to use the `try` and `catch` keywords for a block of code. Perhaps we could pin this to [Captures](../capture.md)? Although both the capture and the `catch` keyword introduce an indent.
 
 ```csharp
 fn: (): U8!     // can return Error
@@ -404,13 +404,13 @@ globalVar: U8 = 42  // accessible by all files in module?
 
 Yes. module-static state is accessible by all module files.
 
-From [Variables](lang/variables.md), Global Variables:
+From [Variables](../lang/variables.md), Global Variables:
 
 > TBD: in file scope or module (multiple files) scope?
 
 ### Dotted Module Names
 
-From [Use](modules/use.md). Module names can no longer contain a `.`: the folder hierarchy is the namespace hierarchy.
+From [Use](../modules/use.md). Module names can no longer contain a `.`: the folder hierarchy is the namespace hierarchy.
 
 When module names look the same:
 
@@ -433,7 +433,7 @@ When module names look the same:
 
 ### Dotted Pub Aliases
 
-From [Pub](modules/pub.md). Alias names can no longer contain a `.`: namespaces are made with folders.
+From [Pub](../modules/pub.md). Alias names can no longer contain a `.`: namespaces are made with folders.
 
 By using an alias the name of the public item can be renamed to something new. It can also be a way to simulate namespaces.
 
@@ -455,7 +455,7 @@ MyNamespace.MyFunc()
 
 ### Explicit Include of Project Modules
 
-From [Assembly](modules/assembly.md). Dropped: all compiler assets in the project folder hierarchy are included automatically.
+From [Assembly](../modules/assembly.md). Dropped: all compiler assets in the project folder hierarchy are included automatically.
 
 Here an example of an assembly that includes module1 and module2 that are compiled in this project (not external):
 
@@ -499,7 +499,7 @@ The `include` keyword includes the compiled source code module into the specifie
 
 ### Use with a File Path
 
-From [Use](modules/use.md). Dropped: folders are namespaces, so a module is referenced with its qualified (dotted) name.
+From [Use](../modules/use.md). Dropped: folders are namespaces, so a module is referenced with its qualified (dotted) name.
 
 ```csharp
 #use subdir/folder/file      // no .z extension necessary
@@ -523,7 +523,7 @@ The only difference between global and scope `module` directive is that the next
 
 ### Type Manipulation Operators
 
-From [Types](lang/types.md). Replaced by the structural operators (`<+` `<-` `<|` `<&` `<^`), see [Structural Type Construction](lang/types.md#structural-type-construction).
+From [Types](../lang/types.md). Replaced by the structural operators (`<+` `<-` `<|` `<&` `<^`), see [Structural Type Construction](../lang/types.md#structural-type-construction).
 
 The `|`, `&` and `^` operators act on the memory of a type (sort of).
 
@@ -625,7 +625,7 @@ structFn(s#offset(Struct2), 42)
 
 ### Structure Composition
 
-From [Structures](lang/structures.md). Replaced by containment for structures and inheritance for classes, see [Composition](lang/structures.md#composition).
+From [Structures](../lang/structures.md). Replaced by containment for structures and inheritance for classes, see [Composition](../lang/structures.md#composition).
 
 New structure types can be made from other structure types by the following methods:
 
@@ -693,7 +693,7 @@ The interop .NET keyword (class,record,struct) used for each case is TBD. Once a
 
 ### Struct to Record Mapping
 
-From [Reference](lang/reference.md). A structure is now a .NET `struct` and a class (`: Ref`) a .NET class.
+From [Reference](reference.md). A structure is now a .NET `struct` and a class (`: Ref`) a .NET class.
 
 | Z# | C# | Description |
 | -- | -- | -- |
@@ -702,9 +702,9 @@ From [Reference](lang/reference.md). A structure is now a .NET `struct` and a cl
 
 ### Struct Derivation
 
-Replaced: structures embed their base type, only classes derive (see [Composition](lang/structures.md#composition)). The original text:
+Replaced: structures embed their base type, only classes derive (see [Composition](../lang/structures.md#composition)). The original text:
 
-From [lang/templates.md](lang/templates.md):
+From [lang/templates.md](../lang/templates.md):
 
 ```csharp
 MyStruct
@@ -723,15 +723,15 @@ typedFn<MyStruct>(o)        // base type explicit
 typedFn<OtherStruct>(o)     // derived type explicit
 ```
 
-From [lang/templates.md](lang/templates.md):
+From [lang/templates.md](../lang/templates.md):
 
 // require specific type (or derived) with parameterless construction
 
-From [lang/interfaces.md](lang/interfaces.md):
+From [lang/interfaces.md](../lang/interfaces.md):
 
 // The interface can only be implemented on MyStruct (or derived) types.
 
-From [lang/interfaces.md](lang/interfaces.md):
+From [lang/interfaces.md](../lang/interfaces.md):
 
 Derived Types can override functions and call 'base' implementations.
 
@@ -747,21 +747,21 @@ TypeInterface<DerivedFromMyStruct>
         return MyStruct.staticFn(p)
 ```
 
-From [types/error.md](types/error.md):
+From [types/error.md](../types/error.md):
 
 The `Error` type can be used to derive from to create custom errors with extra data fields.
 
-From [types/error.md](types/error.md):
+From [types/error.md](../types/error.md):
 
     err := MyError                   // just like any struct
 
-From [lexical/symbols.md](lexical/symbols.md):
+From [lexical/symbols.md](../lexical/symbols.md):
 
 | `T` | `MyStruct: Base` derive / based on | ✅ |
 
 ### Structure Assignment by Reference
 
-From [Assignment](lang/assignment.md). Replaced: a structure is copied by value, a reference-struct by reference, and mutability is part of the type (see [Structure Assignment](lang/assignment.md#structure-assignment)).
+From [Assignment](../lang/assignment.md). Replaced: a structure is copied by value, a reference-struct by reference, and mutability is part of the type (see [Structure Assignment](../lang/assignment.md#structure-assignment)).
 
 Assigning structures works the same as scalar values but for structures only the reference is copied.
 
@@ -786,27 +786,27 @@ b := (s.fld1 = 42)
 // b = true
 ```
 
-For more on the `<=` operator, see [Structure Transformation](./structures.md#transformation-mapping).
+For more on the `<=` operator, see [Structure Transformation](../../structures.md#transformation-mapping).
 
 | .NET emits | .NET imports |
 | -- | -- |
-| TBD: Depends on whether a Z# struct becomes a .NET `struct` or a `record` class (see [Z# to .NET](../interop/dotnet.md#todo)). Copying only the reference requires a reference type; `<=` then maps to a clone (record `with`). For a .NET `struct`, plain assignment already copies. | TBD: Assigning a .NET class instance copies the reference, which matches. Assigning a .NET struct copies the value, which does not match the rule above. |
+| TBD: Depends on whether a Z# struct becomes a .NET `struct` or a `record` class (see [Z# to .NET](../../interop/dotnet.md#todo)). Copying only the reference requires a reference type; `<=` then maps to a clone (record `with`). For a .NET `struct`, plain assignment already copies. | TBD: Assigning a .NET class instance copies the reference, which matches. Assigning a .NET struct copies the value, which does not match the rule above. |
 
 ### Immutable Types TBD
 
-From [Types](lang/types.md#immutable-types). Resolved: `Imm<T>` enforces immutability.
+From [Types](../lang/types.md#immutable-types). Resolved: `Imm<T>` enforces immutability.
 
 > TBD: now that the default is immutable, this should perhaps be reconsidered.
 
 ### Conditional Assignment on .NET null
 
-From [Assignment](lang/assignment.md#conditional-assignment). .NET nullables are imported as `Opt<T>` (see [Optional Values](lang/optional.md)).
+From [Assignment](../lang/assignment.md#conditional-assignment). .NET nullables are imported as `Opt<T>` (see [Optional Values](../lang/optional.md)).
 
 Only works with `Opt<T>` values or dotnet `null` types.
 
 ### Atomic Multi-field Assignment
 
-From [Assignment](lang/assignment.md#atomic-type). Resolved: `<|=` sets several fields under one lock, a capture block holds the lock and works on the instance itself.
+From [Assignment](../lang/assignment.md#atomic-type). Resolved: `<|=` sets several fields under one lock, a capture block holds the lock and works on the instance itself.
 
 > TBD: Syntax to set multiple fields under lock?
 
@@ -827,7 +827,7 @@ s = {fld1: 42, fld2: "42"}  // Atom overrides = operator
 
 ### Capture Write-back
 
-From [Capture](lang/capture.md). Dropped: a capture block on an `Atom<T>` works on the instance itself (see [Atomic Type](lang/assignment.md#atomic-type)).
+From [Capture](../lang/capture.md). Dropped: a capture block on an `Atom<T>` works on the instance itself (see [Atomic Type](../lang/assignment.md#atomic-type)).
 
 In case of a mutable capture, it's value is written back to the original storage when the block of code is completed (thread-safe?).
 
@@ -839,15 +839,15 @@ Function-captures may want to use different mechanism to synchronize access to s
 
 ### Atom Disposal
 
-From [Assignment](lang/assignment.md#atomic-type). Replaced: `Lock()` returns a scope that unlocks when disposed.
+From [Assignment](../lang/assignment.md#atomic-type). Replaced: `Lock()` returns a scope that unlocks when disposed.
 
 `Atom<T>` implements IDisposable and unlocks automatically on destruction when going out of scope.
 
 ### Other Uses of `use`
 
-The `use` keyword now disposes an `IDisposable` (see [Use](lang/defer.md#use)). The `#use` directive is unchanged. The other uses of `use` that were explored:
+The `use` keyword now disposes an `IDisposable` (see [Use](defer.md#use)). The `#use` directive is unchanged. The other uses of `use` that were explored:
 
-From [lang/defer.md](lang/defer.md):
+From [lang/defer.md](defer.md):
 
 > TBD: can the whole `defer` mechanism be replaced by simply following the C# `using` (IDispose) mechanism? How useful is `defer` in a Garbage-Collected language?
 
@@ -869,7 +869,7 @@ use
 // execute use block
 ```
 
-From [lexical/keywords.md](lexical/keywords.md):
+From [lexical/keywords.md](../lexical/keywords.md):
 
 > TBD: `use` keyword to bring other things in scope besides modules.
 
@@ -889,11 +889,11 @@ use s
 fld1 = 42   // MyStruct.fld1 of s
 ```
 
-From [lexical/keywords.md](lexical/keywords.md):
+From [lexical/keywords.md](../lexical/keywords.md):
 
 | `use` | inline module imports? IDisposable wrapper?
 
-From [lang/functions.md](lang/functions.md):
+From [lang/functions.md](../lang/functions.md):
 
 use s       // use 'use' keyword
     .fn1()  // continue with indent
@@ -902,13 +902,13 @@ use s       // use 'use' keyword
     .fn4()
 ```
 
-From [lang/functions.md](lang/functions.md):
+From [lang/functions.md](../lang/functions.md):
 
 // use / with
 use c
 with c
 
-From [lang/variables.md](lang/variables.md):
+From [lang/variables.md](../lang/variables.md):
 
 with x
     ...
@@ -916,34 +916,34 @@ with x
 use x
     ...
 
-From [modules/use.md](modules/use.md):
+From [modules/use.md](../modules/use.md):
 
     use mod1        // load at runtime?
 
-From [modules/use.md](modules/use.md):
+From [modules/use.md](../modules/use.md):
 
 Does loading at runtime (`use`) require the containing function to have an `Err<T>` return type? Will the program be aborted when the module is not found or can it be handled gracefully? (yes)
 
-From [lang/assignment.md](lang/assignment.md):
+From [lang/assignment.md](../lang/assignment.md):
 
 `Lock()` returns a scope (`IDisposable`) that unlocks the atom when it is disposed at the end of the scope.
 
 ### Lock and Floating Disposables
 
-Resolved: `use a.Lock(500)` unlocks, `Lock()` returns an error on timeout, and a disposable value must be disposed, stored, passed on or ignored explicitly (see [Use](lang/defer.md#use)).
+Resolved: `use a.Lock(500)` unlocks, `Lock()` returns an error on timeout, and a disposable value must be disposed, stored, passed on or ignored explicitly (see [Use](defer.md#use)).
 
-From [lang/assignment.md](lang/assignment.md):
+From [lang/assignment.md](../lang/assignment.md):
 
 a.Lock(500)         // mandatory timeout
 defer a.Unlock()    // defer keyword
 
 use a.Lock(500)     // explicit IDisposable scope
 
-From [lang/assignment.md](lang/assignment.md):
+From [lang/assignment.md](../lang/assignment.md):
 
 > TBD: What does `Lock()` do when the timeout expires?
 
-From [lang/defer.md](lang/defer.md):
+From [lang/defer.md](defer.md):
 
 > TBD: can the compiler figure out what disposable resources are left 'floating' when it exits the function and automatically clean those up?
 
@@ -951,7 +951,7 @@ From [lang/defer.md](lang/defer.md):
 
 ### Volatile Memory Fences
 
-From [Assignment](lang/assignment.md#volatile). Resolved: the .NET memory model, see [Volatile](lang/assignment.md#volatile).
+From [Assignment](../lang/assignment.md#volatile). Resolved: the .NET memory model, see [Volatile](../lang/assignment.md#volatile).
 
 > TBD: Memory Fences! => default .NET
 
@@ -963,20 +963,20 @@ Implemented with the `Volatile` dotnet class.
 
 ### Array Literal Syntax
 
-From [Array](types/array.md). Resolved: creating data uses `()`, indexing and ranges use `[]`. The array literals in array.md were changed from `[1, 2, 3]` to `(1, 2, 3)`.
+From [Array](../types/array.md). Resolved: creating data uses `()`, indexing and ranges use `[]`. The array literals in array.md were changed from `[1, 2, 3]` to `(1, 2, 3)`.
 
 Should creating data use the same operator/syntax as indexing?
 Introduce a syntax difference between indexing/ranges `[]` and making data `()`?
 
 ### Array Size and Storage
 
-From [Array](types/array.md). Replaced: an array stays close to the .NET array (`T[]`): the size is set at creation, the elements are on the heap. Fixed-size inline arrays are a TBD in [Non-Type Template Parameters](lang/templates.md#non-type-template-parameters). The replaced text:
+From [Array](../types/array.md). Replaced: an array stays close to the .NET array (`T[]`): the size is set at creation, the elements are on the heap. Fixed-size inline arrays are a TBD in [Non-Type Template Parameters](../lang/templates.md#non-type-template-parameters). The replaced text:
 
 An array has a fixed size, determined at compile time that cannot be changed: the array cannot be made larger or smaller. All its data is stored on the stack (or in the global segment).
 
 ### Appending to an Array
 
-From [Array](types/array.md). Replaced: an array has a fixed size; `<+=` / `<-=` are a compile error on an array, `+=` adds to each element. The replaced text:
+From [Array](../types/array.md). Replaced: an array has a fixed size; `<+=` / `<-=` are a compile error on an array, `+=` adds to each element. The replaced text:
 
 ```csharp
 // Array Initializers
@@ -990,7 +990,7 @@ i := 5       // now its okay?
 
 ### Slice Type
 
-From [Array](types/array.md), [Range](types/range.md) and [Pointers](lang/pointers.md). Replaced: `Slice` is a compiler intrinsic that returns a .NET `Span<T>` / `ReadOnlySpan<T>`; there is no `Slice<T>` type. Unequal range assignments: compile error when the lengths are known, .NET behavior otherwise. The replaced text:
+From [Array](../types/array.md), [Range](../types/range.md) and [Pointers](pointers.md). Replaced: `Slice` is a compiler intrinsic that returns a .NET `Span<T>` / `ReadOnlySpan<T>`; there is no `Slice<T>` type. Unequal range assignments: compile error when the lengths are known, .NET behavior otherwise. The replaced text:
 
 The resulting type of a Range operation is a `Slice`. A slice is a view into the original array bounded by the range that created it. It is continuous and sequential, just like an array. Think of it as a subset.
 
@@ -1021,7 +1021,7 @@ Slice<T>
 
 ### Array Pointers and Read-only
 
-From [Array](types/array.md). Parked as is.
+From [Array](../types/array.md). Parked as is.
 
 To avoid copying over the complete array for a function call, it has to be passed by reference (pointer).
 
@@ -1037,7 +1037,7 @@ arrayFn(arr.Ptr())
 
 | .NET emits | .NET imports |
 | -- | -- |
-| TBD: A .NET `T[]` is already a reference, so passing it does not copy the elements. Is `Ptr<Array<T>>` a `ref T[]`, or a `Span<T>` (see [Pointer to Arrays](lang/pointers.md#pointer-to-arrays))? | TBD: A `ref T[]` parameter as `Ptr<Array<T>>`? |
+| TBD: A .NET `T[]` is already a reference, so passing it does not copy the elements. Is `Ptr<Array<T>>` a `ref T[]`, or a `Span<T>` (see [Pointer to Arrays](pointers.md#pointer-to-arrays))? | TBD: A `ref T[]` parameter as `Ptr<Array<T>>`? |
 
 ---
 
@@ -1060,7 +1060,7 @@ arr2 := arr.SetAt(i, 42)    // returns a new array with changed value at index '
 
 ### Indexing as a Function
 
-From [Array](types/array.md). Parked as is.
+From [Array](../types/array.md). Parked as is.
 
 Creating data uses `()` (for arrays and lists), indexing and ranges use `[]`.
 
@@ -1092,7 +1092,7 @@ Are spans the single way to return references into an array (or list)? Overhead 
 
 ### Range Syntax
 
-From [Range](types/range.md). Resolved: `[a..b]` is an index range (selects), `(a..b)` is a number sequence (makes data). The replaced text:
+From [Range](../types/range.md). Resolved: `[a..b]` is an index range (selects), `(a..b)` is a number sequence (makes data). The replaced text:
 
 ## Syntax
 
@@ -1189,14 +1189,14 @@ other := (1..6]      // 1 is excl, 6 is incl
 
 https://www.cuemath.com/algebra/interval-notation
 
-From [Symbol Charter](lexical/symbols.md):
+From [Symbol Charter](../lexical/symbols.md):
 
 | `Pre` | `-a` negate, `-[0..5]` reversed range | ✅ |
 | `D` | `[0..10 / 2]` range step | ✅ divide the range into steps |
 `x in [0..9]`
 | `D` | `(0..10)` range in list syntax | ✅ No collision now the cascade is gone: `..` always means range. |
 
-From [Range](types/range.md), Range Type (index ranges have no step):
+From [Range](../types/range.md), Range Type (index ranges have no step):
 
 ```csharp
 Range
@@ -1205,7 +1205,7 @@ Range
     step: U32 = 1
 ```
 
-From [Flow](lang/flow.md):
+From [Flow](../lang/flow.md):
 
 ```csharp
 // or using step?
@@ -1214,9 +1214,9 @@ loop n in (0..5:-1)
 
 ### Negative Steps
 
-Dropped: a step is always positive, reverse a sequence with `-(…)` (see [Range](types/range.md#step)).
+Dropped: a step is always positive, reverse a sequence with `-(…)` (see [Range](../types/range.md#step)).
 
-From [types/range.md](types/range.md):
+From [types/range.md](../types/range.md):
 
 ```csharp
 // forward
@@ -1230,19 +1230,19 @@ From [types/range.md](types/range.md):
 
 If no step is specified it is always 1. This means that non-normalized ranges with start > end, will not iterate - a behavior that is most useful/common/expected I think.
 
-From [lang/flow.md](lang/flow.md):
+From [lang/flow.md](../lang/flow.md):
 
 // or using step
 loop n in (5..0 / -1)
     ...
 
-From [lexical/symbols.md](lexical/symbols.md):
+From [lexical/symbols.md](../lexical/symbols.md):
 
 | ✅ divide the sequence into steps. Not on index ranges (for now). |
 
 ### Variable Number of Parameters
 
-From [Functions](lang/functions.md#variable-number-of-parameters). Resolved: `Params<T>` with separate arguments and `...` spread, emitted as `params ReadOnlySpan<T>`.
+From [Functions](../lang/functions.md#variable-number-of-parameters). Resolved: `Params<T>` with separate arguments and `...` spread, emitted as `params ReadOnlySpan<T>`.
 
 Not really supported but you can fake it with an Array: all of same type. For .NET interop an `Any` (object) type is available.
 
@@ -1270,32 +1270,32 @@ varFunc(42, 1, 3.14, "42")
 
 ### Deconstruct with Ref Parameters
 
-Resolved: `deconstruct` is self-bound and uses `Out<T>` parameters (see [Deconstructing a Structure](lang/assignment.md#deconstructing-a-structure)).
+Resolved: `deconstruct` is self-bound and uses `Out<T>` parameters (see [Deconstructing a Structure](../lang/assignment.md#deconstructing-a-structure)).
 
-From [lang/assignment.md](lang/assignment.md):
+From [lang/assignment.md](../lang/assignment.md):
 
 ```csharp
 //  override the function name for deconstruct (overloads)
 deconstruct: (fld1: Ref<U8>, fld2: Ref<Str>)
 ```
 
-From [lang/assignment.md](lang/assignment.md):
+From [lang/assignment.md](../lang/assignment.md):
 
 | TBD: A custom `deconstruct` becomes a `Deconstruct` method with `out` parameters for the `Ref<T>` parameters. Deconstructing by field name is resolved at compile time and has no .NET form. | TBD: .NET types with a `Deconstruct` method (records, tuples) deconstruct in order. Can they also deconstruct by name? |
 
-From [lang/types.md](lang/types.md):
+From [lang/types.md](../lang/types.md):
 
 | `Out<T>` | Out parameter (TBD) Use `Mut<T>` as out parameter? |
 
 ### Type and Variable Mutability
 
-Replaced: the type decides field mutability (`Mut` marker), the variable decides reassignment (`=^`), parameters never copy (see [Structure Assignment](lang/assignment.md#structure-assignment) and [Mutability](lang/structures.md#mutability)).
+Replaced: the type decides field mutability (`Mut` marker), the variable decides reassignment (`=^`), parameters never copy (see [Structure Assignment](../lang/assignment.md#structure-assignment) and [Mutability](../lang/structures.md#mutability)).
 
-From [lang/assignment.md](lang/assignment.md):
+From [lang/assignment.md](../lang/assignment.md):
 
 ### Structure Assignment
 
-The mutability of structures and reference-structs is part of their type (see [Type Manipulation](types.md#type-manipulation)): `MyStruct` is immutable, `Mut<MyStruct>` (`MyStruct^`) is its mutable counterpart. For scalar values, including custom data types, mutability is tracked on the variable.
+The mutability of structures and reference-structs is part of their type (see [Type Manipulation](../types.md#type-manipulation)): `MyStruct` is immutable, `Mut<MyStruct>` (`MyStruct^`) is its mutable counterpart. For scalar values, including custom data types, mutability is tracked on the variable.
 
 Assigning (`=`) a structure copies its value. Assigning a reference-struct copies the reference: both variables refer to the same instance. As long as the type is immutable, this difference cannot be observed, so `=` works the same for both.
 
@@ -1331,7 +1331,7 @@ m :<=^ s
 i: MyStruct = m     // ok: mutable to immutable
 ```
 
-For a reference-struct, mutable to immutable gives a read-only view on the same instance: the instance cannot be changed through the immutable variable, but changes made through the mutable variable are visible. Use `<=` for an immutable copy, or `Imm<T>` to enforce immutability (see [Immutable Types](types.md#immutable-types)).
+For a reference-struct, mutable to immutable gives a read-only view on the same instance: the instance cannot be changed through the immutable variable, but changes made through the mutable variable are visible. Use `<=` for an immutable copy, or `Imm<T>` to enforce immutability (see [Immutable Types](../types.md#immutable-types)).
 
 ```csharp
 m :<=^ r                    // mutable reference-struct
@@ -1351,13 +1351,13 @@ fnMut: (p: MyStruct^)
 fnMut(m)            // error! pass a reference (Ref<T>) or copy explicitly
 ```
 
-For more on the `<=` operator, see [Structure Transformation](./structures.md#transformation-mapping).
+For more on the `<=` operator, see [Structure Transformation](../../structures.md#transformation-mapping).
 
 | .NET emits | .NET imports |
 | -- | -- |
 | A structure assignment is a .NET `struct` copy, a reference-struct assignment a reference copy. `<=` on a structure is emitted as a plain .NET `struct` copy; on a reference-struct it creates a new instance (of the mutable type with `^`) with the fields copied. | A .NET `struct` is copied and a .NET class is assigned by reference, as with Z# structures and reference-structs. An imported .NET `struct` with fields that are not `readonly` is a mutable type. An immutable version of it is a new Z# type. |
 
-From [lang/assignment.md](lang/assignment.md):
+From [lang/assignment.md](../lang/assignment.md):
 
 ```csharp
 Struct: Mut     // mutable struct type
@@ -1387,11 +1387,11 @@ fnImm(v)        // imlicit copy!
 fnImm(p <= v)   // use copy op?
 ```
 
-From [lang/structures.md](lang/structures.md):
+From [lang/structures.md](../lang/structures.md):
 
-`Ref<T>` makes a reference-struct with the fields of a structure. The reference-struct has no relation to the structure (see [Type Manipulation](types.md#type-manipulation)). Fields can be added:
+`Ref<T>` makes a reference-struct with the fields of a structure. The reference-struct has no relation to the structure (see [Type Manipulation](../types.md#type-manipulation)). Fields can be added:
 
-From [lang/types.md](lang/types.md):
+From [lang/types.md](../lang/types.md):
 
 A wrapper type means something different depending on where it is used. In a type definition (`:`) it transforms the type. In a declaration it modifies how the value is used.
 
@@ -1401,11 +1401,11 @@ A wrapper type means something different depending on where it is used. In a typ
 | `Mut<T>` / `T^` | `MyMut: Mut<MyStruct>`: every field is mutable | `x: Mut<MyStruct>`: the variable is mutable |
 | `Ref<T>` | `MyRef: Ref<MyStruct>`: a reference type with the fields of `MyStruct` | `p: Ref<MyStruct>`: the value is passed or held by reference |
 
-From [lang/types.md](lang/types.md):
+From [lang/types.md](../lang/types.md):
 
 > The same registry provides the mutable type that `:<=^` picks. Open: how a counterpart is registered, and what happens with several candidates.
 
-From [lang/types.md](lang/types.md):
+From [lang/types.md](../lang/types.md):
 
 TODO:
 - How is `Mut<T>` placed on a struct to make its member mutable?
@@ -1413,15 +1413,15 @@ TODO:
 - How to make an immutable var to a mutable struct?
 - How to make a mutable var to an immutable struct?
 
-From [lang/types.md](lang/types.md):
+From [lang/types.md](../lang/types.md):
 
 | Erases `Mut<T>` and emit `T`: a `Mut` field becomes a plain field, an immutable field becomes `readonly`; nested positions (`List<Mut<T>>`, parameters, return types) get a `MutableAttribute` attribute. | A .NET field that is not `readonly` is `Mut`; a property is `Mut` when it has a setter. |
 
-From [lexical/symbols.md](lexical/symbols.md):
+From [lexical/symbols.md](../lexical/symbols.md):
 
 | Value/type modifier | `! ? ^` after `=` | Wrap the assigned value: `=?` Opt, `=!` Err, `=^` Mut |
 
-From [lang/functions.md](lang/functions.md):
+From [lang/functions.md](../lang/functions.md):
 
 ### Mutable Parameters
 
@@ -1435,9 +1435,9 @@ immFn: (p: ^U8)
 
 ### Mutability Sweep
 
-Replaced by the type/variable mutability model (see [Structure Assignment](lang/assignment.md#structure-assignment)).
+Replaced by the type/variable mutability model (see [Structure Assignment](../lang/assignment.md#structure-assignment)).
 
-From [lang/assignment.md](lang/assignment.md):
+From [lang/assignment.md](../lang/assignment.md):
 
 ```C#
 MyStruct
@@ -1447,11 +1447,11 @@ s: Mut<MyStruct>
 s.field1 = 42
 ```
 
-From [lang/assignment.md](lang/assignment.md):
+From [lang/assignment.md](../lang/assignment.md):
 
 | TBD: A swap through temporaries, like C# `(x, y) = (y, x)`. Is an anonymous struct created, or is it optimized away? | n/a |
 
-From [lang/structures.md](lang/structures.md):
+From [lang/structures.md](../lang/structures.md):
 
 MutStruct: Mut<ImmStruct>       // mutable structure that embeds ImmStruct
 MutRefStruct: Ref<ImmStruct>    // reference-struct that embeds ImmStruct
@@ -1460,7 +1460,7 @@ MyDerived: Mut<MyRefStruct>     // mutable reference-struct derived from MyRefSt
 
 Embedded fields take the mutability of the embedding type. A reference-struct derives only from a reference-struct with the same mutability (for now).
 
-From [lang/structures.md](lang/structures.md):
+From [lang/structures.md](../lang/structures.md):
 
 ```csharp
 MyStruct
@@ -1471,7 +1471,7 @@ s = Mut<MyStruct> =      // mutable
     fld1 = 42
     fld2 = "42"
 
-From [lang/types.md](lang/types.md):
+From [lang/types.md](../lang/types.md):
 
 > TBD: Can single fields be marked `Mut` in an immutable type (see below)?
 
@@ -1482,7 +1482,7 @@ MyStruct
     fld2: Mut<Str>
 ```
 
-From [lang/types.md](lang/types.md):
+From [lang/types.md](../lang/types.md):
 
 ```csharp
 // mutable struct
@@ -1497,7 +1497,7 @@ ImmStruct: Imm<MyStruct>
 //   fld2: Str
 ```
 
-From [lang/types.md](lang/types.md):
+From [lang/types.md](../lang/types.md):
 
 // an mutable version of MyStruct
 MutStruct: Mut<MyStruct>
@@ -1505,30 +1505,30 @@ MutStruct: Mut<MyStruct>
 //   fld1: Mut<U8>
 //   fld2: Mut<Str>
 
-From [lang/types.md](lang/types.md):
+From [lang/types.md](../lang/types.md):
 
 // make type writable
 MyReadOnlyStruct: Mut<MyStruct>
 MyReadOnlyStruct: MyStruct^
 
-From [lang/functions.md](lang/functions.md):
+From [lang/functions.md](../lang/functions.md):
 
 s := Mut<MyStruct>
     ...
 
 a := s.constFn(42)
 
-From [lang/functions.md](lang/functions.md):
+From [lang/functions.md](../lang/functions.md):
 
 There is no other way of passing parameters to functions than by value. That means, that the parameter value is _copied_ from the caller site into the context of the function.
 
-From [lang/functions.md](lang/functions.md):
+From [lang/functions.md](../lang/functions.md):
 
 That also means that if a parameter is to be passed by reference, an explicit pointer to that value has to be constructed and passed to the function.
 
 > The compiler can still use an immutable reference for optimizations. The by-value model is how you should think about it.
 
-From [lang/variables.md](lang/variables.md):
+From [lang/variables.md](../lang/variables.md):
 
 > TBD: Is there a difference between immutable variables and function parameter that are immutable?
 
@@ -1557,23 +1557,23 @@ Do we need different syntax (or type) for that?
 
 ### Field Store and Import Mutability
 
-Resolved: imported .NET types with writable members are `Mut` types with individual read-only members (see [Assignment](lang/assignment.md)).
+Resolved: imported .NET types with writable members are `Mut` types with individual read-only members (see [Assignment](../lang/assignment.md)).
 
-From [lang/assignment.md](lang/assignment.md):
+From [lang/assignment.md](../lang/assignment.md):
 
-| TBD: A field store on the struct instance. | TBD: Assigning to a .NET property calls its setter (`set_` prefix, see [Z# to .NET](../interop/dotnet.md)). Are imported .NET fields and properties always `Mut`, or only when they have a setter / are not `readonly`? |
+| TBD: A field store on the struct instance. | TBD: Assigning to a .NET property calls its setter (`set_` prefix, see [Z# to .NET](../../interop/dotnet.md)). Are imported .NET fields and properties always `Mut`, or only when they have a setter / are not `readonly`? |
 
-From [lang/types.md](lang/types.md):
+From [lang/types.md](../lang/types.md):
 
 | A .NET field that is not `readonly` is `Mut`; a property is `Mut` when it has a setter. |
 
-From [lang/structures.md](lang/structures.md):
+From [lang/structures.md](../lang/structures.md):
 
 | A .NET type with fields that are not `readonly` is a `Mut` type. |
 
 ### Spread Argument Count
 
-From [Assignment](lang/assignment.md#deconstructing-function-parameters). Resolved: more items than parameters is a compile error, unless the last parameter is a `Params<T>`.
+From [Assignment](../lang/assignment.md#deconstructing-function-parameters). Resolved: more items than parameters is a compile error, unless the last parameter is a `Params<T>`.
 
 ```C#
 // what if the param count does not match array item count?
@@ -1581,7 +1581,7 @@ From [Assignment](lang/assignment.md#deconstructing-function-parameters). Resolv
 
 ### Structures Cleanup
 
-From [structures.md](lang/structures.md). Replaced by containment (structures are not substitutable), `...` deconstruction, `()` for lists and `{}` for structures, and the mutability model (`Mut` types, `=^` variables).
+From [structures.md](../lang/structures.md). Replaced by containment (structures are not substitutable), `...` deconstruction, `()` for lists and `{}` for structures, and the mutability model (`Mut` types, `=^` variables).
 
 A name and a set of fields is required in order to define a structure. Structures (that do not derive) cannot be empty - have no fields.
 
@@ -1603,9 +1603,9 @@ fld1, fld2 := ...a       // spread operator?
 
 ### Field Lists
 
-Replaced by [Field Lists](lang/structures.md#field-lists): in order, by name or mixed; `{ }` takes the expected type; the block form only in declarations.
+Replaced by [Field Lists](../lang/structures.md#field-lists): in order, by name or mixed; `{ }` takes the expected type; the block form only in declarations.
 
-From [structures.md](lang/structures.md), instances:
+From [structures.md](../lang/structures.md), instances:
 
 ```csharp
 // syntax?
@@ -1615,7 +1615,7 @@ fn(MyStruct
     field2 = "42")
 ```
 
-From [structures.md](lang/structures.md), Tables:
+From [structures.md](../lang/structures.md), Tables:
 
 > Find a way to allow to easily define tables of data using struct types in an array.
 
@@ -1626,11 +1626,11 @@ If we allow this, then we can also move towards easy structure instantiation (al
 // or any combination of these??
 ```
 
-From [structures.md](lang/structures.md), Anonymous Structures:
+From [structures.md](../lang/structures.md), Anonymous Structures:
 
 > We want to line up the syntax (and semantics) with the parameters of a function call. Adopting a global rule that 'field-lists' (tuples, function params, deconstructs etc) can be build in-order or named or a combination (see function parameters). Array initialization too? `arr = (1, 2, 3, 4)` - has no field names!
 
-From [functions.md](lang/functions.md), Parameter Containers:
+From [functions.md](../lang/functions.md), Parameter Containers:
 
 ```csharp
 a := { s := "42", p := 42 }
@@ -1638,7 +1638,7 @@ a := { s := "42", p := 42 }
 
 ### Map Literals and .NET Construction
 
-Replaced by indexer entries in a [field list](lang/structures.md#field-lists) (`{ ["k"] = 1 }`) and .NET construction by name.
+Replaced by indexer entries in a [field list](../lang/structures.md#field-lists) (`{ ["k"] = 1 }`) and .NET construction by name.
 
 From map.md:
 
@@ -1703,7 +1703,7 @@ From interop/zsharp.md:
 
 ### Embedding as a Part
 
-Replaced by [Embedding](lang/structures.md#embedding): `_` copies the field definitions; the embedded type is gone after the definition. Name the field to refer to it as a whole. Unions (shared memory) in structures parked.
+Replaced by [Embedding](../lang/structures.md#embedding): `_` copies the field definitions; the embedded type is gone after the definition. Name the field to refer to it as a whole. Unions (shared memory) in structures parked.
 
 From structures.md, Embedding:
 
@@ -1745,7 +1745,7 @@ From types.md, Structural Type Construction .NET table:
 
 ### Closed Types and Record Emit
 
-Replaced by the `Open` marker ([Inheritance](lang/structures.md#inheritance)) and the `Id` marker ([Equality](lang/structures.md#equality)).
+Replaced by the `Open` marker ([Inheritance](../lang/structures.md#inheritance)) and the `Id` marker ([Equality](../lang/structures.md#equality)).
 
 From structures.md, Reference-structs:
 
@@ -1772,7 +1772,7 @@ ClosedDerived: MyStruct
 
 ### Record Mentions
 
-Outdated: a structure is a .NET `struct`, a reference-struct a class (see [Reference-structs](lang/structures.md#reference-structs)).
+Outdated: a structure is a .NET `struct`, a reference-struct a class (see [Reference-structs](../lang/structures.md#reference-structs)).
 
 From types.md, Type Constructors:
 
@@ -1966,7 +1966,7 @@ TBD: `s[name]` through reflection or a generated lookup?
 
 ### Reference Sub-structures
 
-Replaced: a nested type is referenced as `Outer.Nested`. Brought back as a [member reference](lang/types.md#member-references) in Field Indexing.
+Replaced: a nested type is referenced as `Outer.Nested`. Brought back as a [member reference](../lang/types.md#member-references) in Field Indexing.
 
 From structures.md, Field Indexing:
 
@@ -1985,7 +1985,7 @@ sub : Struct#nested
 
 ## Anonymous Structures Emit
 
-From [structures.md](lang/structures.md#anonymous-structures). Resolved: emitted as `ValueTuple` (as C#), positional, names inferred from variables, always immutable.
+From [structures.md](../lang/structures.md#anonymous-structures). Resolved: emitted as `ValueTuple` (as C#), positional, names inferred from variables, always immutable.
 
 > `.NET` makes a distinction between (two types of) tuples and anonymous types - Z# does not. We do need to choose how Z# is going to leverage these .NET Tuples in the code generation.
 
@@ -1998,7 +1998,7 @@ x.Item1 // Error: Item1 does not exist
 
 ## Transformation (Mapping)
 
-From [structures.md](lang/structures.md#transformation-mapping). Replaced: `<=` maps by name for the easy cases; anything custom is a conversion function called by name. Kept here as a starting point for a mapping library.
+From [structures.md](../lang/structures.md#transformation-mapping). Replaced: `<=` maps by name for the easy cases; anything custom is a conversion function called by name. Kept here as a starting point for a mapping library.
 
 > TBD
 
@@ -2104,7 +2104,7 @@ MapStruct1Struct2: Transform<Struct1, Struct2>
     #Struct1 <=> #Struct2
 ```
 
-If no mapping rule structure is defined the field names are matched on a 1:1 basis in both directions using [Identifier](..\lexical\identifiers.md) name matching rules.
+If no mapping rule structure is defined the field names are matched on a 1:1 basis in both directions using [Identifier](../lexical/identifiers.md) name matching rules.
 
 | .NET emits | .NET imports |
 | -- | -- |
@@ -2112,7 +2112,7 @@ If no mapping rule structure is defined the field names are matched on a 1:1 bas
 
 ## Dependent Field Validation
 
-Replaced by [Field Validation](lang/structures.md#field-validation): `#` rule lines, a generated static validation function called before any state change, failure is an `Error`; the same mechanism for data type constraints and parameters.
+Replaced by [Field Validation](../lang/structures.md#field-validation): `#` rule lines, a generated static validation function called before any state change, failure is an `Error`; the same mechanism for data type constraints and parameters.
 
 From structures.md:
 
@@ -2201,7 +2201,7 @@ TBD: a static factory method (`Create`) as a type constructor function: the rule
 
 From structures.md:
 
-> TBD: the name and call syntax of the validation function (static type functions are TBD, see [Functions](functions.md)).
+> TBD: the name and call syntax of the validation function (static type functions are TBD, see [Functions](../functions.md)).
 
 From functions.md, Type Bound (Self):
 
@@ -2217,7 +2217,7 @@ boundFn: (self: MyStruct)(p: U8)
 
 ## Inline Hierarchical Data
 
-Merged into the "Declarative code" TBD in [functions.md](lang/functions.md#tbd).
+Merged into the "Declarative code" TBD in [functions.md](../lang/functions.md#tbd).
 
 From structures.md:
 
@@ -2229,7 +2229,7 @@ This is different from literal `@Xml` compiler extension code. This is about wri
 
 ## Interfaces
 
-Replaced by the rewrite of [interfaces.md](lang/interfaces.md): always a .NET interface, implicit implementation, used as restriction or value (`<=` copy for structures), `match` for runtime tests, functions without `self` are type functions, fields allowed, default implementations. Behavior/contracts and traits parked here. The old text:
+Replaced by the rewrite of [interfaces.md](../lang/interfaces.md): always a .NET interface, implicit implementation, used as restriction or value (`<=` copy for structures), `match` for runtime tests, functions without `self` are type functions, fields allowed, default implementations. Behavior/contracts and traits parked here. The old text:
 
 ### Function Interface
 
@@ -2463,13 +2463,13 @@ fnContract: (p: Str): I32
 
 The compiler could generate additional (test) code to enforce the rules.
 Pre-conditions would be parameter validation and post-conditions would be an unit test.
-See also [Parameter Validation in Functions](functions.md#parameter-validation).
+See also [Parameter Validation in Functions](../functions.md#parameter-validation).
 
 It is much harder to define the behavior of a function it has on state or the logical relation of it's return values.
 
 ## Templates
 
-From [templates.md](lang/templates.md). Resolved: compile-time values in `( )` with `#`, types in `< >`; rule lines for metadata restrictions; CRTP on a reference-struct.
+From [templates.md](../lang/templates.md). Resolved: compile-time values in `( )` with `#`, types in `< >`; rule lines for metadata restrictions; CRTP on a reference-struct.
 
 As well as
 
@@ -2571,11 +2571,11 @@ s2 := transform(t, s1)
 
 ## Compile-time Types
 
-Resolved: own `Meta*` compile-time types (`MetaProperty<T, V>`, `MetaFn`), only for `#` parameters; runtime reflection through a library function. See [Compile-time Types](lang/types.md#compile-time-types).
+Resolved: own `Meta*` compile-time types (`MetaProperty<T, V>`, `MetaFn`), only for `#` parameters; runtime reflection through a library function. See [Compile-time Types](../lang/types.md#compile-time-types).
 
-> TBD: A field as a template parameter (probably yes), a special case of a code template parameter: code written once that works on a field chosen by the caller, using a compile-time field reference (see [Field Indexing](structures.md#field-indexing)).
+> TBD: A field as a template parameter (probably yes), a special case of a code template parameter: code written once that works on a field chosen by the caller, using a compile-time field reference (see [Field Indexing](../structures.md#field-indexing)).
 
-> TBD: The compile-time form `s[MyStruct#fld2]` is for a field as a template parameter (see [Templates](templates.md#code-template-parameters-inlining)).
+> TBD: The compile-time form `s[MyStruct#fld2]` is for a field as a template parameter (see [Templates](../templates.md#code-template-parameters-inlining)).
 
 From templates.md (covered by inference from a restriction; unapplied templates are not allowed):
 
@@ -2618,7 +2618,7 @@ From templates.md, Code Template Parameters (resolved: runtime function called d
 
 > TBD
 
-Have a code block be substituted for a (non-type) template parameter: a [`MetaFn`](types.md#compile-time-types). Depends on `Fn<>` (see [Functions](functions.md)).
+Have a code block be substituted for a (non-type) template parameter: a [`MetaFn`](../types.md#compile-time-types). Depends on `Fn<>` (see [Functions](../functions.md)).
 For that we need a compile-time code reference / function pointer.
 
 The goal is to insert code into a template that is compiled as a new whole. The function will (probably) be inserted into the template instantiation as a local function.
@@ -2640,7 +2640,7 @@ repeat(42, doThisFn)
 
 ## Functions: Parameters, Returns and Overriding
 
-From [functions.md](lang/functions.md). Resolved: `#` overloads for literals; `Mut<T>` is the ref parameter (also for scalars), `Ref` only defines reference-structs; anonymous structures `{ }` for multiple return values; `_ := fn()` to ignore a result; functions are not virtual by default.
+From [functions.md](../lang/functions.md). Resolved: `#` overloads for literals; `Mut<T>` is the ref parameter (also for scalars), `Ref` only defines reference-structs; anonymous structures `{ }` for multiple return values; `_ := fn()` to ignore a result; functions are not virtual by default.
 
 > TBD: What about dotnet _out_ and _ref_ parameters?
 
@@ -2864,7 +2864,7 @@ Here is the full syntax of a function:
 functionName: InterfaceName |captures|<template>(parameters): returnType
 ```
 
-`functionName`: (optional) All functions except lambdas (anonymous -inline- functions) have a name. Standard [Identifier](../lexical/identifiers.md) rules apply. Only lambdas do not need a name because they are declared inline at the location they're used.
+`functionName`: (optional) All functions except lambdas (anonymous -inline- functions) have a name. Standard [Identifier](../../lexical/identifiers.md) rules apply. Only lambdas do not need a name because they are declared inline at the location they're used.
 
 `InterfaceName`: (optional) When basing the type of the function of off a function interface. In that case the declaration of the `types`, `parameters` and `returnType` may be repeated for readability. The function interface name is a type name so it starts with an upper case first letter.
 
@@ -3021,7 +3021,7 @@ From lang/types.md:
 
 ### Function Type
 
-The function type `Fn<T>` is used when the type of a function is used in code but no [Function Interface](interfaces.md#Function-Interface) is available.
+The function type `Fn<T>` is used when the type of a function is used in code but no [Function Interface](../interfaces.md#Function-Interface) is available.
 
 ```csharp
 // returns a void function (fn: ())
@@ -3055,7 +3055,7 @@ From lang/capture.md:
 
 From lang/interfaces.md:
 
-> TBD: The relation between a function interface and `Fn<...>` (see [Functions](functions.md)).
+> TBD: The relation between a function interface and `Fn<...>` (see [Functions](../functions.md)).
 
 From expressions/match.md:
 
@@ -3063,7 +3063,7 @@ From expressions/match.md:
 
 ## Return Values
 
-From [functions.md](lang/functions.md#return-values). Resolved: names through an anonymous structure only; `Void` is "no value" (.NET `void`); return-position rules dropped.
+From [functions.md](../lang/functions.md#return-values). Resolved: names through an anonymous structure only; `Void` is "no value" (.NET `void`); return-position rules dropped.
 
 Named return values as implicit variables / return expression:
 
@@ -3125,7 +3125,7 @@ How to interop with actual dotnet void methods?
 
 ## Function Overloads
 
-From [functions.md](lang/functions.md#function-overloads). Replaced by a TBD: an overload set from aliases with the same name.
+From [functions.md](../lang/functions.md#function-overloads). Replaced by a TBD: an overload set from aliases with the same name.
 
 Compose overloads by combining existing functions.
 
@@ -3148,7 +3148,7 @@ A Type Constructor function can be overloaded - normal functions can only be ove
 
 ## Recursive Functions
 
-From [functions.md](lang/functions.md#recursive-functions). Resolved: no marker by default, optional `[[Recursive]]` warning, self tail calls as loops.
+From [functions.md](../lang/functions.md#recursive-functions). Resolved: no marker by default, optional `[[Recursive]]` warning, self tail calls as loops.
 
 A recursive function is a function that (eventually) calls itself.
 
@@ -3173,7 +3173,7 @@ recurseFn: (p: U8) -> U8 =      // recursive marked fun
 
 ## Function Parameters
 
-From [functions.md](lang/functions.md#parameters). The by-ref parameter is `Mut<T>`; every parameter has its own type (a shorthand collides with untyped lambda parameters).
+From [functions.md](../lang/functions.md#parameters). The by-ref parameter is `Mut<T>`; every parameter has its own type (a shorthand collides with untyped lambda parameters).
 
 ```C#
 byref: (ptr: Ptr<U8>) =     // pointer as by-ref parameter
@@ -3193,7 +3193,7 @@ add: (p1, p2: U8, p3: Str) -> U16 =
 
 ## Function Type from an Object Interface
 
-From [functions.md](lang/functions.md). Resolved: a member reference `X#member` in the signature position.
+From [functions.md](../lang/functions.md). Resolved: a member reference `X#member` in the signature position.
 
 > TBD: A function type from an object interface: `fn: InterfaceName.funcName`, `fn: InterfaceName&`?
 
@@ -3248,7 +3248,7 @@ fnOpt(opt =? a)
 
 ## Default Parameter Values
 
-From [functions.md](lang/functions.md#default-parameter-values). Parked: a capture as a default value is a flawed concept.
+From [functions.md](../lang/functions.md#default-parameter-values). Parked: a capture as a default value is a flawed concept.
 
 ```csharp
 // reference capture as default value
@@ -3258,7 +3258,7 @@ fn: (p: U8 = 42, q: U8 = x) = |x|
 
 ## Out Parameter Call Styles
 
-From [functions.md](lang/functions.md#out-parameter-call-styles). Resolved: compiler-managed call styles for `out` parameters.
+From [functions.md](../lang/functions.md#out-parameter-call-styles). Resolved: compiler-managed call styles for `out` parameters.
 
 > TBD: How an imported .NET method with `out` parameters is called: as a return value (an anonymous structure, or `Opt<T>` for `TryParse`-style methods)?
 
@@ -3277,13 +3277,13 @@ option := TryParse("42")
 // otherwise 'nothing'
 ```
 
-From [optional.md](lang/optional.md). Replaced by the call styles:
+From [optional.md](../lang/optional.md). Replaced by the call styles:
 
 All .NET Try-methods are to be wrapped in an extension method that returns an `Opt<T>`.
 
 ## Parameter Containers
 
-From [functions.md](lang/functions.md#parameter-containers). Resolved: spread of anonymous types and structures (by name, extra fields ignored), duck typing with a template, `fn#parameters` as a TBD. Parked: a map as a parameter container (a spread is expanded at compile time) and the original texts.
+From [functions.md](../lang/functions.md#parameter-containers). Resolved: spread of anonymous types and structures (by name, extra fields ignored), duck typing with a template, `fn#parameters` as a TBD. Parked: a map as a parameter container (a spread is expanded at compile time) and the original texts.
 
 Use anonymous types or Tuples, Structs and Maps (Dictionaries) as a parameter container.
 
@@ -3350,7 +3350,7 @@ Will there be an automatic overload of `fn` (using an immutable ptr to the param
 
 ## Implicit Parameters
 
-From [functions.md](lang/functions.md). Parked: context parameters (filled in implicitly at the call site). The call-site idea continues in [Implicit Arguments](lang/capture.md#implicit-arguments).
+From [functions.md](../lang/functions.md). Parked: context parameters (filled in implicitly at the call site). The call-site idea continues in [Implicit Arguments](../lang/capture.md#implicit-arguments).
 
 > TBD
 
@@ -3374,11 +3374,11 @@ fn(42, c)   // explicit
 fn(42)   // implicit
 ```
 
-> TBD For implicit parameter on the call site we can use the `with` keyword or a capture to indicate what instances to use for the implicit parameters. See also [Implicit Arguments](lang/capture.md#implicit-arguments).
+> TBD For implicit parameter on the call site we can use the `with` keyword or a capture to indicate what instances to use for the implicit parameters. See also [Implicit Arguments](../lang/capture.md#implicit-arguments).
 
 ## Parameter Inference
 
-From [functions.md](lang/functions.md). Parked. Options explored: (A) no parameter inference for named functions, only lambdas; (B) an untyped parameter `fn: (p) = ...` is shorthand for a template `fn: <#T>(p: T) = ...`; (C) infer one type from the body (unreliable). Note: `inferredFn :=` with a block body collides with `:=` (declares a variable).
+From [functions.md](../lang/functions.md). Parked. Options explored: (A) no parameter inference for named functions, only lambdas; (B) an untyped parameter `fn: (p) = ...` is shorthand for a template `fn: <#T>(p: T) = ...`; (C) infer one type from the body (unreliable). Note: `inferredFn :=` with a block body collides with `:=` (declares a variable).
 
 > TBD Can the parameters (and return type) of a function be inferred from the function body and/or the specified arguments?
 
@@ -3396,7 +3396,7 @@ inferredFn(4242)
 
 ## Overload Set from Repeated Aliases
 
-From [functions.md](lang/functions.md#function-overloads). Replaced: an overload set is an alias for a list of functions, `toString = (intToString, boolToString)`.
+From [functions.md](../lang/functions.md#function-overloads). Replaced: an overload set is an alias for a list of functions, `toString = (intToString, boolToString)`.
 
 > TBD: Compose overloads from existing functions: several (module level) aliases with the same name form an overload set. A compiler trick; not emitted.
 
@@ -3407,13 +3407,13 @@ toString = boolToString
 
 ## Event Handlers: No Support
 
-From [functions.md](lang/functions.md#event-handlers). Obsolete: events will get support.
+From [functions.md](../lang/functions.md#event-handlers). Obsolete: events will get support.
 
 No specific support for events. Use Function Interfaces and callback function pointers.
 
 ## Recursion Depth and Tail Calls
 
-From [functions.md](lang/functions.md#recursive-functions). Parked: unmarked recursion is allowed, as in C#. Options explored for the depth: a depth counter, a stack check at entry (`RuntimeHelpers.TryEnsureSufficientExecutionStack()`) returning an `Error`, or nothing. For `tail.`: never, automatically within a recursion cycle (not with a `Mut` reference to a local or an active `defer`), or opt-in `[[TailCall]]`.
+From [functions.md](../lang/functions.md#recursive-functions). Parked: unmarked recursion is allowed, as in C#. Options explored for the depth: a depth counter, a stack check at entry (`RuntimeHelpers.TryEnsureSufficientExecutionStack()`) returning an `Error`, or nothing. For `tail.`: never, automatically within a recursion cycle (not with a `Mut` reference to a local or an active `defer`), or opt-in `[[TailCall]]`.
 
 > TBD: A maximum recursion depth, for instance `[[Recursive(1000)]]`: a hidden depth counter that returns an `Error` when exceeded instead of overflowing the stack. The compiler cannot analyze the depth in general.
 
@@ -3422,7 +3422,7 @@ From [functions.md](lang/functions.md#recursive-functions). Parked: unmarked rec
 
 ## Recursive Functions Chapter
 
-From [functions.md](lang/functions.md). Parked: the whole chapter. Recursion is allowed without a marker, as in C#.
+From [functions.md](../lang/functions.md). Parked: the whole chapter. Recursion is allowed without a marker, as in C#.
 
 A recursive function is a function that (eventually) calls itself. Recursion, including mutual recursion, is allowed without a marker.
 
@@ -3449,13 +3449,13 @@ f := (n: U8) -> U8 => n * f(n - 1)      // error: f is not defined yet
 | -- | -- |
 | A normal method call. A self tail call becomes a loop. The `[[Recursive]]` decorator is not emitted. | n/a |
 
-From [compiler/options.md](compiler/options.md), Syntax Options:
+From [compiler/options.md](../compiler/options.md), Syntax Options:
 
-- warn on recursion without the `[[Recursive]]` decorator. See [Recursive Functions](../lang/functions.md#recursive-functions).
+- warn on recursion without the `[[Recursive]]` decorator. See [Recursive Functions](../../lang/functions.md#recursive-functions).
 
 ## Self Type Navigation and Conversion Table
 
-From [functions.md](lang/functions.md#self-type-conversion). Replaced: rules based on `Mut<T>`, the `^` marker, no implicit conversions and safe navigation.
+From [functions.md](../lang/functions.md#self-type-conversion). Replaced: rules based on `Mut<T>`, the `^` marker, no implicit conversions and safe navigation.
 
 #### Self Type Navigation
 
@@ -3499,9 +3499,9 @@ We may want this conversion in order to reduce noise of transforming self parame
 
 ## Bound Property
 
-From [functions.md](lang/functions.md). Parked. Options explored: (A) no leaving out `()`, properties only through `get_` / `set_` read as fields (`s.X`, `s.X = v`); (B) leaving out `()` for functions without parameters (collides with `f := fn` as a function value); (C) calls without parentheses with arguments (`fn 42`, parsing ambiguity). The function-and-variable-with-the-same-name example collides with the no-shadowing rule.
+From [functions.md](../lang/functions.md). Parked. Options explored: (A) no leaving out `()`, properties only through `get_` / `set_` read as fields (`s.X`, `s.X = v`); (B) leaving out `()` for functions without parameters (collides with `f := fn` as a function value); (C) calls without parentheses with arguments (`fn 42`, parsing ambiguity). The function-and-variable-with-the-same-name example collides with the no-shadowing rule.
 
-> TBD: Allow leaving of `()` when bound function has only one or no other parameters? This collides with taking a delegate: `f := fn` is a function value, not a call (see [Pre-Instantiation](templates.md#pre-instantiation)).
+> TBD: Allow leaving of `()` when bound function has only one or no other parameters? This collides with taking a delegate: `f := fn` is a function value, not a call (see [Pre-Instantiation](../templates.md#pre-instantiation)).
 
 ```csharp
 Struct
@@ -3556,7 +3556,7 @@ q := x   // can't!
 
 ## Fluent Functions and Double Dispatch
 
-From [functions.md](lang/functions.md). Parked.
+From [functions.md](../lang/functions.md). Parked.
 
 ### Auto Fluent Functions (from Type Bound)
 
@@ -3693,7 +3693,7 @@ From functions.md, function traits list:
 
 ## Overriding .NET Methods (old)
 
-From [interop/zsharp.md](interop/zsharp.md). Replaced by [Inheritance and Virtual Members](interop/zsharp.md#inheritance-and-virtual-members) and [Overriding Self Bound Functions](lang/functions.md#overriding-self-bound-functions).
+From [interop/zsharp.md](../interop/zsharp.md). Replaced by [Inheritance and Virtual Members](../interop/zsharp.md#inheritance-and-virtual-members) and [Overriding Self Bound Functions](../lang/functions.md#overriding-self-bound-functions).
 
 > Overriding virtual / new Methods
 
@@ -3721,7 +3721,7 @@ Implementing a (C#) `new` function to replace an old function on a class is not 
 
 ## Function Object
 
-From [functions.md](lang/functions.md). Parked: closures (lambdas with captures) cover the use case; `()` on an instance gets in the way of type constructors and conversions. Options explored: a call operator as an operator function (`[[CallOperator]]`, emitted as `Invoke`), or a structure that implements a function interface passed as `Fn<X>`. The `Ptr` note moved to [Pointers](lang/pointers.md#pointer-as-self).
+From [functions.md](../lang/functions.md). Parked: closures (lambdas with captures) cover the use case; `()` on an instance gets in the way of type constructors and conversions. Options explored: a call operator as an operator function (`[[CallOperator]]`, emitted as `Invoke`), or a structure that implements a function interface passed as `Fn<X>`. The `Ptr` note moved to [Pointers](pointers.md#pointer-as-self).
 
 A function object is where an object can be called as a function with the `()` operator.
 
@@ -3748,7 +3748,7 @@ FunctionCall: (self: Struct1) =   // or operator by name
 
 ## Passing Parameters to the Base Type
 
-From [types.md](lang/types.md#type-constructors). Replaced: base constructor parameters are part of the field list of the derived type.
+From [types.md](../lang/types.md#type-constructors). Replaced: base constructor parameters are part of the field list of the derived type.
 
 Passing parameters to the base type.
 
@@ -3795,7 +3795,7 @@ allowedFn(editable = false)
 
 ## Exporting Aliases
 
-Replaced by the TBD in [Pub](modules/pub.md#aliasing) (module-public and/or assembly-public aliases).
+Replaced by the TBD in [Pub](../modules/pub.md#aliasing) (module-public and/or assembly-public aliases).
 
 From templates.md:
 
@@ -3817,7 +3817,7 @@ From functions.md (decided: a local type is never public):
 
 ## Value Based Equivalence
 
-From functions.md, Operator Functions (answered by [Equality](lang/structures.md#equality)):
+From functions.md, Operator Functions (answered by [Equality](../lang/structures.md#equality)):
 
 > TBD: Value based equivalence out of the box for custom types?
 
@@ -4019,7 +4019,7 @@ From keywords.md (implicit await, conversions and captures cover it):
 
 ## Combined Type Kinds
 
-Parked from [Types](lang/types.md): the idea of one type kind that combines structures, enums and custom data types. Decided: the three kinds stay separate. Rules on structures are covered by [Field Validation](lang/structures.md#field-validation), an enum as a field type by [Nested Declaration](lang/structures.md#nested-declaration), and options that carry their own fields by [Constrained Variant](lang/types.md#constrained-variant) and [Unions](#unions). Named values on a custom data type are a TBD in [Custom Data Types](lang/types.md#custom-data-types).
+Parked from [Types](../lang/types.md): the idea of one type kind that combines structures, enums and custom data types. Decided: the three kinds stay separate. Rules on structures are covered by [Field Validation](../lang/structures.md#field-validation), an enum as a field type by [Nested Declaration](../lang/structures.md#nested-declaration), and options that carry their own fields by [Constrained Variant](../lang/types.md#constrained-variant) and [Unions](#unions). Named values on a custom data type are a TBD in [Custom Data Types](../lang/types.md#custom-data-types).
 
 The general type syntax that showed all three kinds of body lines in one type (now split per kind):
 
@@ -4072,7 +4072,7 @@ MyType
 
 ## Signed and Unsigned Integers
 
-Parked from [Types: Integers](lang/types.md#integers).
+Parked from [Types: Integers](../lang/types.md#integers).
 
 > TODO: Research where signed and unsigned integers should be used.
 
@@ -4084,7 +4084,7 @@ Pro: be explicit about what parameters (variables) accept negative values and wh
 
 ## Mem<T>: Heap Allocated Values
 
-Removed from [Types](lang/types.md#built-in-wrapper-types), [.NET interop](interop/dotnet.md) and the [Symbol Charter](lexical/symbols.md). A wrapper type to put a value (a .NET `struct`) on the heap.
+Removed from [Types](../lang/types.md#built-in-wrapper-types), [.NET interop](../interop/dotnet.md) and the [Symbol Charter](../lexical/symbols.md). A wrapper type to put a value (a .NET `struct`) on the heap.
 
 Wrapper table row in types.md:
 
@@ -4107,7 +4107,7 @@ The original version also had `d @= 42  // Mem<T> operator`. Symbol Charter row:
 
 ## Immutable Copy Constructor
 
-Parked from [Types: Immutable Types](lang/types.md#immutable-types), after the `<|` (with) operator.
+Parked from [Types: Immutable Types](../lang/types.md#immutable-types), after the `<|` (with) operator.
 
 A Custom Constructor Function for these immutable types has to take a partial type parameter. By default this constructor is generated by the compiler.
 
@@ -4135,7 +4135,7 @@ If no custom constructor is defined for these immutable object manipulations, th
 
 ## Instance Conversions to Imm and Opt
 
-Parked from [Types: Type Manipulation](lang/types.md#type-manipulation).
+Parked from [Types: Type Manipulation](../lang/types.md#type-manipulation).
 
 Make an instance read-only:
 
@@ -4163,7 +4163,7 @@ o: MyOptionalStruct = s
 
 ## Unions
 
-Parked from [Types](lang/types.md), after Empty Types.
+Parked from [Types](../lang/types.md), after Empty Types.
 
 > How are shared fields (locations) initialized when two structs have different default values? Or simply init to zero-always.
 
@@ -4213,7 +4213,7 @@ Struct1
 
 ## Physical Units
 
-Parked from [Types: Custom Data Types](lang/types.md#custom-data-types).
+Parked from [Types: Custom Data Types](../lang/types.md#custom-data-types).
 
 > Physical units problem. Can we use Custom Data Types to define a physical units library? Example: `acceleration = speed * time-squared` (composition?). Also `1000m = 1km` (prefixes on dimensions)
 Units (m) with value(quantity)-scope (minutes), scaled units (km). Perhaps we call these Semantic Types and will have a value, a scale and a unit...?
@@ -4242,7 +4242,7 @@ scale: (val: MeterValue, scale: ScaleKilo) -> MeterValue =
 
 ### Enums as Compile-time Lists
 
-Parked from [Enums](lang/enums.md).
+Parked from [Enums](../lang/enums.md).
 
 Are enumerations nothing more than compile-time lists or dictionaries?
 
@@ -4255,7 +4255,7 @@ myEnum := #(option1, option2, option3)
 
 ### Alternate Option and Flag Syntax
 
-Parked from [Enums](lang/enums.md). Problem: `&` goes against its family. On values `flag1 & flag2` is `0`, and flags combine with `|`. On types `&` means common fields (intersection), not "any subset".
+Parked from [Enums](../lang/enums.md). Problem: `&` goes against its family. On values `flag1 & flag2` is `0`, and flags combine with `|`. On types `&` means common fields (intersection), not "any subset".
 
 Enum options and flags:
 
@@ -4271,7 +4271,7 @@ myEnum
 
 ## Exit Keyword
 
-From [Flow](lang/flow.md):
+From [Flow](../lang/flow.md):
 
 > TBD: use `exit` as a keyword to replace `break`, `continue`, `yield` and `return` (and abort program)?
 
@@ -4306,7 +4306,7 @@ Downside is that this does not work with nested loops for instance.
 
 ## Optional Inference
 
-Parked from [Optional](lang/optional.md).
+Parked from [Optional](../lang/optional.md).
 
 > TBD: changes if an error is reported.
 
@@ -4325,7 +4325,7 @@ This will wrap the call in a try-catch (and look for a logger in the context?) a
 
 ## Scoped Context (Context Variables)
 
-Parked from [Variables](lang/variables.md). A context object that is passed along the call stack implicitly, with data attached to it. Not the same as argument injection (see [Implicit Arguments](lang/capture.md#implicit-arguments)), which fills in left-out arguments at the call site.
+Parked from [Variables](../lang/variables.md). A context object that is passed along the call stack implicitly, with data attached to it. Not the same as argument injection (see [Implicit Arguments](../lang/capture.md#implicit-arguments)), which fills in left-out arguments at the call site.
 
 A context object instance passed to all functions implicitly that is cleared at a certain boundary / valid for a certain scope.
 
@@ -4371,7 +4371,7 @@ fn2: () =
 
 ## ErrUse
 
-Parked from [Scope](lang/scope.md) (then `use`). Dropped: there is no on-error variant of `scope`. On-error cleanup is written out and calls `Dispose()` explicitly.
+Parked from [Scope](../lang/scope.md) (then `use`). Dropped: there is no on-error variant of `scope`. On-error cleanup is written out and calls `Dispose()` explicitly.
 
 To only dispose a resource in case of an error, use the `erruse` keyword.
 
@@ -4386,7 +4386,7 @@ createResourceFn: () -> Resource! =
 
 ## Implicit Arguments (before the rewrite)
 
-Parked from [Variables](lang/variables.md), the text before it was reworded and moved to [Implicit Arguments](lang/capture.md#implicit-arguments). The syntax is decided as `|use x|` inside the capture fence; the other syntax options below are superseded.
+Parked from [Variables](../lang/variables.md), the text before it was reworded and moved to [Implicit Arguments](../lang/capture.md#implicit-arguments). The syntax is decided as `|use x|` inside the capture fence; the other syntax options below are superseded.
 
 > TBD
 
@@ -4463,7 +4463,7 @@ Nested `with` contexts are stacked with a reference to its parent. That means th
 
 ## Type Test Operator and `is` Patterns
 
-`:?` was the type test operator, replaced by the `is` / `as` keywords. From [Operators](lexical/operators.md):
+`:?` was the type test operator, replaced by the `is` / `as` keywords. From [Operators](../lexical/operators.md):
 
 | `:?` | type test: has type? (`Bool`). Like `v?` tests for a value, `x :? T` tests for a type. |
 
@@ -4475,15 +4475,15 @@ y := match z                // optional cast
     _ -> _                  // y: Opt<MyStruct>
 ```
 
-From [Keywords](lexical/keywords.md):
+From [Keywords](../lexical/keywords.md):
 
 > Use `is` to do type checking and for use in conditional expressions?
 
 > Use `as` to cast (`Option<T>`) to a type?
 
-> Note: `is` / `as` are explored ideas borrowed from C#. The current model uses the `:?` operator for type tests, conversion syntax `T(x)` for casts and `match` for optional casts (see [Operators](operators.md)).
+> Note: `is` / `as` are explored ideas borrowed from C#. The current model uses the `:?` operator for type tests, conversion syntax `T(x)` for casts and `match` for optional casts (see [Operators](../operators.md)).
 
-From [Match](expressions/match.md):
+From [Match](../expressions/match.md):
 
 ```C#
     is Str ->   // use is? (alt) - note: `is` is an explored keyword (from C#), not decided
@@ -4515,7 +4515,7 @@ b := c is (>= 'a' and =< 'z') or (>= 'A' and =< 'Z')
 
 ## Type Cast Operators
 
-Symbol operators for type comparison and casts, replaced by `is` / `as`, `T(x)` (down cast) and the implicit up cast. `:=` already means declare with inferred type, and `<` is the structural prefix. From [Operators](lexical/operators.md#type-operator-symbols) (later summarized in a note there, now removed):
+Symbol operators for type comparison and casts, replaced by `is` / `as`, `T(x)` (down cast) and the implicit up cast. `:=` already means declare with inferred type, and `<` is the structural prefix. From [Operators](../lexical/operators.md#type-operator-symbols) (later summarized in a note there, now removed):
 
 | Operator | Description |
 | -- | -- |
@@ -4547,7 +4547,7 @@ z := x <: BaseStruct    // z: BaseStruct
 
 ## Deconstruction Rest without Marker
 
-From [Assignment](lang/assignment.md#deconstructing-an-array), before the rest bucket got the `...` marker:
+From [Assignment](../lang/assignment.md#deconstructing-an-array), before the rest bucket got the `...` marker:
 
 ```C#
 // spread the array. rest array is the left-over
@@ -4561,7 +4561,7 @@ a, b, rest := ...(1, 2, 3, 4, 5)
 
 ## String Interpolation with `$`
 
-From [Literals](lexical/literals.md#string-formatting), before interpolation became `{a}` (as in C#, without the `$` prefix):
+From [Literals](../lexical/literals.md#string-formatting), before interpolation became `{a}` (as in C#, without the `$` prefix):
 
 ```C#
 a := 42
@@ -4579,7 +4579,7 @@ s := "This is a $ConstantAsValue"
 // s = 'This is a ConstantAsValue'
 ```
 
-From [Literals](lexical/literals.md#escaped-characters):
+From [Literals](../lexical/literals.md#escaped-characters):
 
 | `$ | String format parameter |
 
@@ -4597,7 +4597,7 @@ s := "How much `$"
 
 ## Multi Loop Combinators
 
-From [Flow](lang/flow.md#multi-loops), before `and` / `or` in a loop head became plain logic:
+From [Flow](../lang/flow.md#multi-loops), before `and` / `or` in a loop head became plain logic:
 
 Multi-loops allow one loop to iterate over multiple sets.
 
@@ -4635,7 +4635,7 @@ loop n in MyIter() or ct?
 
 ## Inline Partial Application Syntax
 
-From [Functional](lang/functional.md#partial-application), replaced by a lambda:
+From [Functional](../lang/functional.md#partial-application), replaced by a lambda:
 
 How about (inline) partial application?
 
@@ -4661,7 +4661,7 @@ partialFn("42") // calls fn(42, "42")
 
 ## Run-time Canonical String Constant
 
-Replaced by `#$Name` (always a `const`); `$name` is now the name of a symbol as a string. From [Literals](lexical/literals.md#canonical-string-constants):
+Replaced by `#$Name` (always a `const`); `$name` is now the name of a symbol as a string. From [Literals](../lexical/literals.md#canonical-string-constants):
 
 ```csharp
 $ConstantAsValue
@@ -4676,22 +4676,22 @@ $ConstantAsValue    // readonly field (run time)
 #$ConstantAsValue   // const value (compile time)
 ```
 
-Former description of `$` in [Operators](lexical/operators.md#reserved-operator-symbols): "to-string / auto-constant string checked by compiler / String formatting parameter".
+Former description of `$` in [Operators](../lexical/operators.md#reserved-operator-symbols): "to-string / auto-constant string checked by compiler / String formatting parameter".
 
 ## Checked Operator Functions
 
-From [Arithmetic](expressions/arithmetic.md#overflow--underflow) (replaced by [Overflow Behavior](lexical/operators.md#overflow-behavior)):
+From [Arithmetic](../expressions/arithmetic.md#overflow--underflow) (replaced by [Overflow Behavior](../lexical/operators.md#overflow-behavior)):
 
 > Checked functions can be used to implement the operators that check for overflow and underflow at runtime.
 
 ## Operator Functions (before the consolidation)
 
-Replaced by [Operator Functions](lang/functions.md#operator-functions) and [Operators](lexical/operators.md#operator-functions): one `[[Operator]]` decorator, names are free (recommended names per operator).
+Replaced by [Operator Functions](../lang/functions.md#operator-functions) and [Operators](../lexical/operators.md#operator-functions): one `[[Operator]]` decorator, names are free (recommended names per operator).
 
-From [Expressions](expressions/expression.md#operator-overloads):
+From [Expressions](../expressions/expression.md#operator-overloads):
 
 Every operator can be specialized (overloaded) for a specific type.
-These functions are all [checked](compiler/checked.md#Operator-Overloads) by the compiler if they confirm to the rules for that specific operator.
+These functions are all [checked](../compiler/checked.md#Operator-Overloads) by the compiler if they confirm to the rules for that specific operator.
 
 The name and prototype of the function that implements an operator overload is bound to specific rules, otherwise it cannot be resolved.
 
@@ -4701,7 +4701,7 @@ name: (self, params) -> ret
 ```
 
 - `[[Operator]]` decorator code attribute that indicates what operator is implemented by this function.
-- `name` Each [operator](lexical/operators.md#Operator-Symbols) has an associated recommended function name, but any name can be chosen.
+- `name` Each [operator](../lexical/operators.md#Operator-Symbols) has an associated recommended function name, but any name can be chosen.
 - `self` The left-hand-side operand is defined as a self parameter. For unary operators only the right-hand-side parameter is defined as a self parameter.
 - `params` The right-hand-side of the operator is the second parameter. Based on the type of this self parameter an initial match is made. A secondary match is made on the exact type of the second parameter - if available. If the type is an `Array<T>` it can be passed multiple values at once for syntax like `a += (1, 42, 101)`.
 - `ret` The resulting type of the operator function. Usually this is the same type as the self parameter, but it can be different. The compiler will respect this type for further processing. For comparison and logical operators the return type is always `Bool`.
@@ -4732,19 +4732,19 @@ notV := -v       // calls NegateVector operator overload function
 areEq := (v = notV)  // calls VectorIsEqual operator overload function
 ```
 
-See [Operator Functions](lang/functions.md#Operator-Functions) for more info.
+See [Operator Functions](../lang/functions.md#Operator-Functions) for more info.
 
 These operator overload functions can also be called directly if one prefers the explicit nature of them.
 
 > Not sure if the bitwise operators overloading would not result in a totally different semantics. For now not supported.
 
-From [Functions](lang/functions.md#operator-functions):
+From [Functions](../lang/functions.md#operator-functions):
 
 All operators are implemented as functions. The operator is an (implicit) alias for the actual function.
 The compiler supplies a set of standard implementations for common operators on common types.
 All operator functions will be tested by the compiler if they confirm to the correct operator rules.
 
-For more information refer to [Lexical Operators](lexical/operators.md).
+For more information refer to [Lexical Operators](../lexical/operators.md).
 
 Any type can implement an operator-function.
 
@@ -4768,11 +4768,11 @@ MyUnaryOperator: <T>(other: T) -> T
 MyTernaryOperator: <T>(self: T, other: T, third: T) -> T
 ```
 
-The code decorators for operators also provide information on the operator laws. See [Operator overloads](compiler/checked.md#operator-overloads).
+The code decorators for operators also provide information on the operator laws. See [Operator overloads](../compiler/checked.md#operator-overloads).
 
-Custom types compare by value out of the box: `=` compares the fields, unless the type is an identity object (see [Equality](lang/structures.md#equality)).
+Custom types compare by value out of the box: `=` compares the fields, unless the type is an identity object (see [Equality](../lang/structures.md#equality)).
 
-From [Identifiers](lexical/identifiers.md#prefixes) (name-based operator functions):
+From [Identifiers](../lexical/identifiers.md#prefixes) (name-based operator functions):
 
 | Prefix | .NET | Description |
 | -- | -- | -- |
@@ -4783,13 +4783,13 @@ From [Identifiers](lexical/identifiers.md#prefixes) (name-based operator functio
 | `opopt_` | - | Z# operator unchecked implementation (option). |
 | `op_` | - | Z# operator implementation where return type indicates semantics (`Err<T>`/`Opt<T>`) |
 
-From [Types](lang/types.md#custom-data-types):
+From [Types](../lang/types.md#custom-data-types):
 
 > New operator implementations have to be created using the dedicated function names mapped to each operator.
 
 ## Arithmetic Operator Table (before the operators rewrite)
 
-From [Arithmetic](expressions/arithmetic.md), replaced by [Arithmetic Operators](lexical/operators.md#arithmetic-operators):
+From [Arithmetic](../expressions/arithmetic.md), replaced by [Arithmetic Operators](../lexical/operators.md#arithmetic-operators):
 
 | Operator | Function |
 | -- | -- |
@@ -4805,7 +4805,7 @@ From [Arithmetic](expressions/arithmetic.md), replaced by [Arithmetic Operators]
 
 ## Arithmetic Result Type Promotion (before the target type rule)
 
-From [Arithmetic](expressions/arithmetic.md), replaced by [Result Type](expressions/arithmetic.md#result-type):
+From [Arithmetic](../expressions/arithmetic.md), replaced by [Result Type](../expressions/arithmetic.md#result-type):
 
 > TBD: Do operands need to be of the same type?
 
@@ -4836,17 +4836,17 @@ Each arithmetic operator has its own result type promotion.
 | `** x` | Float? | approx. |
 | `-` | Type => signed | U8=>I8, U16=>I16, etc |
 
-This all should play nice in [Custom Data Types](lang/types.md#Custom-Data-Types) too, although they have their own operator implementations.
+This all should play nice in [Custom Data Types](../lang/types.md#Custom-Data-Types) too, although they have their own operator implementations.
 
 Note that numerical literals could also be thought of restricted custom data types (in a way). A constant value of 2 only has a small impact on the number of extra bytes needed for the result after an arithmetic operation.
 
-From [Conversion](lang/conversion.md#built-in-types):
+From [Conversion](../lang/conversion.md#built-in-types):
 
 > There is no implicit conversion on assignment anywhere, ever.
 
 ## Comparison Tables and Range Comparison (before the operators rewrite)
 
-From [Comparison](expressions/comparison.md), replaced by [Comparison Operators](lexical/operators.md#comparison-operators):
+From [Comparison](../expressions/comparison.md), replaced by [Comparison Operators](../lexical/operators.md#comparison-operators):
 
 | Operator | Function |
 | -- | -- |
@@ -4861,7 +4861,7 @@ From [Comparison](expressions/comparison.md), replaced by [Comparison Operators]
 
 > TBD: Chain the equals operator? `if a = b = c = d`? No.
 
-From [Range](types/range.md#comparison), replaced by the comparison of a value to a range:
+From [Range](../types/range.md#comparison), replaced by the comparison of a value to a range:
 
 
 - equals?
@@ -4883,7 +4883,7 @@ if (x in r)
 
 ## Logical Operator Ideas (before the operators rewrite)
 
-From [Operators](lexical/operators-old.md#operator-symbols), replaced by [Logical Operators](lexical/operators.md#logical-operators):
+From [Operators](operators.md#operator-symbols), replaced by [Logical Operators](../lexical/operators.md#logical-operators):
 
 | Operator | Fn Name | Description |
 | -- | -- | -- |
@@ -4905,7 +4905,7 @@ y := 1
 // TBD: the ';' makes it read like 2 statements.
 ```
 
-From [Comparison](expressions/comparison.md) (postfix `?` on a `Bool`):
+From [Comparison](../expressions/comparison.md) (postfix `?` on a `Bool`):
 
 ```C#
 b := (a <> 42)?                 // :-)
@@ -4913,19 +4913,19 @@ b := (a <> 42)?                 // :-)
 
 ## Pattern Test and Cascading Operators (before `is` patterns)
 
-From [Match](expressions/match.md#patterns), replaced by the Patterns section:
+From [Match](../expressions/match.md#patterns), replaced by the Patterns section:
 
 > Implicit is the use of the 'equals' operator on native value data types.
 > What if we make that explicit and therefor also allow other operators too.
 
-From [Expressions](expressions/expression.md):
+From [Expressions](../expressions/expression.md):
 
 - Pattern Matching Expressions: `c is >= 'a' and =< 'z' or >= 'A' and =< 'Z'` (see also match)
 
-From [Operators](lexical/operators-old.md#operator-symbols), replaced by `c is 42 or 101`:
+From [Operators](operators.md#operator-symbols), replaced by `c is 42 or 101`:
 
 Operator that cascades the left value? See C# pattern matching with `is`: `if c is 42 or 101`.
-So instead of `if c = 42 or c = 101` you can write something like `if c = 42 || 101`. See also [match expression](expressions/match.md). Would also work with `if c in (42, 101)`.
+So instead of `if c = 42 or c = 101` you can write something like `if c = 42 || 101`. See also [match expression](../expressions/match.md). Would also work with `if c in (42, 101)`.
 
 | Operator | Fn Name | Description |
 | -- | -- | -- |
@@ -4934,14 +4934,14 @@ So instead of `if c = 42 or c = 101` you can write something like `if c = 42 || 
 
 > TBD: The `is` expression is probably easier to read and understand. No extra operators needed.
 
-From [Symbols](lexical/symbols.md):
+From [Symbols](../lexical/symbols.md):
 
 | Binary | `c = 42 \|\| 101` | cascading or | ⚠️ Needs grouping unlike any other binary operator; `c in (42, 101)` does the same. |
 | Binary | `&&` | cascading and | ⚠️ With `=` always false; with comparisons it is a range: `c in ['a'..'z']`. |
 
 ## Bitwise Operator Table (before the operators rewrite)
 
-From [Bitwise](expressions/bitwise.md), replaced by [Bitwise Operators](lexical/operators.md#bitwise-operators):
+From [Bitwise](../expressions/bitwise.md), replaced by [Bitwise Operators](../lexical/operators.md#bitwise-operators):
 
 Bitwise operators result in a value of the same type as the left operand manipulated at the bit level.
 
@@ -4959,21 +4959,21 @@ Bitwise operators result in a value of the same type as the left operand manipul
 
 > *) For signed data types an arithmetic shift is used. For unsigned data types a logical shift is used.
 
-From [Enums](lang/enums.md):
+From [Enums](../lang/enums.md):
 
 > Do we want additional validation on operators applied to enums and allow only Flags to use the bitwise operators?
 
 ## Structural Operator Notes (before the operators rewrite)
 
-From [Types](lang/types.md#structural-type-construction):
+From [Types](../lang/types.md#structural-type-construction):
 
 > TBD: Does `<-` need the field types (checked against the left side), or are field names enough?
 
-From [Structures](lang/structures.md#transformation-mapping), replaced by implicit widening:
+From [Structures](../lang/structures.md#transformation-mapping), replaced by implicit widening:
 
 - A type mismatch is a compile error (no implicit conversion).
 
-From [Operators](lexical/operators-old.md#string-operator-symbols) (string concatenation):
+From [Operators](operators.md#string-operator-symbols) (string concatenation):
 
 | Operator | Description |
 | -- | -- |
@@ -4983,13 +4983,13 @@ From [Operators](lexical/operators-old.md#string-operator-symbols) (string conca
 *) Perhaps concatenation does not require an operator at all?
 `"Hello " "World"`
 
-From [Symbols](lexical/symbols.md):
+From [Symbols](../lexical/symbols.md):
 
-⚠️ [Operators](operators.md#string-operator-symbols) lists `/<+` (join with path separator) and `'x'<+`: library candidates.
+⚠️ [Operators](../operators.md#string-operator-symbols) lists `/<+` (join with path separator) and `'x'<+`: library candidates.
 
 ## Array Arithmetic Table and Select Examples (before the operators rewrite)
 
-From [Array](types/array.md#array-arithmetic):
+From [Array](../types/array.md#array-arithmetic):
 
 | Operator | Description |
 | -- | -- |
@@ -5002,7 +5002,7 @@ From [Array](types/array.md#array-arithmetic):
 | `**` | apply `**` operator between all items of two arrays. |
 | more...? | |
 
-From [Operators](lexical/operators-old.md#array-and-list-operators) (the comment is wrong: the result is a structure of arrays):
+From [Operators](operators.md#array-and-list-operators) (the comment is wrong: the result is a structure of arrays):
 
 ```csharp
 // Collect multiple properties?
@@ -5013,15 +5013,15 @@ people := { Name = arr.>Name, Age = arr.>Age }
 
 ## Parallel Enumerator with `%`
 
-From [Symbols](lexical/symbols.md), replaced by `[**|n]` (see [Collection Operators](lexical/operators.md#collection-operators)):
+From [Symbols](../lexical/symbols.md), replaced by `[**|n]` (see [Collection Operators](../lexical/operators.md#collection-operators)):
 
 | Delimited | `[**%n]` | parallel enumerator, max n threads | ⚠️ Not modular. |
 
-From [Flow](lang/flow.md#for-loop): `loop <var> in <coll>.[**]` (with a dot).
+From [Flow](../lang/flow.md#for-loop): `loop <var> in <coll>.[**]` (with a dot).
 
 ## Range Notes (before the operators rewrite)
 
-From [Range](types/range.md):
+From [Range](../types/range.md):
 
 > TBD
 
@@ -5037,7 +5037,7 @@ r =: 10 ~ 2
 
 ## Optional Operator Ideas (before the operators rewrite)
 
-From [Operators](lexical/operators-old.md#other-symbols), replaced by `??` (see [Optional and Error Operators](lexical/operators.md#optional-and-error-operators)):
+From [Operators](operators.md#other-symbols), replaced by `??` (see [Optional and Error Operators](../lexical/operators.md#optional-and-error-operators)):
 
 In case of a fallback `?` we could use `or` perhaps?
 `opt? or 42` Use the `?` as the boolean operator and `or` for chaining.
@@ -5066,7 +5066,7 @@ Parked: `?+` would be the only operator that uses an optional directly as an ope
 
 > TBD: chaining bools with `?` => No, use `or`.
 
-From [Operators](lexical/operators-old.md#reserved-operator-symbols), replaced by a fallback after safe navigation (`x?.Count ?? 0`):
+From [Operators](operators.md#reserved-operator-symbols), replaced by a fallback after safe navigation (`x?.Count ?? 0`):
 
 TBD: syntax of specifying a default value.
 
@@ -5102,11 +5102,11 @@ b := x?false?.IsTrue    // could work
 // other?
 ```
 
-From [Symbols](lexical/symbols.md): `| Statement | ?=, ?+= | assign if empty, conditional read-add-write |` and the Composition row `| Conditional prefix | ? | Perform only if the operand has a value: ?+, ?= |`.
+From [Symbols](../lexical/symbols.md): `| Statement | ?=, ?+= | assign if empty, conditional read-add-write |` and the Composition row `| Conditional prefix | ? | Perform only if the operand has a value: ?+, ?= |`.
 
 ## Wrapper Conversion Alternate Syntax
 
-From [Operators](lexical/operators-old.md#data-type-wrapper-conversion-assignment-operators), parked (a plain value passes to an `Opt` / `Err` parameter without a marker; `.` is navigate into):
+From [Operators](operators.md#data-type-wrapper-conversion-assignment-operators), parked (a plain value passes to an `Opt` / `Err` parameter without a marker; `.` is navigate into):
 
 ```csharp
 a: U8 = 42
@@ -5114,11 +5114,11 @@ err := a.!    // err: Err<U8>
 opt := a.?    // opt: Opt<U8>
 ```
 
-From [Symbols](lexical/symbols.md): ⚠️ Operators shows `a.!` / `a.?` as alternate syntax for `=!` / `=?`.
+From [Symbols](../lexical/symbols.md): ⚠️ Operators shows `a.!` / `a.?` as alternate syntax for `=!` / `=?`.
 
 ## Mutating Operator Oddities (before the operators rewrite)
 
-From [Operators](lexical/operators-old.md#mutating-operators), parked in the Assignment step:
+From [Operators](operators.md#mutating-operators), parked in the Assignment step:
 
 | Operator | Description |
 | -- | -- |
@@ -5132,11 +5132,11 @@ From [Operators](lexical/operators-old.md#mutating-operators), parked in the Ass
 
 > TBD: Should we add a `:` to the syntax to indicate it is about types? `opt =:? x` (answered by `:=?`)
 
-From [Assignment](lang/assignment.md):
+From [Assignment](../lang/assignment.md):
 
 | Operator | Function |
 | -- | -- |
 | = | Assign value (right to left) |
 | := | Assign value (right to left) with inferred type |
 
-From [Symbols](lexical/symbols.md): ⚠️ `^=` listed twice (xor and "immutable ??"); ⚠️ `$=` without a meaning; ⚠️ `!=` (read - error - write).
+From [Symbols](../lexical/symbols.md): ⚠️ `^=` listed twice (xor and "immutable ??"); ⚠️ `$=` without a meaning; ⚠️ `!=` (read - error - write).

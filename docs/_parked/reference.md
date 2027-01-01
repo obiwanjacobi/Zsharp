@@ -18,8 +18,8 @@ A value type can be passed by reference (ref keyword in C#).
 
 | Z# | C# | Description |
 | -- | -- | -- |
-| structure | struct | A value type, see [Composition](structures.md#composition) |
-| reference-struct (`: Ref`) | class | A reference type, see [Reference-structs](structures.md#reference-structs) |
+| structure | struct | A value type, see [Composition](../lang/structures.md#composition) |
+| reference-struct (`: Ref`) | class | A reference type, see [Reference-structs](../lang/structures.md#reference-structs) |
 | custom data type | struct | A value object |
 
 ```csharp

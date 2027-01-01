@@ -235,7 +235,7 @@ There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#a
 | Pattern | `# value > 0` | type and parameter rules | [Types](../lang/types.md#custom-data-constraints) |
 | Statement | `#$Name` | canonical string constant: declares `#Name := "Name"` (a C# `const`) | [Literals](literals.md#canonical-string-constants) |
 
-- ⚠️ `#$` is also "compile info" (TBD in [meta](../compiler/meta.md)): `#$ message` and `#$Name` differ only in what follows. [Operators (old)](operators-old.md#other-symbols) lists `#*` for compile info.
+- ⚠️ `#$` is also "compile info" (TBD in [meta](../compiler/meta.md)): `#$ message` and `#$Name` differ only in what follows. [Operators (old)](../_parked/operators.md#other-symbols) lists `#*` for compile info.
 - ⚠️ An attached `X#y` is invalid; `Stub#T` / `fld#c` (name pasting) in [functions](../lang/functions.md#generator-functions) is an exploration. [Meta](../compiler/meta.md) still writes `a#size`, `m#type` (to be rewritten).
 - ⚠️ `# runtimeFn(m)` (call at compile time, [meta](../compiler/meta.md#compile-time-code)) has the same shape as a rule line `# value > 0`.
 
@@ -270,7 +270,7 @@ There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#a
 | -- | -- | -- | -- |
 | `( )` | list | parameters, arguments, tuples, list / array literals, grouping (a one-element list is its element), call | [Functions](../lang/functions.md), [Literals](literals.md#arrays) |
 | `[ ]` | select from | index, range, slice, `[?i]`, `[*]` | [Array](../types/array.md), [Range](../types/range.md) |
-| `{ }` | structure | anonymous structs, object construction, field lists, map literals `{ ["k"] = 1 }`; inside a string: interpolation `"{a}"`, `"{a:x}"` (C# syntax without the `$` prefix), `{{` `}}` for literal braces | [Structures](../lang/structures.md), [Map](../types/map.md), [Literals](literals.md#string-formatting) |
+| `{ }` | structure | anonymous structs, object construction, field lists, map literals `{ ["k"] = 1 }`; inside a string: interpolation `"{a}"`, `"{a:x}"` (C# syntax without the `$` prefix), `{{` `}}` for literal braces | [Structures](../lang/structures.md), [Map](../_parked/map.md), [Literals](literals.md#string-formatting) |
 | `[[ ]]` | decorator | `[[Attr]]`, `[[p: Attr]]`, `[[: Attr]]` | [Extensions](../compiler/extensions.md) |
 | `[# ]` | compiler-provided decorator | `[#decorator]` | [Operators](operators.md#tbd) (reserved) |
 | `[< >]` | .NET code attribute | `[<Serializable>]`: the decorator is a type | [Operators](operators.md#tbd) (reserved) |

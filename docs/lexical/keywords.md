@@ -35,6 +35,17 @@ The number of keywords have been kept to a minimum. Much of the language is expr
 
 ---
 
+## Code Keywords
+
+| Keyword | Description |
+| -- | -- |
+| `use` | use variable as implicit function argument |
+| `scope` | dispose an `IDisposable` at the end of the scope (see [Scope](../lang/scope.md)) |
+| `is` | pattern test: `x is 42 or 101`, type test `x is T` (`Bool`), see [Operators](operators.md#comparison-operators) |
+| `as` | optional cast: `x as T` (`Opt<T>`), see [Operators](operators.md#type-operators) |
+
+---
+
 ## Operators
 
 - `and`
@@ -57,8 +68,6 @@ The number of keywords have been kept to a minimum. Much of the language is expr
 | `ref` | explicit reference? / read-only pointer? |
 | `deref` | unpack a reference (too similar to defer) |
 | `rec` | recursive function? |
-| `scope` | dispose an `IDisposable` at the end of the scope (see [Scope](../lang/scope.md)) |
-| `use` | import public code from another module and use variable as implicit function argument |
 | `any` | a type that can be anything (object) (not a keyword but a type?) |
 | `asm` | inline assembly (IL?) |
 | `with` | context parameters |
@@ -66,8 +75,6 @@ The number of keywords have been kept to a minimum. Much of the language is expr
 | `fun` | for pure functions? |
 | `class` | for future OOP extension |
 | `pub` | public  code |
-| `is` | pattern test: `x is 42 or 101`, type test `x is T` (`Bool`), see [Operators](operators.md#comparison-operators) |
-| `as` | optional cast: `x as T` (`Opt<T>`), see [Operators](operators.md#type-operators) |
 
 > Use `var` to make mutable variables and normal syntax is always immutable?
 Kotlin uses val for constants/immutable and var for mutable vars.

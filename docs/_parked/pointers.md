@@ -191,7 +191,7 @@ If the original type is lost or cannot be determined at compile time, casting up
 
 ### Pointer as Self
 
-> TBD: `Ptr<T>` as `self` of a bound function (see [Self Type Conversion](functions.md#self-type-conversion)).
+> TBD: `Ptr<T>` as `self` of a bound function (see [Self Type Conversion](../lang/functions.md#self-type-conversion)).
 
 > TBD: Dereferencing a `Ptr` with a `()` operator that calls the `Deref` function (from the parked Function Object idea in Functions).
 
@@ -223,7 +223,7 @@ To take a pointer from a function, it must specify its (function) Type up front.
 
 When the code has a pointer to a function, it can be called by specifying the `()` straight after it. Any parameters the function that is pointed to requires, must be passed in at that time. The return value -if any- will be available when the function returns.
 
-A function without implementation is called a function declaration or [Function Interface](interfaces.md).
+A function without implementation is called a function declaration or [Function Interface](../lang/interfaces.md).
 
 > Taking a function pointer by just using the name `fn = myFunction` clashes with the idea of leaving off the `()` for function calls to function with one parameter or less (poor man's properties and functional).
 
@@ -315,6 +315,29 @@ ptr := Ptr.to(42)    // ptr to literal is immutable (or error?)
 ```
 
 > How would a function know its a literal value?
+
+---
+
+## Pointer Variables (TBD)
+
+> TBD: Mainly used for unsafe .NET
+
+A pointer variable contains a memory location of the thing it points to.
+
+A specific parameterized type is used to express pointers: `Ptr<T>`:
+
+A pointer of any variable can be obtained by using the `Ptr()` conversion function.
+
+```C#
+a := 42          // U8
+p := a.Ptr()     // p of type Ptr<U8> points to a
+
+// TBD: deref?
+b := p()         // b = 42
+p() = 101       // a = 101, b = 42
+```
+
+See also [Pointers](../_parked/pointers.md).
 
 ---
 

@@ -150,28 +150,5 @@ if (...)
 
 ---
 
-## Pointer Variables (TBD)
-
-> TBD: Mainly used for unsafe .NET
-
-A pointer variable contains a memory location of the thing it points to.
-
-A specific parameterized type is used to express pointers: `Ptr<T>`:
-
-A pointer of any variable can be obtained by using the `Ptr()` conversion function.
-
-```C#
-a := 42          // U8
-p := a.Ptr()     // p of type Ptr<U8> points to a
-
-// TBD: deref?
-b := p()         // b = 42
-p() = 101       // a = 101, b = 42
-```
-
-See also [Pointers](./pointers.md).
-
----
-
 > Use Lazy\<T> .NET type as is?
 > Use Nullable\<T> as is?
