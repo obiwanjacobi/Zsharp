@@ -20,7 +20,7 @@ TargetType: (self: SourceType, other: X) -> TargetType
 
 The allowed conversions are all explicitly represented by a function. The name of the function is the target type.
 
-> There is no implicit conversion on assignment anywhere, ever.
+> There is no implicit narrowing conversion. A widening conversion without loss of data is implicit (`l: U32 = v`), also for the operands of an [arithmetic operation](../expressions/arithmetic.md#result-type).
 
 ```C#
 b := 42        // U8
@@ -96,7 +96,7 @@ c1 := v.MyType1()        // cast converter
 c2 := MyType2(t1)        // cast (conversion syntax)
 ```
 
-`x is T` is the type test (`Bool`; an immutable `x` is narrowed to `T` afterwards), `x as T` is the optional cast (`Opt<T>`) and `MyType2(t1)` is the down cast (a failure propagates, see [Errors](errors.md)). See [Operators](../lexical/operators.md#type-operator-symbols).
+`x is T` is the type test (`Bool`; an immutable `x` is narrowed to `T` afterwards), `x as T` is the optional cast (`Opt<T>`) and `MyType2(t1)` is the down cast (a failure propagates, see [Errors](errors.md)). See [Comparison Operators](../lexical/operators.md#comparison-operators) for `is` and [Type Operators](../lexical/operators.md#type-operators) for `as`.
 
 ---
 

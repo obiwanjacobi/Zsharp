@@ -349,7 +349,7 @@ MetricLength: (l: ImperialLength) -> MetricLength =
 loa := ml + il.MetricLength()
 ```
 
-Operators of the underlying type can **NOT** be used. _**Data Types are always more specific and restrictive than the underlying type**_. New operator implementations have to be created using the dedicated function names mapped to each operator. It is a compile error if such a function is not found for the operator in use.
+Operators of the underlying type can **NOT** be used. _**Data Types are always more specific and restrictive than the underlying type**_. New operator implementations have to be created as [operator functions](functions.md#operator-functions). It is a compile error if such a function is not found for the operator in use.
 
 It may look strange that a custom data type 'derives' from a base type but is not polymorphic to that base type!? The reason is that it is not true inheritence but containment.
 
@@ -922,7 +922,7 @@ Using `Ref<T>` on a type that already is a reference type is a compile error.
 
 The transformations `Opt<T>` and `Mut<T>` keep the same kind of `T` (a reference type stays a reference type).
 
-> TBD: Does `<-` need the field types (checked against the left side), or are field names enough?
+Field names are enough for `<-`: `{ fld1: _ }`. An actual type is checked against the left side.
 
 A name clash in the `<+` operator is a compile error, it can only add unique items/fields. Use `<|` as the explicit "right side wins" alternative.
 

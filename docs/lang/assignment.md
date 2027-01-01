@@ -2,10 +2,7 @@
 
 > Assignment is a statement, not an expression.
 
-| Operator | Function |
-| -- | -- |
-| = | Assign value (right to left) |
-| := | Assign value (right to left) with inferred type |
+For the assignment operators, their function names and overloading, see [Assignment Operators](../lexical/operators.md#assignment-operators).
 
 > The left operand of an assignment expression can not be a literal value.
 
@@ -77,6 +74,51 @@ a := x?
 | .NET emits | .NET imports |
 | -- | -- |
 | None, syntax only. | n/a |
+
+---
+
+## Compound Assignment
+
+A compound assignment reads the left operand, performs the operation with the right operand and writes the result back: `a += b` is `a = a + b`.
+
+```csharp
+a :=^ 42
+a += 8          // 50
+a *= 2          // 100
+a +|= 200       // 255: with an overflow modifier (saturate, U8)
+a++             // increment (postfix only: an assignment is a statement)
+a--             // decrement
+
+lst: Mut<List<U8>> = (1, 2, 3)
+lst <+= 4       // structural: (1, 2, 3, 4)
+```
+
+A list of right-hand values applies each value (an overload of the compound operator). With a collection on the left, the right side is a value and the operation is element-wise.
+
+```csharp
+a :=^ 10
+a += (12, 23, 34)       // a = a + 12 + 23 + 34 = 79
+
+arr :=^ (10, 20, 30)
+arr += (1, 2, 3)        // element-wise: (11, 22, 33)
+```
+
+---
+
+## Wrap Assignment
+
+A modifier after `=` wraps the value in a wrapper type (see [Composition](../lexical/symbols.md#composition)).
+
+```csharp
+a: U8 = 42
+err :=! a       // err: Err<U8>
+opt :=? a       // opt: Opt<U8>
+
+mut: Mut<U8>    // declare mutable
+mut =^ a
+```
+
+A plain value passes to an `Err<T>` or `Opt<T>` parameter without a marker: `fnErr(a)`, `fnOpt(a)`. These conversions are not implicit on assignment.
 
 ---
 
@@ -264,7 +306,8 @@ a.ExchangeIf(b, a = 42)
 a <=> b
 
 // fenced/locked operator (no if)
-a |+=| b
+a |+=| b       // a.AssignmentInterlockedAdd(b)
+a |-=| b       // a.AssignmentInterlockedSubtract(b)
 ```
 
 Atomic locking requires guaranteed unlocking.
@@ -426,7 +469,7 @@ _, _, a := ...s
 // rest bucket by name: all fields except the named ones
 field1, ...rest := s
 // field1: U8 = <value of s.Field1>
-// rest: { Field2: U8, Field3: U8 } (anonymous type, the same as s <- { Field1 })
+// rest: { Field2: U8, Field3: U8 } (anonymous type, the same as s <- { Field1: _ })
 
 // rest bucket in order
 a, ...rest := s

@@ -49,15 +49,15 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
 | Type | `T?` | `Opt<T>` | [Types](../lang/types.md#types-operators) |
-| Postfix | `v?` | has a value (`Bool`) | [Optional](../lang/optional.md) |
-| Postfix | `x?.y`, `x[?i]` | safe navigation, safe index | [Operators](operators.md#reserved-operator-symbols) |
-| Prefix | `?root.a.b` | safe navigation over the whole path | [Operators](operators.md#reserved-operator-symbols) |
+| Postfix | `v?` | as `Bool`: each type decides (`Opt` has a value, a number is not zero, a `Dyn` member exists, ...) | [Optional](../lang/optional.md), [Logical](operators.md#logical-operators) |
+| Postfix | `x?.y`, `x[?i]` | safe navigation, safe index | [Operators](operators.md#optional-and-error-operators), [Indexing](operators.md#indexing) |
+| Prefix | `?root.a.b`, `?(a + b)` | skip the whole expression when an optional value is missing | [Operators](operators.md#optional-and-error-operators) |
 | Prefix | `fn(?v)`, `?fn(v)` | call only if present; the result is `R?` | [Functions](../lang/functions.md#optional-parameters) |
-| Statement | `?=`, `?+=` | assign if empty, conditional read-add-write | [Assignment](../lang/assignment.md#conditional-assignment) |
-| Statement | `=?`, `:=?` | wrap the value as `Opt<T>` | [Operators](operators.md#data-type-wrapper-conversion-assignment-operators) |
-| Binary (modifier) | `a +? b` | overflow results in Nothing | [Operators](operators.md#arithmetic-operators) |
-| Binary | `a ?? b` | fallback | [Optional](../lang/optional.md) |
-| Binary | `c ? a ; b` | ternary | [Operators](operators.md#operator-symbols). ⚠️ The nested ternary example there still uses `:`. |
+| Statement | `?=` | assign if empty | [Assignment](../lang/assignment.md#conditional-assignment) |
+| Statement | `=?`, `:=?` | wrap the value as `Opt<T>` | [Operators](operators.md#assignment-operators) |
+| Binary (modifier) | `a +? b` | overflow results in Nothing | [Operators](operators.md#overflow-behavior) |
+| Binary | `a ?? b` | fallback | [Operators](operators.md#optional-and-error-operators), [Optional](../lang/optional.md) |
+| Binary | `c ? a ; b` | ternary | [Logical](../expressions/logical.md#conditional) |
 | Prefix | `#?s.field`, `#?Type.fn` | member exists: an optional member reference over the whole path, on a type or an instance; `#?s.field?` is the `Bool` test. On a `Dyn` a compile error (the runtime test is `d.prop1?`). TBD: overloads (`#?Type.Func<Type1, Type2>`?) | [Types](../lang/types.md#member-references), [Meta](../compiler/meta.md#symbol-exists) |
 
 ### `!`: Error
@@ -66,13 +66,13 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | -- | -- | -- | -- |
 | Type | `T!` | `Err<T>` | [Errors](../lang/errors.md) |
 | Type | `T!!` | may throw an exception (one token, never `Err<Err<T>>`) | [Errors](../lang/errors.md) |
-| Binary (modifier) | `a +! b`, `a +!! b` | overflow results in an error / throws an exception | [Operators](operators.md#arithmetic-operators) |
+| Binary (modifier) | `a +! b`, `a +!! b` | overflow results in an error / throws an exception | [Operators](operators.md#overflow-behavior) |
 | Binary | `a !! b` | error fallback (not for exceptions), twin of `??` | [Errors](../lang/errors.md#error-handling) |
-| Statement | `=!`, `:=!` | wrap the value as `Err<T>` | [Operators](operators.md#data-type-wrapper-conversion-assignment-operators) |
+| Statement | `=!`, `:=!` | wrap the value as `Err<T>` | [Operators](operators.md#assignment-operators) |
 | Statement | `#!` | compile-time error | [Meta](../compiler/meta.md) (TBD) |
 | Statement | `#!?` | compile-time warning: "maybe an error" (as `T!?`) | [Meta](../compiler/meta.md) (TBD) |
 
-⚠️ [Operators](operators.md) still lists `!` as reserved (factorial?) and `!=` (read - error - write) in the mutating operators.
+There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#arithmetic-operators), [Assignment Operators](operators.md#assignment-operators)).
 
 ### `:`: Is-a / has type
 
@@ -85,7 +85,7 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | Statement | `#label:` | compile-time label | [Identifiers](identifiers.md#symbols-and-labels) |
 | Statement | `#name: ...` | compile-time function | [Meta](../compiler/meta.md#compile-time-code) |
 | Delimited | `[[: Attr]]` | decorator on the return value | [Extensions](../compiler/extensions.md) |
-| Binary | `::` | traits (reserved) | [Operators](operators.md#reserved-operator-symbols) |
+| Binary | `::` | traits (reserved) | [Operators](operators.md#tbd) |
 
 ### `=`: Equality / binding
 
@@ -102,13 +102,11 @@ Whitespace separates several contexts: binary operators have a space on both sid
 
 | Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| Binary | `x ~ m` | range around a value: `[x-m, x+m]` | [Operators](operators.md#other-symbols) |
-| Binary | `f in pi ~ 0.01` | comparison with a margin | [Operators](operators.md#comparison-operator-with-margin-symbols) |
-| Binary | `=~ <>~ >~ <~ >=~ =<~` | case / culture insensitive comparison | [Operators](operators.md#string-operator-symbols) |
-| Binary (modifier) | `a +~ b` | overflow wraps around | [Operators](operators.md#arithmetic-operators) |
+| Binary | `x ~ m` | range around a value, both ends inclusive: `((x - m)..=(x + m))` | [Operators](operators.md#ranges) |
+| Binary | `f = (pi ~ 0.01)`, `f in (pi ~ 0.01)` | comparison with a margin | [Comparison](../expressions/comparison.md#range-comparison) |
+| Binary | `=~ <>~ >~ <~ >=~ =<~` | approximate comparison (on `Str`: case-insensitive) | [Operators](operators.md#comparison-operators) |
+| Binary (modifier) | `a +~ b` | overflow wraps around | [Operators](operators.md#overflow-behavior) |
 | Prefix | `~a` | bitwise invert (accepted outlier: prefix is its own position) | [Bitwise](../expressions/bitwise.md) |
-
-⚠️ [Operators](operators.md#comparison-operator-with-margin-symbols) still presents the margin comparison as six 3-operand operators (`= ~`); the `in` form makes them unnecessary.
 
 ### `^`: Mutable (attached), xor (binary)
 
@@ -119,9 +117,7 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | Postfix | `fn(a^)`, `s^.fn()` | call-site marker: the call can change `a` / `s` | [Functions](../lang/functions.md#immutable-self) |
 | Binary | `a ^ b` | bitwise xor | [Bitwise](../expressions/bitwise.md) |
 | Binary | `<^` | structural xor | see [Structural family](#structural-family--prefix) |
-| Statement | `^=` | xor and write back | [Operators](operators.md#mutating-operators) |
-
-⚠️ [Operators](operators.md#mutating-operators) lists `^=` twice: xor and "immutable ??".
+| Statement | `^=` | xor and write back | [Operators](operators.md#assignment-operators) |
 
 ### `|`: Union (binary), fence (delimiter)
 
@@ -129,12 +125,12 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | -- | -- | -- | -- |
 | Binary | `a \| b` | bitwise or | [Bitwise](../expressions/bitwise.md) |
 | Binary | `<\|` | structural union / _with_ | see [Structural family](#structural-family--prefix) |
-| Binary (modifier) | `a +\| b` | overflow saturates | [Operators](operators.md#arithmetic-operators) |
+| Binary (modifier) | `a +\| b` | overflow saturates | [Operators](operators.md#overflow-behavior) |
+| Delimited | `[**\|n]` | parallel enumerator, at most n threads: a cap (as saturate) | [Operators](operators.md#collection-operators) |
 | Binary | `\|<`, `>\|` | rotate | [Bitwise](../expressions/bitwise.md) |
 | Delimited | `\|x\|` | capture | [Capture](../lang/capture.md) |
 | Delimited | `\|\|o\|\|` | capture context | [Capture](../lang/capture.md#capture-context-tbd) (TBD) |
 | Statement | `\|+=\|` | interlocked operation | [Assignment](../lang/assignment.md#atomic-type) |
-| Binary | `c = 42 \|\| 101` | cascading or | [Operators](operators.md#operator-symbols) (TBD). ⚠️ Needs grouping unlike any other binary operator; `c in (42, 101)` does the same. |
 
 ### `&`: Intersection / and
 
@@ -142,48 +138,44 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | -- | -- | -- | -- |
 | Binary | `a & b` | bitwise and | [Bitwise](../expressions/bitwise.md) |
 | Binary | `<&` | structural intersection | see [Structural family](#structural-family--prefix) |
-| Binary | `&&` | cascading and | [Operators](operators.md#operator-symbols) (TBD). ⚠️ With `=` always false; with comparisons it is a range: `c in ['a'..'z']`. |
 
 ### `%`: Modular arithmetic
 
 | Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| Binary | `a % b`, `a %% b`, `a /% b` | remainder, modulo, divide and remainder | [Operators](operators.md#operator-symbols) |
-| Delimited | `[**%n]` | parallel enumerator, max n threads | [Operators](operators.md#array-and-list-operators). ⚠️ Not modular. |
+| Binary | `a % b`, `a %% b`, `a /% b` | remainder, modulo, divide and remainder | [Operators](operators.md#arithmetic-operators) |
 
 ### `*`: Multiply (binary), all (pattern)
 
 | Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| Binary | `a * b`, `a ** b` | multiply, power | [Operators](operators.md#operator-symbols) |
-| Delimited | `[*]`, `[**]`, `[**/n]` | enumerator, parallel enumerator | [Operators](operators.md#array-and-list-operators). |
+| Binary | `a * b`, `a ** b` | multiply, power | [Operators](operators.md#arithmetic-operators) |
+| Delimited | `[*]`, `[**]`, `[**/n]` | enumerator, parallel enumerator (`/n`: n items for each thread) | [Operators](operators.md#collection-operators) |
 | Statement | `#use System.*` | all of the namespace | [Identifiers](identifiers.md#navigation) |
 
 ### `+` `-`: Add / join, subtract / remove
 
 | Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| Binary | `a + b`, `a - b` | add, subtract (also element-wise on arrays) | [Operators](operators.md#operator-symbols) |
+| Binary | `a + b`, `a - b` | add, subtract (also element-wise on arrays) | [Operators](operators.md#arithmetic-operators) |
 | Prefix | `-a`, `-(0..5)` | negate, reversed sequence | [Range](../types/range.md#step) |
-| Prefix, Postfix | `++`, `--` | increment, decrement | [Operators](operators.md#mutating-operators) |
+| Postfix | `a++`, `a--` | increment, decrement (a statement) | [Operators](operators.md#assignment-operators) |
 | Pattern | `# value += "Abc"`, `=+`, `+=+`, `-=`, `=-`, `-=-` | starts with, ends with, contains, and their negations | [Types](../lang/types.md#custom-data-constraints) |
-| Prefix | `+a` | | ⚠️ Undefined ("Absolute?" in [operators](operators.md#operator-symbols)). |
+| Prefix | `+a` | not an operator: absolute value is a library function | [Operators](operators.md#arithmetic-operators) |
 
 ### `/`: Divide / split
 
 | Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| Binary | `a / b`, `a // b` | divide, root | [Operators](operators.md#operator-symbols) |
+| Binary | `a / b`, `a // b` | divide, root | [Operators](operators.md#arithmetic-operators) |
 | Binary | `</` | split into chunks | see [Structural family](#structural-family--prefix) |
 | Delimited | `(0..10 / 2)` | sequence step (always positive) | [Range](../types/range.md#step) |
-
-⚠️ [Operators](operators.md#string-operator-symbols) lists `/<+` (join with path separator) and `'x'<+`: library candidates.
 
 ### `<` `>`: Order / direction
 
 | Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| Binary | `<`, `>`, `>=`, `=<`, `<>` | comparison | [Comparison](../expressions/comparison.md) |
+| Binary | `<`, `>`, `>=`, `=<`, `<>` | comparison (also of a value to a range) | [Comparison](../expressions/comparison.md) |
 | Binary | `<<`, `>>`, `>>>` | shift (`>>` arithmetic on signed types), logical shift right (as in C#) | [Bitwise](../expressions/bitwise.md) |
 | Delimited | `List<U8>` | type parameters and arguments | [Templates](../lang/templates.md) |
 | Binary | `<+`, `<-`, ... | structural prefix | see [Structural family](#structural-family--prefix) |
@@ -191,9 +183,9 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | Type | `(p: U8) -> U8` | return type of a signature | [Functions](../lang/functions.md) |
 | Binary | `->` | match arm result, `if c -> a else b`, line continuation | [Match](../expressions/match.md), [Flow](../lang/flow.md#if-expressions), [Whitespace](whitespace.md#merging-lines) |
 | Binary | `(p) => body` | lambda | [Functions](../lang/functions.md#lambdas). |
-| Binary | `->>` | parallel execution | [Flow](../lang/flow.md) |
+| Binary | `->>` | parallel short loop (TBD, with `loop c -> fn`) | [Operators](operators.md#parallel-operators), [Flow](../lang/flow.md#parallel-loop-execution) |
 | Statement | `:=>>`, `=>>` | run a list of async functions in parallel and assign the results (value modifier `>>`, see [Composition](#composition)) | [Functions](../lang/functions.md#asynchronous-functions) |
-| Binary | `arr.>Name`, `arr.>fn(42)` | aggregate over all elements | [Operators](operators.md#array-and-list-operators) |
+| Postfix | `arr.>Name`, `arr.>Address.City`, `arr.>fn(42)` | apply the rest of the path to every item (select) | [Operators](operators.md#collection-operators), [Array](../types/array.md#select) |
 
 ### `.`: Navigate into
 
@@ -201,21 +193,19 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | -- | -- | -- | -- |
 | Binary | `a.b`, `A.B.C` | member access, qualified name; a chain may continue with `.fn()` on the next line ([Breaking up lines](whitespace.md#breaking-up-lines), TBD) | [Identifiers](identifiers.md#fully-qualified-names) |
 | Prefix | `.opt2` | enum member, type inferred | [Enums](../lang/enums.md) |
-| Binary | `a..b` | range | [Range](../types/range.md) |
+| Binary | `a..b`, `a..=b` | range: exclusive end, inclusive end | [Operators](operators.md#ranges), [Range](../types/range.md) |
 | Prefix | `...x`, `(x, ...lst) ->` | spread, rest in a pattern | [Assignment](../lang/assignment.md#deconstructing-function-parameters) |
 | Lexical | `1.0` | decimal point (always digits on both sides) | [Literals](literals.md#floating-point) |
 | Statement | `a, b, c := ...x`, `a, ...rest := x` | deconstruction: exact fit, rest bucket (array or anonymous type) | [Assignment](../lang/assignment.md#deconstruction) |
 | Binary | `a.#size`, `U8.#max`, `fn.#parameters` | intrinsic attributes (compile time) | [Meta](../compiler/meta.md#intrinsic-attributes) |
 | Binary | `x.#type` | type of an instance: the runtime type, a constant when the compiler knows it. ⚠️ The one `.#` that can be evaluated at run time | [Types](../lang/types.md#type-comparison--checking) |
 
-- ⚠️ [Operators](operators.md#data-type-wrapper-conversion-assignment-operators) shows `a.!` / `a.?` as alternate syntax for `=!` / `=?`.
-
 ### `,` `;`: Separators
 
 | Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
 | Delimited | `(a, b)` | list item separator (a newline also separates) | |
-| Binary | `c ? a ; b` | ternary else-branch | [Operators](operators.md#operator-symbols) |
+| Binary | `c ? a ; b` | ternary else-branch | [Logical](../expressions/logical.md#conditional) |
 
 ### `_`: Nothing / don't care
 
@@ -245,7 +235,7 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | Pattern | `# value > 0` | type and parameter rules | [Types](../lang/types.md#custom-data-constraints) |
 | Statement | `#$Name` | canonical string constant: declares `#Name := "Name"` (a C# `const`) | [Literals](literals.md#canonical-string-constants) |
 
-- ⚠️ `#$` is also "compile info" (TBD in [meta](../compiler/meta.md)): `#$ message` and `#$Name` differ only in what follows. [Operators](operators.md#other-symbols) lists `#*` for compile info.
+- ⚠️ `#$` is also "compile info" (TBD in [meta](../compiler/meta.md)): `#$ message` and `#$Name` differ only in what follows. [Operators (old)](operators-old.md#other-symbols) lists `#*` for compile info.
 - ⚠️ An attached `X#y` is invalid; `Stub#T` / `fld#c` (name pasting) in [functions](../lang/functions.md#generator-functions) is an exploration. [Meta](../compiler/meta.md) still writes `a#size`, `m#type` (to be rewritten).
 - ⚠️ `# runtimeFn(m)` (call at compile time, [meta](../compiler/meta.md#compile-time-code)) has the same shape as a rule line `# value > 0`.
 
@@ -255,8 +245,6 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | -- | -- | -- | -- |
 | Prefix | `$name` | the name of a symbol as a string (short for `name.#name`), as C# `nameof`: `$Order.amount` is `'amount'` | [Meta](../compiler/meta.md) |
 | Prefix | `$"..."` | resource string | [Assembly](../modules/assembly.md) |
-
-⚠️ [Operators](operators.md#mutating-operators) lists `$=` without a meaning.
 
 ### `@`: Compiler extension
 
@@ -272,7 +260,7 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
 | Lexical | `'X'`, `'ABCD'` | character, multi-character | [Literals](literals.md#character) |
-| Lexical | `''.>>.''`, `''if''` | quoted name, keyword escape | [Operators](operators.md#other-symbols), [Functions](../lang/functions.md) |
+| Lexical | `''.>>.''`, `''if''` | quoted name, keyword escape | [Functions](../lang/functions.md) |
 | Lexical | `"..."`, `"""..."""` | string, raw / multi-line string | [Literals](literals.md#strings) |
 | Lexical | `` `n `` | escape character | [Literals](literals.md#escaped-characters) |
 
@@ -284,8 +272,9 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | `[ ]` | select from | index, range, slice, `[?i]`, `[*]` | [Array](../types/array.md), [Range](../types/range.md) |
 | `{ }` | structure | anonymous structs, object construction, field lists, map literals `{ ["k"] = 1 }`; inside a string: interpolation `"{a}"`, `"{a:x}"` (C# syntax without the `$` prefix), `{{` `}}` for literal braces | [Structures](../lang/structures.md), [Map](../types/map.md), [Literals](literals.md#string-formatting) |
 | `[[ ]]` | decorator | `[[Attr]]`, `[[p: Attr]]`, `[[: Attr]]` | [Extensions](../compiler/extensions.md) |
-| `[< >]` | .NET code attribute | `[<Serializable>]`: the decorator is a type | [Operators](operators.md#reserved-operator-symbols) (reserved) |
-| `[( )]` | function decorator | `[(Trace)]`: the decorator is a function (code injection) | [Operators](operators.md#reserved-operator-symbols) (reserved) |
+| `[# ]` | compiler-provided decorator | `[#decorator]` | [Operators](operators.md#tbd) (reserved) |
+| `[< >]` | .NET code attribute | `[<Serializable>]`: the decorator is a type | [Operators](operators.md#tbd) (reserved) |
+| `[( )]` | function decorator | `[(Trace)]`: the decorator is a function (code injection) | [Operators](operators.md#tbd) (reserved) |
 | `\| \|` | fence | captures | see `\|` |
 
 Decorators stand on their own line before a declaration; an index (`arr[(1, 2)]`) is always attached to an operand.
@@ -314,12 +303,11 @@ All other wrapper types are written by name: `Ref<T>`, `Atom<T>`, `Ptr<T>`, `Asy
 
 | Keyword | Meaning | Spec |
 | -- | -- | -- |
-| `and` `or` `not` `xor` | logic | [Logical](../expressions/logical.md). ⚠️ `nand` `nor` `nxor` are open questions in [operators](operators.md#operator-symbols). |
+| `and` `or` `not` `xor` | logic (no `nand`, `nor`, `nxor`) | [Logical](../expressions/logical.md) |
 | `or` | constrained variant: `Struct1 or Struct2` | [Types](../lang/types.md#constrained-variant) |
-| `is` | type test: `x is T` (`Bool`), narrows an immutable `x` | [Operators](operators.md#type-operator-symbols) |
-| `as` | optional cast: `x as T` (`Opt<T>`) | [Operators](operators.md#type-operator-symbols) |
-| `in`, `not in` | membership: `x in arr`, `x in (0..9)`, `x in pi ~ m`; in a loop head: take the next item (`Bool`), see [multi loops](../lang/flow.md#multi-loops) | [Flow](../lang/flow.md), [Operators](operators.md#array-and-list-operators) |
-
+| `is` | pattern test: `x is 42 or 101`, `x is >= 0`; type test `x is T` (`Bool`), narrows an immutable `x` | [Operators](operators.md#comparison-operators), [Patterns](../expressions/match.md#patterns) |
+| `as` | optional cast: `x as T` (`Opt<T>`) | [Operators](operators.md#type-operators) |
+| `in`, `not in` | membership (one item): `x in arr`, `x in (0..9)`, `x in (pi ~ m)`; in a loop head: take the next item (`Bool`), see [multi loops](../lang/flow.md#multi-loops) | [Flow](../lang/flow.md), [Operators](operators.md#collection-operators) |
 
 ---
 
@@ -334,7 +322,7 @@ cond  structural   + - * / % ...  overflow        assign value / type
 
 | Part | Symbols | Meaning |
 | -- | -- | -- |
-| Conditional prefix | `?` | Perform only if the operand has a value: `?+`, `?=` |
+| Conditional prefix | `?` | Only with `=`: `?=` assigns only if the left operand is empty |
 | Structural prefix | `<` | Operate on the structure (items, fields) of the left operand, not on its value |
 | Base operator | `+ - * / % ** // << >> ...` | The operation |
 | Overflow modifier | `\|` saturate, `~` wrap, `!` error, `!!` exception, `?` nothing | What happens on overflow (none = compiler profile). Never an arithmetic symbol. |

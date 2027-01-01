@@ -326,7 +326,7 @@ loop <integer>              // loop count
 loop <var> in [-]<range>    // (reverse) for-loop
 loop <var> in <iter>        // for-each loop with iterator
 loop <var> in <coll>[*]    // for-each loop (also async)
-loop <var> in <coll>.[**]   // parallel for-each loop
+loop <var> in <coll>[**]    // parallel for-each loop
 ```
 
 Expressions can be combined using the `and` and `or` keywords.
@@ -337,7 +337,7 @@ Expressions can be combined using the `and` and `or` keywords.
 | `loop <integer>`, `loop <range>` | A `for` loop with a hidden counter. The sequence is not allocated. | n/a |
 | `loop <var> in [-]<range>` | A `for` loop (counting down when reversed). | n/a |
 | `loop <var> in <iter>`, `<coll>[*]` | A `foreach` (C# enumerator pattern). In an async context, over an `IAsyncEnumerable<T>`: an `await foreach`. | An `IEnumerable<T>` or `IAsyncEnumerable<T>` can be looped over, with `[*]` or as a function result. TBD: is the C# duck-typed `GetEnumerator()` pattern also accepted? |
-| `<coll>.[**]` | `Parallel.ForEach` or PLINQ (`AsParallel()`)? | `Parallel` and PLINQ are used as normal library calls. |
+| `<coll>[**]` | `Parallel.ForEach` or PLINQ (`AsParallel()`)? | `Parallel` and PLINQ are used as normal library calls. |
 | `loop (n, i) in ...` | a hidden index counter next to the loop variable. | n/a |
 | `and` / `or` (multi loops) | the enumerators are driven by hand (`MoveNext()` / `Current`), with restart or stop logic. | n/a |
 | `or ct?` (condition) | the condition is tested before each iteration (`ct.IsCancellationRequested`). For an `IAsyncEnumerable<T>` also `WithCancellation(ct)`? | n/a |
@@ -408,7 +408,7 @@ You can use the cancellation token as an additional loop expression.
 The looped range/set can be executed in parallel against the loop body.
 
 ```csharp
-// what operator? (implies AsParallel)
+// parallel form of the short loop `loop (0..10) -> LogInt` (TBD), the same as `loop n in (0..10)[**]`
 loop (0..10) ->> LogInt
 
 // (static) partition function
@@ -417,6 +417,18 @@ loop (0..10).Partition(3) ->> LogInt
 
 // AsParallel function (.NET)
 loop (0..10).AsParallel() -> LogInt
+```
+
+A parallel enumerator controls how the work is divided (see [Collection Operators](../lexical/operators.md#collection-operators)):
+
+```csharp
+arr := (1, 2, 3, 4, 5, 6, 7, 8)
+loop n in arr[**]           // parallel, the library decides
+    work_with_n
+loop n in arr[**|4]         // at most 4 threads
+    work_with_n
+loop n in arr[**/2]         // 2 items for each thread
+    work_with_n
 ```
 
 Cancelling parallel processing (CancellationToken)?

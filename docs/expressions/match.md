@@ -53,6 +53,15 @@ When more comprehensive logic is required to compute the result, a function can 
 
 > The result is always of one type only (unless perhaps when we support union (||) types or compound (or) types) where only optional `?` or Error '!' can be added by other branches.
 
+When one or more arms result in `_` (Nothing) and the others in `T`, the type of the `match` is `Opt<T>`. Arms that result in `T?` and `_` also result in `T?`: a wrapper type is not nested.
+
+```csharp
+x := match v
+    0 -> _          // Nothing
+    n: U8 -> n * 2
+// x: U8?
+```
+
 Here an example on matching a type pattern with multiple patterns for the same type - but different filters.
 
 ```C#
@@ -104,10 +113,34 @@ r := match t
     (,)             // any tuple with two properties
 ```
 
-## Match Operators
+## Patterns
 
-Implicit is the use of the 'equals' operator on native value data types.
-What if we make that explicit and therefor also allow other operators too.
+A pattern is used in a `match` arm and after `is` (see [Comparison Operators](../lexical/operators.md#comparison-operators)). With `is` the pattern results in a `Bool`.
+
+| Pattern | Example | Matches when |
+| -- | -- | -- |
+| Value | `42`, `"42"`, `x` | the operand equals the value (`=`) |
+| Type | `Str`, `n: U8` | the operand is of the type (optionally bound to a name) |
+| Operator | `< 10`, `>= 'a'` | the comparison with no left operand is `true` |
+| Combined | `42 or 101`, `>= 'a' and =< 'z'` | `and`, `or` and `not` combine patterns |
+
+In a pattern, `and`, `or` and `not` combine patterns: they are not the logical operators. Mixing `and` and `or` requires `( )`, the same as for the logical operators.
+
+```csharp
+c := 'x'
+b := c is (>= 'a' and =< 'z') or (>= 'A' and =< 'Z')
+d := c is not ('x' or 'y')
+
+x := 42
+if x is 42 or 101
+    ...
+if (x is > 10) and b    // ( ) to continue the condition after the pattern
+    ...
+```
+
+> TBD: Name binding in an `is` pattern: `if x is n: U8` (as C# `is int n`).
+
+In a `match` arm:
 
 ```csharp
 a := 42

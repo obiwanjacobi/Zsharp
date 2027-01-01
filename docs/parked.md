@@ -4677,3 +4677,466 @@ $ConstantAsValue    // readonly field (run time)
 ```
 
 Former description of `$` in [Operators](lexical/operators.md#reserved-operator-symbols): "to-string / auto-constant string checked by compiler / String formatting parameter".
+
+## Checked Operator Functions
+
+From [Arithmetic](expressions/arithmetic.md#overflow--underflow) (replaced by [Overflow Behavior](lexical/operators.md#overflow-behavior)):
+
+> Checked functions can be used to implement the operators that check for overflow and underflow at runtime.
+
+## Operator Functions (before the consolidation)
+
+Replaced by [Operator Functions](lang/functions.md#operator-functions) and [Operators](lexical/operators.md#operator-functions): one `[[Operator]]` decorator, names are free (recommended names per operator).
+
+From [Expressions](expressions/expression.md#operator-overloads):
+
+Every operator can be specialized (overloaded) for a specific type.
+These functions are all [checked](compiler/checked.md#Operator-Overloads) by the compiler if they confirm to the rules for that specific operator.
+
+The name and prototype of the function that implements an operator overload is bound to specific rules, otherwise it cannot be resolved.
+
+```csharp
+[[Operator]]
+name: (self, params) -> ret
+```
+
+- `[[Operator]]` decorator code attribute that indicates what operator is implemented by this function.
+- `name` Each [operator](lexical/operators.md#Operator-Symbols) has an associated recommended function name, but any name can be chosen.
+- `self` The left-hand-side operand is defined as a self parameter. For unary operators only the right-hand-side parameter is defined as a self parameter.
+- `params` The right-hand-side of the operator is the second parameter. Based on the type of this self parameter an initial match is made. A secondary match is made on the exact type of the second parameter - if available. If the type is an `Array<T>` it can be passed multiple values at once for syntax like `a += (1, 42, 101)`.
+- `ret` The resulting type of the operator function. Usually this is the same type as the self parameter, but it can be different. The compiler will respect this type for further processing. For comparison and logical operators the return type is always `Bool`.
+
+```csharp
+Vector
+    x: I32
+    y: I32
+    z: I32
+
+// '-' operator
+[[UnaryOperator("-")]]
+NegateVector: (self: Vector) -> Vector =
+    return { x = -self.x, y = -self.y, z = -self.z }
+// '=' operator
+[[BinaryOperator("=")]]
+VectorIsEqual: (self: Vector, other: Vector) -> Bool =
+    return self.x = other.x and
+            self.y = other.y and
+            self.z = other.z
+
+v = Vector
+    x = 42
+    y = 68
+    z = 101
+
+notV := -v       // calls NegateVector operator overload function
+areEq := (v = notV)  // calls VectorIsEqual operator overload function
+```
+
+See [Operator Functions](lang/functions.md#Operator-Functions) for more info.
+
+These operator overload functions can also be called directly if one prefers the explicit nature of them.
+
+> Not sure if the bitwise operators overloading would not result in a totally different semantics. For now not supported.
+
+From [Functions](lang/functions.md#operator-functions):
+
+All operators are implemented as functions. The operator is an (implicit) alias for the actual function.
+The compiler supplies a set of standard implementations for common operators on common types.
+All operator functions will be tested by the compiler if they confirm to the correct operator rules.
+
+For more information refer to [Lexical Operators](lexical/operators.md).
+
+Any type can implement an operator-function.
+
+Implement operators by tagging regular functions with the operator symbols.
+(This seems to be the best way to also interop with normal .NET / C#.)
+
+```csharp
+// must follow the infix function rules.
+[[BinaryOperator(">>|")]]
+MyWeirdOperator: <T>(self: T, other: T) -> T =
+    ...
+
+a := 42
+x := a >>| 101   // calls MyWeirdOperator
+
+// How to do unary or ternary operators?
+[[UnaryOperator("-")]]
+MyUnaryOperator: <T>(other: T) -> T
+
+[[TernaryOperator(">>|", "|<<")]]
+MyTernaryOperator: <T>(self: T, other: T, third: T) -> T
+```
+
+The code decorators for operators also provide information on the operator laws. See [Operator overloads](compiler/checked.md#operator-overloads).
+
+Custom types compare by value out of the box: `=` compares the fields, unless the type is an identity object (see [Equality](lang/structures.md#equality)).
+
+From [Identifiers](lexical/identifiers.md#prefixes) (name-based operator functions):
+
+| Prefix | .NET | Description |
+| -- | -- | -- |
+| `opex_` | - | Z# operator checked implementation (exception). |
+| `operr_` | - | Z# operator checked implementation (error). |
+| `opwrap_` | - | Z# operator unchecked implementation (wrap). |
+| `opsat_` | - | Z# operator unchecked implementation (saturate). |
+| `opopt_` | - | Z# operator unchecked implementation (option). |
+| `op_` | - | Z# operator implementation where return type indicates semantics (`Err<T>`/`Opt<T>`) |
+
+From [Types](lang/types.md#custom-data-types):
+
+> New operator implementations have to be created using the dedicated function names mapped to each operator.
+
+## Arithmetic Operator Table (before the operators rewrite)
+
+From [Arithmetic](expressions/arithmetic.md), replaced by [Arithmetic Operators](lexical/operators.md#arithmetic-operators):
+
+| Operator | Function |
+| -- | -- |
+| `+` | Addition |
+| `-` | Subtraction |
+| `*` | Multiplication |
+| `/` | Division* |
+| `%` | Remainder (integer) |
+| `**` | Power |
+| `-` | Negation |
+
+> *) Division for integer types are rounded towards zero.
+
+## Arithmetic Result Type Promotion (before the target type rule)
+
+From [Arithmetic](expressions/arithmetic.md), replaced by [Result Type](expressions/arithmetic.md#result-type):
+
+> TBD: Do operands need to be of the same type?
+
+Can you add an `U8` and an `U16`?
+
+I think we could make 'overloads' operator functions that take all possible operand data types and have an optimized implementation for each one.
+If an operator is 'Commutative', the operands can be swapped to match the data types. That way you do not have to implement a function for each variation.
+
+The arithmetic operation result may be too large to fit into the same data type as its operands.
+
+```csharp
+a := 42      // U8
+b := 101     // U8
+// what is the data type of c?
+c := a * b
+```
+
+Each arithmetic operator has its own result type promotion.
+
+| Operator | Result Type | Description |
+| -- | -- | -- |
+| `+` | Type.#size * 2 | U8=>U16, U16=>U32 |
+| `-` | Type => signed | U8=>I8, U16=>I16, etc |
+| `*` | Type.#size * 2 | U8=>U16, U16=>U32 |
+| `/` | Type | unchanged |
+| `%` | Type.#size / 2 | U16=>U8, U32=>U16 |
+| `**` | Type.#size * 2 | U8=>U16, U16=>U32 |
+| `** x` | Float? | approx. |
+| `-` | Type => signed | U8=>I8, U16=>I16, etc |
+
+This all should play nice in [Custom Data Types](lang/types.md#Custom-Data-Types) too, although they have their own operator implementations.
+
+Note that numerical literals could also be thought of restricted custom data types (in a way). A constant value of 2 only has a small impact on the number of extra bytes needed for the result after an arithmetic operation.
+
+From [Conversion](lang/conversion.md#built-in-types):
+
+> There is no implicit conversion on assignment anywhere, ever.
+
+## Comparison Tables and Range Comparison (before the operators rewrite)
+
+From [Comparison](expressions/comparison.md), replaced by [Comparison Operators](lexical/operators.md#comparison-operators):
+
+| Operator | Function |
+| -- | -- |
+| `=` | Equal to |
+| `<>` | Not Equal to |
+| `>` | Greater than |
+| `<` | Smaller than |
+| `>=` | Greater or Equal |
+| `=<` | Smaller or Equal |
+| `? :` | Ternary Conditional Comparison |
+
+
+> TBD: Chain the equals operator? `if a = b = c = d`? No.
+
+From [Range](types/range.md#comparison), replaced by the comparison of a value to a range:
+
+
+- equals?
+- in-range?
+
+```csharp
+r =: (42..101)
+x =: 88
+
+// equals between single value and range
+if (x = r)      // syntax error
+    ...
+
+// in for single value in range?
+if (x in r)
+    ...
+```
+
+
+## Logical Operator Ideas (before the operators rewrite)
+
+From [Operators](lexical/operators-old.md#operator-symbols), replaced by [Logical Operators](lexical/operators.md#logical-operators):
+
+| Operator | Fn Name | Description |
+| -- | -- | -- |
+| `nand` | LogicAnd | Logical Nand? |
+| `nor` | LogicOr | Logical Nor? |
+| `nxor` | LogicNxor | Logical Nxor? |
+
+Allow logical `not` to be prefixed to other logical operators? `nand`, `nor`, `xnor` or use dedicated keywords?
+
+> TBD: Can ternary be an l-value - that can be assigned to?
+
+```csharp
+x := 0
+y := 1
+
+// result is (a ref to) the var not the value of the var.
+(x > y) ? x ; y = 42
+
+// TBD: the ';' makes it read like 2 statements.
+```
+
+From [Comparison](expressions/comparison.md) (postfix `?` on a `Bool`):
+
+```C#
+b := (a <> 42)?                 // :-)
+```
+
+## Pattern Test and Cascading Operators (before `is` patterns)
+
+From [Match](expressions/match.md#patterns), replaced by the Patterns section:
+
+> Implicit is the use of the 'equals' operator on native value data types.
+> What if we make that explicit and therefor also allow other operators too.
+
+From [Expressions](expressions/expression.md):
+
+- Pattern Matching Expressions: `c is >= 'a' and =< 'z' or >= 'A' and =< 'Z'` (see also match)
+
+From [Operators](lexical/operators-old.md#operator-symbols), replaced by `c is 42 or 101`:
+
+Operator that cascades the left value? See C# pattern matching with `is`: `if c is 42 or 101`.
+So instead of `if c = 42 or c = 101` you can write something like `if c = 42 || 101`. See also [match expression](expressions/match.md). Would also work with `if c in (42, 101)`.
+
+| Operator | Fn Name | Description |
+| -- | -- | -- |
+| `&&` | cascading l-value logical-and | |
+| `\|\|` | cascading l-value logical-or | |
+
+> TBD: The `is` expression is probably easier to read and understand. No extra operators needed.
+
+From [Symbols](lexical/symbols.md):
+
+| Binary | `c = 42 \|\| 101` | cascading or | ⚠️ Needs grouping unlike any other binary operator; `c in (42, 101)` does the same. |
+| Binary | `&&` | cascading and | ⚠️ With `=` always false; with comparisons it is a range: `c in ['a'..'z']`. |
+
+## Bitwise Operator Table (before the operators rewrite)
+
+From [Bitwise](expressions/bitwise.md), replaced by [Bitwise Operators](lexical/operators.md#bitwise-operators):
+
+Bitwise operators result in a value of the same type as the left operand manipulated at the bit level.
+
+| Operator | Function |
+| -- | -- |
+| `&` | And |
+| `\|` | Or |
+| `^` | Xor |
+| `~` | Negate / Invert |
+| `>>` | Shift Right* |
+| `>>>` | Logical Shift Right (also for signed types) |
+| `<<` | Shift Left |
+| `>\|` | Rotate Right |
+| `\|<` | Rotate Left |
+
+> *) For signed data types an arithmetic shift is used. For unsigned data types a logical shift is used.
+
+From [Enums](lang/enums.md):
+
+> Do we want additional validation on operators applied to enums and allow only Flags to use the bitwise operators?
+
+## Structural Operator Notes (before the operators rewrite)
+
+From [Types](lang/types.md#structural-type-construction):
+
+> TBD: Does `<-` need the field types (checked against the left side), or are field names enough?
+
+From [Structures](lang/structures.md#transformation-mapping), replaced by implicit widening:
+
+- A type mismatch is a compile error (no implicit conversion).
+
+From [Operators](lexical/operators-old.md#string-operator-symbols) (string concatenation):
+
+| Operator | Description |
+| -- | -- |
+| `/<+` | Concat (join) a string with path separator. |
+| `'x'<+` | Concat (join) a string with any (x) separator? |
+
+*) Perhaps concatenation does not require an operator at all?
+`"Hello " "World"`
+
+From [Symbols](lexical/symbols.md):
+
+⚠️ [Operators](operators.md#string-operator-symbols) lists `/<+` (join with path separator) and `'x'<+`: library candidates.
+
+## Array Arithmetic Table and Select Examples (before the operators rewrite)
+
+From [Array](types/array.md#array-arithmetic):
+
+| Operator | Description |
+| -- | -- |
+| `+` | apply `+` operator between all items of two arrays. |
+| `-` | apply `-` operator between all items of two arrays. |
+| `/` | apply `/` operator between all items of two arrays. |
+| `*` | apply `*` operator between all items of two arrays. |
+| `%` | apply `%` operator between all items of two arrays. |
+| `//` | apply `//` operator between all items of two arrays. |
+| `**` | apply `**` operator between all items of two arrays. |
+| more...? | |
+
+From [Operators](lexical/operators-old.md#array-and-list-operators) (the comment is wrong: the result is a structure of arrays):
+
+```csharp
+// Collect multiple properties?
+people := arr.>Name, arr.>Age
+people := { Name = arr.>Name, Age = arr.>Age }
+// people: Array<{Str, U8}>
+```
+
+## Parallel Enumerator with `%`
+
+From [Symbols](lexical/symbols.md), replaced by `[**|n]` (see [Collection Operators](lexical/operators.md#collection-operators)):
+
+| Delimited | `[**%n]` | parallel enumerator, max n threads | ⚠️ Not modular. |
+
+From [Flow](lang/flow.md#for-loop): `loop <var> in <coll>.[**]` (with a dot).
+
+## Range Notes (before the operators rewrite)
+
+From [Range](types/range.md):
+
+> TBD
+
+```csharp
+(3..=9)     // inclusive end?
+('a'..='z') // allow chars?
+```
+
+```csharp
+r =: 10 ~ 2
+// r = (8..12)
+```
+
+## Optional Operator Ideas (before the operators rewrite)
+
+From [Operators](lexical/operators-old.md#other-symbols), replaced by `??` (see [Optional and Error Operators](lexical/operators.md#optional-and-error-operators)):
+
+In case of a fallback `?` we could use `or` perhaps?
+`opt? or 42` Use the `?` as the boolean operator and `or` for chaining.
+`opt1? or opt2? or 42`
+
+> Are there others like conditional assignment `?=`? Can any (applicable) operator be made conditional by prefixing `?` to it?
+
+| Symbol | Description |
+| -- | -- |
+| `?=` | conditional assignment |
+| `?+` | conditional add |
+| `?`-arithmetic | conditional any arithmetic operation |
+| `?+=` | conditional read-add-write |
+
+```csharp
+a: U8 = 42
+o: U8? = _
+
+// on which side is the optional?
+x := a ?+ o
+// the optional is on the side of the '?'
+x := o ?+ a
+```
+
+Parked: `?+` would be the only operator that uses an optional directly as an operand, and its `?` tests the right side where `?=` tests the left side. Use `a + (o ?? 0)` or `?(a + o)`.
+
+> TBD: chaining bools with `?` => No, use `or`.
+
+From [Operators](lexical/operators-old.md#reserved-operator-symbols), replaced by a fallback after safe navigation (`x?.Count ?? 0`):
+
+TBD: syntax of specifying a default value.
+
+```csharp
+x: Opt<SomeType> = ...
+// will the condition expression type be bool?
+if x?.IsTrue
+    ...
+// we don't wanna write (works, but suboptimal)
+if x?.IsTrue = true
+    ...
+// or (this is what we have now)
+if x?.IsTrue ?? true
+    ...
+
+// allow a default value to be specified when it fails?
+if x?false?.IsTrue
+    ...
+
+// v will be Opt<SomeIntegerType>
+v := x?.Count
+// v will be SomeIntegerType (based on Count)
+v := x?0?.Count
+```
+
+```csharp
+b := x?.IsTrue          // Opt<Bool>
+b := x?<false>.IsTrue   // No, <> is for type parameters
+b := x?(false).IsTrue   // No, () is for function parameters and lists
+b := x?[false].IsTrue   // No, [] is for indexing arrays/lists
+b := x?|false|.IsTrue   // No, || is alt for captures
+b := x?false?.IsTrue    // could work
+// other?
+```
+
+From [Symbols](lexical/symbols.md): `| Statement | ?=, ?+= | assign if empty, conditional read-add-write |` and the Composition row `| Conditional prefix | ? | Perform only if the operand has a value: ?+, ?= |`.
+
+## Wrapper Conversion Alternate Syntax
+
+From [Operators](lexical/operators-old.md#data-type-wrapper-conversion-assignment-operators), parked (a plain value passes to an `Opt` / `Err` parameter without a marker; `.` is navigate into):
+
+```csharp
+a: U8 = 42
+err := a.!    // err: Err<U8>
+opt := a.?    // opt: Opt<U8>
+```
+
+From [Symbols](lexical/symbols.md): ⚠️ Operators shows `a.!` / `a.?` as alternate syntax for `=!` / `=?`.
+
+## Mutating Operator Oddities (before the operators rewrite)
+
+From [Operators](lexical/operators-old.md#mutating-operators), parked in the Assignment step:
+
+| Operator | Description |
+| -- | -- |
+| `xx` | x = Any arithmentic operator (prefix or postfix) |
+| ?? | read - test - write (locking?) - what operator? |
+| `!=` | read - error?? - write |
+| `$=` | read - ?? - write |
+| `^=` | read - 'immutable' ?? - write |
+
+> These operators cannot be overloaded, they simply use the standard operators. (Replaced: an operator function for `op=` takes precedence.)
+
+> TBD: Should we add a `:` to the syntax to indicate it is about types? `opt =:? x` (answered by `:=?`)
+
+From [Assignment](lang/assignment.md):
+
+| Operator | Function |
+| -- | -- |
+| = | Assign value (right to left) |
+| := | Assign value (right to left) with inferred type |
+
+From [Symbols](lexical/symbols.md): ⚠️ `^=` listed twice (xor and "immutable ??"); ⚠️ `$=` without a meaning; ⚠️ `!=` (read - error - write).

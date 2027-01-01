@@ -1258,27 +1258,35 @@ All operators are implemented as functions. The operator is an (implicit) alias 
 The compiler supplies a set of standard implementations for common operators on common types.
 All operator functions will be tested by the compiler if they confirm to the correct operator rules.
 
-For more information refer to [Lexical Operators](../lexical/operators.md).
+For the recommended function names and which operators can be overloaded, see [Operators](../lexical/operators.md#operator-functions).
 
-Any type can implement an operator-function.
+Any type can implement an operator function: a regular function tagged with the `[[Operator]]` decorator and the operator symbol. The name of the function is free.
 
-Implement operators by tagging regular functions with the operator symbols.
-(This seems to be the best way to also interop with normal .NET / C#.)
+```csharp
+[[Operator("symbol")]]
+name: (self, other) -> ret
+```
+
+- `self`: the left operand. A function with only a `self` parameter implements a prefix operator.
+- `other`: the right operand. Overload resolution first matches on the type of `self`, then on the exact type of `other` (if available). If the type is an `Array<T>` it can be passed multiple values at once, for syntax like `a += (1, 42, 101)`.
+- `ret`: the result type. Usually the same type as `self`, but it can be different; the compiler respects it for further processing. For comparison and logical operators the result type is always `Bool`.
 
 ```csharp
 // must follow the infix function rules.
-[[BinaryOperator(">>|")]]
+[[Operator(">>|")]]
 MyWeirdOperator: <T>(self: T, other: T) -> T =
     ...
 
 a := 42
-x := a >>| 101   // calls MyWeirdOperator
+x := a >>| 101              // calls MyWeirdOperator
+y := a.MyWeirdOperator(101) // operator functions can also be called directly
 
-// How to do unary or ternary operators?
-[[UnaryOperator("-")]]
-MyUnaryOperator: <T>(other: T) -> T
+// prefix operator: only a self parameter
+[[Operator("-")]]
+MyUnaryOperator: <T>(self: T) -> T
 
-[[TernaryOperator(">>|", "|<<")]]
+// TBD: ternary operators?
+[[Operator(">>|", "|<<")]]
 MyTernaryOperator: <T>(self: T, other: T, third: T) -> T
 ```
 
@@ -1297,6 +1305,8 @@ Custom types compare by value out of the box: `=` compares the fields, unless th
 ''.>>.'': <T>(left: T, right: T) -> T =
     ...
 ```
+
+Note: the `[[Operator]]` decorator can bind any symbol (`[[Operator(".>>.")]]`, see [Operator Functions](#operator-functions)): a quoted name is not needed for that.
 
 > How are the operator rules identified the compiler checks implementations for? We could have some decorators for common operator behaviors.
 
@@ -1485,7 +1495,10 @@ r1, _, r3 := ...result // deconstruct result
 
 // run in parallel and collect the results
 r1, _, r3 :=>> (asyncFn1(42), asyncFn2(), asyncFn3("42"))
+rs :=>> (asyncFn1(42), asyncFn3("42"))     // a single target: a tuple of the results
 ```
+
+Only async calls can be used with `=>>`: a call that is not async is a compile error (see [Parallel Operators](../lexical/operators.md#parallel-operators)).
 
 > `IAsyncEnumerable<T>` does not use a `Task<T>` as a return value: `public async IAsyncEnumerable<string> GetNamesAsync()`
 

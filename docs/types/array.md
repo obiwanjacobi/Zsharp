@@ -77,6 +77,15 @@ s := arr[0..3]              // s = (1, 2, 3)
 arr2 := arr[..]             // arr2 = all elements (slice, not a copy!)
 ```
 
+An index out of range throws the .NET exception. The safe index `[?i]` results in an `Opt<T>` instead: Nothing when the index is out of range.
+
+```C#
+arr := (1, 2, 3, 4, 5)
+x := arr[10]                // exception: out of range
+y := arr[?10]               // y: U8? = Nothing
+z := arr[?2]                // z: U8? = 3
+```
+
 | Construct | .NET emits | .NET imports |
 | -- | -- | -- |
 | Index `arr[i]` | The .NET array indexer. A negative index counts from the end: `arr[^1]`. | A .NET indexer is used with `[ ]`. |
@@ -108,11 +117,38 @@ arr :=^ Array<U8>(10)                   // 10 x U8 (all 0)
 arr :=^ Array<U8>((1, 2, 3, 4, 5))      // 5 x U8
 ```
 
-An array cannot grow or shrink: the in-place structural operators `<+=` and `<-=` are a compile error on an array. `<+` and `<-` create a new array (see [Array and List operators](../lexical/operators.md#array-and-list-operators)). Use a [List](list.md) for a collection that changes size. `+=` on an array adds to each element.
+An array cannot grow or shrink: the in-place structural operators `<+=` and `<-=` are a compile error on an array. `<+` and `<-` create a new array (see [Structural Operators](#structural-operators)). Use a [List](list.md) for a collection that changes size. `+=` on an array adds to each element.
 
 | .NET emits | .NET imports |
 | -- | -- |
 | A list initializer becomes a .NET array creation with the values. A range initializer is materialized into an array (see [Range](range.md)). | n/a |
+
+---
+
+## Structural Operators
+
+The [structural operators](../lexical/operators.md#structural-operators) work on the items of an array or list. The plain form creates a new array or list; the left operand is unchanged.
+
+```csharp
+arr := (1, 2, 3, 4, 5)
+
+a := arr <+ 6           // (1, 2, 3, 4, 5, 6)
+b := arr <- (1, 3)      // (2, 4, 5): the first occurrence of each item is removed
+c := arr <| (5, 6)      // (1, 2, 3, 4, 5, 6): union
+d := arr <& (3, 4, 9)   // (3, 4): intersection
+e := arr <^ (4, 5, 6)   // (1, 2, 3, 6): symmetric difference
+f := arr </ 2           // ((1, 2), (3, 4), (5)): chunks of 2
+```
+
+An array cannot grow: the in-place forms only work on a `List<T>`.
+
+```csharp
+arr <+= 42              // error! an array cannot grow
+
+lst: Mut<List<U8>> = (1, 2, 3)
+lst <+= 42              // lst = (1, 2, 3, 42)
+lst.InsertAt(0, 101)    // lst = (101, 1, 2, 3, 42) - insert at the front is a library function
+```
 
 ---
 
@@ -166,16 +202,22 @@ v3 := v1 + v2    // (5, 7, 9)
 v4 := v1 * v2    // (4, 10, 18)
 ```
 
-| Operator | Description |
-| -- | -- |
-| `+` | apply `+` operator between all items of two arrays. |
-| `-` | apply `-` operator between all items of two arrays. |
-| `/` | apply `/` operator between all items of two arrays. |
-| `*` | apply `*` operator between all items of two arrays. |
-| `%` | apply `%` operator between all items of two arrays. |
-| `//` | apply `//` operator between all items of two arrays. |
-| `**` | apply `**` operator between all items of two arrays. |
-| more...? | |
+Arithmetic and bitwise operators are applied to the items (element-wise), see [Collection Operators](../lexical/operators.md#collection-operators). The overflow modifiers and result type rules apply per item.
+
+An operation with a single value applies it to every item:
+
+```csharp
+arr := (1, 2, 3)
+a := arr * 2            // (2, 4, 6)
+b := arr & 0b10         // (0, 2, 2)
+c := arr +| 254         // (255, 255, 255): saturate per item (U8)
+```
+
+Comparison and logical operators are not element-wise: `=` and `<>` compare the arrays as a whole.
+
+```csharp
+b := (1, 2, 3) = (1, 2, 3)      // true (one Bool)
+```
 
 If arrays are not of equal length:
 
@@ -195,6 +237,55 @@ arr4 := arr2 - arr1
 | .NET emits | .NET imports |
 | -- | -- |
 | TBD: A loop over the items, or `System.Numerics.Vector<T>` / `TensorPrimitives` for SIMD. | none |
+
+---
+
+## Contains
+
+`in` tests if an item is in the array (or list, set, map key). The left operand is always one item.
+
+```csharp
+arr := (1, 2, 3, 4, 5)
+b := 4 in arr               // true
+c := 6 not in arr           // true
+
+pairs := ((1, 2), (2, 4))
+d := (2, 4) in pairs        // true: (2, 4) is one item
+
+e := 'l' in "Hello"         // true: the items of a Str are characters
+```
+
+---
+
+## Select
+
+`.>` applies the rest of the path to every item. The result is the same kind of collection.
+
+```csharp
+Person
+    Name: Str
+    Age: U8
+    Address: Address
+
+arr: Array<Person> = (...)
+
+names := arr.>Name              // Array<Str>
+cities := arr.>Address.City     // Array<Str>: the path is applied to every item
+count := (arr.>Name).Count      // ( ) to continue on the collection
+```
+
+It works the same with functions, including functions with more parameters:
+
+```csharp
+fn: (self: Person, magic: U8) -> Str =
+    return "{self.Name} called with {magic}."
+
+texts := arr.>fn(42)            // calls fn with magic = 42 for every person
+```
+
+> TBD: A second `.>` in the path, on a member that is a collection itself (`arr.>Orders.>Amount`): nested collections or flattened?
+>
+> TBD: Collecting several members at once (an array of anonymous objects).
 
 ---
 ---

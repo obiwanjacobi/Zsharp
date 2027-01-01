@@ -548,6 +548,30 @@ Anonymous structures are always immutable. A mutable anonymous structure is a co
 
 ---
 
+## Structural Operators
+
+The [structural operators](../lexical/operators.md#structural-operators) work on the fields of an object, matched by name. The plain form produces a new instance; the left operand is unchanged.
+
+```csharp
+p := { Name = "John", Age = 42 }
+
+p2 := p <| { Age = 43 }             // { Name = "John", Age = 43 }
+p3 := p <+ { City = "Amsterdam" }   // { Name = "John", Age = 42, City = "Amsterdam" }
+p4 := p <- { Age: _ }               // { Name = "John" }
+p5 := p <& { Name = "" }             // { Name = "John" }
+
+s: Struct
+    ...
+s2 := s <| { fld1 = 42 }            // copy of s with fld1 changed (s2: Struct)
+```
+
+`<|` and `<=` both copy values from right to left. The difference is the type of the result:
+
+- `<|` results in the union of both shapes. On an anonymous object this can add fields. On a named type the right side must be a subset of its fields (no new fields can be added), so the result keeps the same type.
+- `<=` always keeps the shape (and type) of the left. See [Transformation (Mapping)](#transformation-mapping).
+
+---
+
 ## Transformation (Mapping)
 
 `<=` maps the fields of one structure into another by name. It is a language feature for the easy cases.
@@ -560,7 +584,7 @@ s2 <= s1                // existing mutable instance: matching fields are update
 
 - The left side's shape decides: fields of the source that the target does not have are ignored.
 - A target field missing in the source gets its default value, otherwise it is a compile error (see [Field Lists](#field-lists)). Mapping into an existing instance keeps the fields that are missing in the source.
-- A type mismatch is a compile error (no implicit conversion).
+- A widening without loss of data is implicit (see [Conversion](conversion.md)); a narrowing or any other type mismatch is a compile error.
 - Nested structure fields are mapped by name with the same rule.
 - Names are matched by the [Identifier](../lexical/identifiers.md) rules.
 - `<=` works the same wherever it is used (copy, mapping, reference fields).

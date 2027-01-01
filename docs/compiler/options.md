@@ -10,10 +10,11 @@ Think of it as an `.editorconfig` for the compiler.
 ## Syntax Options
 
 - no inferred var types / always typed vars
-- explicit operator precedence: use `()`.
+- explicit operator precedence: turn off the [precedence tiers](../lexical/operators.md#precedence), every mix of binary operators requires `()`.
 - no bool literal comparisons: `if myBoolVar = true` will not be allowed, `if myBoolVar` or `if not myBoolVar` is ok.
 - specify param names for boolean parameters.
-- default for non-specified arithmetic operators: saturate, wrap-around, exception, error
+- default overflow behavior for arithmetic operators without a modifier: saturate, wrap-around or exception (see [Overflow Behavior](../lexical/operators.md#overflow-behavior)). Error and Nothing are not available as default: they change the result type.
+- string comparison of the approximate comparison operators (`=~`, `<~`, ...) on `Str`: ordinal ignoring case (default) or current culture ignoring case (see [Comparison Operators](../lexical/operators.md#comparison-operators)).
 - explicit return value assignment. `_ := func()` to ignore retval and exceptions to this rule.
 - require the `^` call-site marker for `Mut` / `Out` arguments (default: required; also applies to imported .NET `ref` / `out` parameters). See [Immutable Self](../lang/functions.md#immutable-self).
 - choose the default type for number literals (I/U8-64)

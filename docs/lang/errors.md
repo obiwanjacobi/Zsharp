@@ -158,7 +158,7 @@ v := match
     err: Error -> 0
 ```
 
-A shorthand for "on any error use this value". The twin of `??` for optionals. This does not cover exceptions.
+A shorthand for "on any error use this value". The twin of `??` for optionals. This does not cover exceptions. The right side is only evaluated on an error (see [Optional and Error Operators](../lexical/operators.md#optional-and-error-operators)).
 
 ```csharp
 parse: (s: Str) -> U8! =

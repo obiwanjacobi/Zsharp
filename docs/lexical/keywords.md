@@ -66,8 +66,8 @@ The number of keywords have been kept to a minimum. Much of the language is expr
 | `fun` | for pure functions? |
 | `class` | for future OOP extension |
 | `pub` | public  code |
-| `is` | type test: `x is T` (`Bool`), see [Operators](operators.md#type-operator-symbols) |
-| `as` | optional cast: `x as T` (`Opt<T>`), see [Operators](operators.md#type-operator-symbols) |
+| `is` | pattern test: `x is 42 or 101`, type test `x is T` (`Bool`), see [Operators](operators.md#comparison-operators) |
+| `as` | optional cast: `x as T` (`Opt<T>`), see [Operators](operators.md#type-operators) |
 
 > Use `var` to make mutable variables and normal syntax is always immutable?
 Kotlin uses val for constants/immutable and var for mutable vars.

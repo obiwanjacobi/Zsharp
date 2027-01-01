@@ -7,7 +7,7 @@ valueMaybe: () -> U8? =
     return _            // to return nothing
     return 42           // to return a value
 
-// fallback when there is no value
+// fallback when there is no value (the right side is only evaluated when needed)
 v := valueMaybe() ?? 42
 
 // cascade ?? operators
@@ -88,6 +88,8 @@ s := MyStruct
     f1 = ...
 
 o := s.f1?.f1?.f2  // first non-value optional will stop navigation of path, result in _
+p := ?s.f1.f1.f2   // the same: prefix ? over the whole path
+c := s.f1?.f2 ?? 0 // a default value after safe navigation is a fallback
 ```
 
 > It is not recommended to use optional in general data structures because it does not clarify WHEN that data will or will not be available.

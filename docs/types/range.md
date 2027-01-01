@@ -16,7 +16,9 @@ There are two kinds of ranges. Brackets `[]` select, parentheses `()` make data:
 - An **index range** `[a..b]` selects positions in an array, list or string.
 - A **number sequence** `(a..b)` is a series of values.
 
-> Note: Range's stop or end term is exclusive!
+> Note: Range's stop or end term is exclusive! Use `..=` for an inclusive end: `(3..=9)` is 3 to 9.
+
+Start, end and step are operands: an expression needs `( )`, for instance `(0..(n - 1))`. For the range operators see [Ranges](../lexical/operators.md#ranges).
 
 ### Index Range
 
@@ -76,7 +78,7 @@ A third optional parameter for a number sequence is the step the value takes on 
 
 If no step is specified it is always 1. A step is always positive: a step of zero or less is an error (at compile time for a literal, at runtime for a variable). This means that non-normalized ranges with start > end, will not iterate.
 
-To iterate backward, reverse the sequence with `-`:
+To iterate backward, reverse the sequence with `-`. It reverses the range itself, not its items (a number sequence is not an array or list):
 
 ```csharp
 -(0..5)         // 4, 3, 2, 1, 0
@@ -85,12 +87,7 @@ To iterate backward, reverse the sequence with `-`:
 
 > `.NET`: how does C# behave concerning non-normalized ranges and iteration? => Throws an `ArgumentOutOfRangeException` on `Range` ctor.
 
-> TBD
-
-```csharp
-(3..=9)     // inclusive end?
-('a'..='z') // allow chars?
-```
+> TBD: Character ranges: `('a'..='z')` (see [Ranges](../lexical/operators.md#ranges)).
 
 | .NET emits | .NET imports |
 | -- | -- |
@@ -185,30 +182,16 @@ loop v in arr[1..-2]    // 2, 3
 
 ## Range Creation Operator
 
-> `~`
+`~` creates a range around a value. Both ends are inclusive.
 
 ```csharp
-r =: 10 ~ 2
-// r = (8..12)
+r := 10 ~ 2
+// r = (8..=12)
 ```
 
 ## Comparison
 
-- equals?
-- in-range?
-
-```csharp
-r =: (42..101)
-x =: 88
-
-// equals between single value and range
-if (x = r)      // syntax error
-    ...
-
-// in for single value in range?
-if (x in r)
-    ...
-```
+A value can be compared to a range: `x = r` and `x in r` test if `x` is in the range, `x > r` if it is above the range. See [Range Comparison](../expressions/comparison.md#range-comparison). Two ranges compare by value: `r1 = r2` when start, end, step and inclusive end are equal.
 
 ---
 

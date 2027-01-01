@@ -66,7 +66,7 @@ MyBigEnum: U16
     mask = 0x00F0
 ```
 
-> Do we want additional validation on operators applied to enums and allow only Flags to use the bitwise operators?
+Only flags enums (`Bits`, see [Bits / Flags](#bits--flags)) allow the [bitwise operators](../lexical/operators.md#bitwise-operators): on other enums they are a compile error.
 
 ## String Enum
 

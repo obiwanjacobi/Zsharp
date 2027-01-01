@@ -243,12 +243,6 @@ p := MyProp      // no () required?
 | -- | -- | -- |
 | `get_` | property get | Implements a property getter. |
 | `set_` | property set | Implements a property setter. |
-| `opex_` | - | Z# operator checked implementation (exception). |
-| `operr_` | - | Z# operator checked implementation (error). |
-| `opwrap_` | - | Z# operator unchecked implementation (wrap). |
-| `opsat_` | - | Z# operator unchecked implementation (saturate). |
-| `opopt_` | - | Z# operator unchecked implementation (option). |
-| `op_` | - | Z# operator implementation where return type indicates semantics (`Err<T>`/`Opt<T>`) |
 
 ---
 

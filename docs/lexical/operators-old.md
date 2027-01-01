@@ -107,9 +107,9 @@ Ternary operators can contain other ternary operators. Nested ternaries each hav
 ```csharp
 x := a > b
     ? a
-    : b > c
+    ; b > c
         ? b
-        : c
+        ; c
 ```
 
 No other formatting is supported for nested ternaries.
@@ -166,7 +166,7 @@ So instead of `if c = 42 or c = 101` you can write something like `if c = 42 || 
 | `~` | Creates a Range from 2 operands. (r = x ~ y => [x-y, x+y]) |
 | `\| \|` | Capture |
 | `!` | Possible Error (on return type) (`Err<T>`) |
-| `!!` | Possible Exception (on return type) TBD |
+| `!!` | Possible Exception (on return type) |
 | `?` | Optional variable or parameter/return value / boolean operator / fallback |
 | `?=` | Optional variable conditional assignment |
 | `->` | Match case continuation / Line continuation (instead of indent) / return type of a function signature |
@@ -246,6 +246,7 @@ To be determined:
 | `[[ ]]` | Decorators syntax |
 | `[< >]` | .NET code attribute (the decorator is a type) |
 | `[( )]` | Function decorator (the decorator is a function: code injection) |
+| `[#decorator]` | Compiler-provided decorator |
 
 > Notes on safe navigation `?.`:
 
@@ -579,7 +580,7 @@ arr := (1, 2, 3, 4, 5)
 // add single item
 arr2 := arr <+ 6   // arr2 = (1, 2, 3, 4, 5, 6)
 // remove multiple items - whole array must match!
-arr3 := arr <- (1, 2, 3)    // arr3 = (4, 5, 6)
+arr3 := arr <- (2, 3, 4)    // arr3 = (1, 5)
 // 'arr' is unchanged
 
 // contains
