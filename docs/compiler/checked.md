@@ -41,6 +41,8 @@ For some code it may (or may not) be necessary to always check boundaries for ex
 
 ### Removing Code
 
+A function is flagged with the compiler-provided decorator `[#conditional(flag)]` (see [Compiler-provided Decorators](extensions.md#compiler-provided-decorators)); the flags are set in the build or the [compiler profile](options.md).
+
 At some point the compiler will encounter a function call where it's function is not flagged to be compiled. In that case, the function call will be removed from the code as well as all code that now becomes invalid.
 
 In the next example `conditionalFn` has been removed and all dependent code will therefor also be removed.
@@ -63,14 +65,16 @@ Check Flags:
 > TBD: Coupling a flag to a function?
 
 ```C#
-[[Conditional(Checks.Bounds)]]
+[#conditional(Checks.Bounds)]
 checkFn: <T>(arr: Array<T>, index: U8) =
     ...
 ```
 
 ---
 
-> A generic mechanism to pre (post?) check function calls at compile time? (at runtime too?)
+> TBD: A generic mechanism to pre (post?) check function calls at compile time? (at runtime too?)
+>
+> A check of a function at compile time is a [check decorator](extensions.md#check). A check of each call at run time is a [wrap decorator](extensions.md#wrap) (which can be applied conditionally). The `#check` form below predates both.
 
 ```csharp
 MyFunction: (p: U8) -> Bool =

@@ -14,7 +14,7 @@ Generated code is produced when it is used, like any template instantiation: the
 
 ## Compile-time Control Flow
 
-Compile-time control flow decides which code exists. It can be used in the body of a template function, in the body of a template type and in a [metagen function](#metagen-functions). The statements are the runtime statements with a `#`:
+Compile-time control flow decides which code exists. It can be used in any function body (runtime or compile-time), in the body of a template type and in a [metagen function](#metagen-functions). The statements are the runtime statements with a `#`:
 
 | Statement | Produces |
 | -- | -- |
@@ -33,12 +33,10 @@ Compile-time control flow decides which code exists. It can be used in the body 
 
 ### `#` Decides What Exists
 
-The `#` on control flow always means: this decides which code exists. Its body is produced (or not).
+The same rules apply in every function:
 
-Plain control flow is executed where it is written:
-
-- inside a produced function body it is produced runtime code, as any code in a template;
-- at the top level of a metagen function (outside the declarations it produces) it runs at compile time, for example to compute compile-time locals.
+- `#` control flow decides which code exists, when the function is compiled (for a template: for each instantiation). Its body is produced (or not).
+- Plain control flow runs when the function runs: at run time in a runtime function, at compile time in a compile-time function or a metagen function (outside the declarations it produces).
 
 ```csharp
 describe: <#T>(self: T) -> Str =
@@ -50,7 +48,17 @@ describe: <#T>(self: T) -> Str =
     if txt.Length > 80                      // runtime: produced as is
         txt = txt.Substring(0, 80)
     return txt
+
+s.describe()                                // any structure, the template is inferred
+// for MyStruct { fld1: U8, fld2: Str } the instantiation is:
+//     txt :=^ "MyStruct:"
+//     txt <+= " fld1 = {self.fld1}"
+//     txt <+= ","
+//     txt <+= " fld2 = {self.fld2}"
+//     ...
 ```
+
+The same approach covers equality, hashing, mapping, serialization and validation over the fields of a type.
 
 ### `#match`
 
@@ -69,24 +77,6 @@ describe: <#T>(self: T) -> Str =
 
 - A `MetaType` arm is a value pattern: `#U8 ->`. A type pattern (`U8 ->`) would test the type of the `Meta` value itself and never match: in a `#match` on a `MetaType` it is a compile error.
 - The other patterns of [match](../expressions/match.md#patterns) work as in a runtime `match`, on compile-time values.
-
-### In a Function Body
-
-```csharp
-describe: <#T>(self: T) -> Str =
-    txt :=^ "{T.#name}:"
-    #loop f in #T.fields                    // unrolled: one line for each field
-        txt <+= " {f.name} = {self[f]}"     // self[f]: the field access is substituted
-    return txt
-
-s.describe()                                // any structure, the template is inferred
-// for MyStruct { fld1: U8, fld2: Str } the instantiation is:
-//     txt :=^ "MyStruct:"
-//     txt <+= " fld1 = {self.fld1}"
-//     txt <+= " fld2 = {self.fld2}"
-```
-
-The same approach covers equality, hashing, mapping, serialization and validation over the fields of a type.
 
 ### In a Type Body
 
@@ -109,9 +99,12 @@ p: Patch<Order>                             // { amount: U32?, customer: Str? }
 `#(expr)` in the name position of a declaration is a name computed at compile time from a `Str` expression.
 
 ```csharp
-#loop f in #Order.fields
-    #("has" <+ f.name): (self: Patch<Order>) -> Bool = self[f]?
-// hasAmount, hasCustomer
+[#metagen]
+#hasFunctions: <#T>() =
+    #loop f in #T.fields
+        #("has" <+ f.name): (self: Patch<T>) -> Bool = self[f]?
+
+hasFunctions<Order>()               // module level: hasAmount, hasCustomer
 ```
 
 - The result must be a valid [identifier](../lexical/identifiers.md); the capitalization rules apply (a type name starts with an upper case letter).
@@ -128,7 +121,7 @@ p: Patch<Order>                             // { amount: U32?, customer: Str? }
 
 A metagen function is a compile-time function that produces a set of types and functions, which are instantiated as a whole (the [template group](../lang/templates.md#template-groups) idea). It is marked with the compiler-provided decorator `[#metagen]`.
 
-> TBD: The name `metagen` and the decorator syntax (see [Extensions](extensions.md)).
+> TBD: The name `metagen`. The decorator syntax is described in [Extensions](extensions.md#decorators).
 >
 > TBD: Mark a metagen function with a return type instead of a decorator (for example `-> MetaGroup`).
 
@@ -163,7 +156,9 @@ MyNode: Ref
 
 **Calling**
 
-- A metagen function is called at module level, without `#`, like every call to a compile-time function. It cannot be called inside a function body.
+- A metagen function is called without `#`, like every call to a compile-time function. It can be called anywhere compile-time code runs: at module level, in another metagen function, in a decorator or in any compile-time function.
+- The declarations are produced into the module where user code started the chain of compile-time calls (the module-level call, the decorator or the `#fn(...)` call). Called from inside a function body, it still produces module-level declarations, not local ones.
+- A metagen function with a `self: Meta*` first parameter can be used as a decorator (see [Produce](extensions.md#produce)).
 - It has template and value parameters like any function: `getters<Order>(prefix = "get")`.
 
 **Names**
@@ -211,7 +206,7 @@ Generate text at compile time: code, data or any other text, even binary data.
 Embed any language inside the Z# code with some kind of marker that indicates the interpreter/compiler/source generator.
 
 ```csharp
-[[CSharpCodeGenerator]]
+[#csharpCode]
 #SomeName     // unique name passed to the generator
 """             // what code block delimiters to use?
     var i = 0;

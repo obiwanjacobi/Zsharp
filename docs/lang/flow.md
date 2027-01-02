@@ -6,6 +6,8 @@ Constructs to direct the flow of program execution.
 
 ## Conditional branching
 
+> The compile-time form `#if` / `#else if` / `#else` decides which code exists (see [Compile-time Control Flow](../compiler/generation.md#compile-time-control-flow) and [Conditional Compilation](../compiler/conditional.md)).
+
 The basic if statement works as expected, but the condition is not enclosed in `()`. There can only be a conditional expression following the `if`, so parsing of the condition stops when a newline is encountered or a comment.
 
 All the `if` options in one example.
@@ -108,6 +110,8 @@ v := if a > 42 -> 101 else if a < 10 -> 0 else a * a
 
 ## Return
 
+> The compile-time form `#return` ends the production of code in a metagen function (see [Compile-time Control Flow](../compiler/generation.md#compile-time-control-flow)).
+
 To return one or more values, from a function.
 
 ```csharp
@@ -160,6 +164,8 @@ See also [Functions - coroutines](./functions.md#coroutines)
 ---
 
 ## Loops
+
+> The compile-time form `#loop` is unrolled: its body is produced once for each item (see [Compile-time Control Flow](../compiler/generation.md#compile-time-control-flow)).
 
 A loop is an essential control mechanism in directing the execution flow of the code. There is only one keyword for making a loop: `loop`.
 
@@ -480,6 +486,8 @@ Of course a `Cycle` can be constructed with a range.
 
 ## Break
 
+> The compile-time form `#break` stops the unrolling of a `#loop` (see [Compile-time Control Flow](../compiler/generation.md#compile-time-control-flow)).
+
 It is possible to break out of the execution of a loop at any time with the `break` keyword.
 
 Here's an example of an endless loop that uses a conditional branch `if` to break out of the loop:
@@ -524,6 +532,8 @@ c = 42
 ---
 
 ## Continue
+
+> The compile-time form `#continue` skips the current item of a `#loop` (see [Compile-time Control Flow](../compiler/generation.md#compile-time-control-flow)).
 
 The opposite of `break`, the `continue` keyword will allow you to skip one iteration of the loop:
 

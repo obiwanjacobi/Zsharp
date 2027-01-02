@@ -160,12 +160,12 @@ The `Attribute` postfix in the class name can be omitted just as in C#.
 ```csharp
 #assembly Name.OfMy.Assembly
 
-// decorator syntax
-[[AssemblyFileVersion("1.0.0.0")]]
-[[AssemblyProduct("ProductName")]]
+// .NET attributes (see Extensions)
+[<AssemblyFileVersion("1.0.0.0")>]
+[<AssemblyProduct("ProductName")>]
 
 // project settings are available as #project (see Meta Programming)
-[[AssemblyConfiguration(#project.configuration)]]
+[<AssemblyConfiguration(#project.configuration)>]
 ```
 
 Strong-naming an Assembly can be done with assembly attributes.
@@ -184,7 +184,7 @@ An Assembly file can also contain compile time code and other `#` directives.
     ...
 
 // calling the function to yield the version string
-[[AssemblyVersion(#calculateVersion()]]
+[<AssemblyVersion(#calculateVersion())>]
 ```
 
 ---

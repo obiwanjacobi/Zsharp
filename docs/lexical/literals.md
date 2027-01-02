@@ -232,52 +232,29 @@ list: List<U8> = (1, 2, 3, 4, 5)
 
 ## Regex
 
-> TBD: Regex literals `regEx = #"$[0-9]^"` (syntax?) `regEx = /$[0-9]^/`
+> TBD: The regex literal as a structured literal: the whole `@` family is open (see [Structured String](#structured-string)).
+
+A regex literal is a [structured literal](#structured-string) handled by the `Rx` literal function (see [Structured Literals](../compiler/extensions.md#structured-literals)).
 
 ```csharp
-[[Literal("Rx")]]
-RegEx: (r: Str) -> RegEx =
-    ...
+[#literal(holes = 2)]
+Rx: (pattern: Str) -> RegEx = ...
 
-// 'Rx' literal => RegEx
-regex := "$[a-z]*"Rx
+regex := @Rx"$[a-z]*"           // at run time
 // regex: RegEx
 ```
 
-or
-
-```csharp
-[[LiteralString("!")]]
-RegEx: (r: Str) -> RegEx =
-    ...
-
-// "!...!" => RegEx
-regex := "!$[a-z]*!"
-// regex: RegEx
-```
-
-or alias
-
-```csharp
-RegEx: (r: Str) -> RegEx =
-    ...
-Rx = RegEx
-
-regex := Rx("$[a-z]*")
-// regex: RegEx
-```
-
-Also look into the way Swift handles RegEx.
-They seem to be using some sort of object model that is declarative in the code.
-https://swiftregex.com/
+> TBD: The library that supplies `Rx`. Also look into the way Swift handles RegEx. The first variants (a suffix `"..."Rx`, custom delimiters) are in [parked](../_parked/parked.md#regex-literal-variants).
 
 ---
 
 ## Structured String
 
+> TBD: The whole structured literal (`@`) family is open: everything in this section is an exploration.
+
 - Literal embedded Xml, Json, Yaml etc.
 
-> `@` indicates a compiler extension function in these examples, but the syntax could change.
+`@Name` calls the literal function `Name` (see [Structured Literals](../compiler/extensions.md#structured-literals)).
 
 ```csharp
 x := @Xml"""
@@ -299,17 +276,19 @@ j := @Json"""
 
 The `@Xml` and `@Json` refer to the object (type) name that handles the content inside the `"""` block.
 
-Holes in the content are defined at language level. The extension declares how many `$` it needs (as in a C# raw string, `$$` means holes are `{{a}}` and single braces are content). The compiler splits the content into text and typed values and passes both to the extension, like a .NET interpolated string handler.
+Holes in the content are defined at language level. The extension declares how many `$` it needs (as in a C# raw string, `$$` means holes are `{{a}}` and single braces are content). The content is a C# interpolated string: C# fills the holes, and the literal function receives a string, a `FormattableString` or a .NET interpolated string handler (see [Structured Literals](../compiler/extensions.md#structured-literals)).
 
 ```csharp
 // the Json extension declares $$
+name := "zsharp"
+tags := ("a", "b")
 j := @Json"""
     { "name": {{name}}, "tags": [ {{tags}} ] }
     """
 ```
 
-> TBD: where the extension declares its `$` count (for example a decorator parameter, see [Extensions](../compiler/extensions.md)).
->
+The literal function declares its `$` count with the `[#literal(holes = n)]` decorator (see [Structured Literals](../compiler/extensions.md#structured-literals)).
+
 > TBD: overriding the `$` count for a single literal at the call site.
 
 Assign to vars and work with implicit object model (XDocument/JsonObject)?

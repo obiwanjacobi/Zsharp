@@ -145,7 +145,7 @@ What format should the file be that is being imported? Is it an assembly file or
 Use some sort of (plugable) loader -or unpacker- during compile-time?
 
 ```csharp
-[[zip-loader]]
+[#zipLoader]
 #use https://user.github.com/master/package1
 ```
 

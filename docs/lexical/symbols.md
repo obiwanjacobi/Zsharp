@@ -35,7 +35,7 @@ The parser determines the context from syntax alone, not from types.
 
 | Zone | Where | Example |
 | -- | -- | -- |
-| Delimited | Inside paired brackets or fences | `( )`, `[ ]`, `\|x\|`, `[[ ]]` |
+| Delimited | Inside paired brackets or fences | `( )`, `[ ]`, `\|x\|`, `[# ]` |
 | Lexical | Inside literals, identifiers and comments | `0x_FF`, `"$a"` |
 
 Whitespace separates several contexts: binary operators have a space on both sides, prefix and postfix operators attach to their operand, and `<` of type arguments attaches to the type name (`List<U8>` vs `a < b`). See [Whitespace](whitespace.md#significant-whitespace-or-lack-thereof).
@@ -84,7 +84,7 @@ There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#a
 | Statement | `:=` | declare with inferred type | [Variables](../lang/variables.md) |
 | Statement | `#label:` | compile-time label | [Identifiers](identifiers.md#symbols-and-labels) |
 | Statement | `#name: ...` | compile-time function | [Meta](../compiler/meta.md#compile-time-evaluation) |
-| Delimited | `[[: Attr]]` | decorator on the return value | [Extensions](../compiler/extensions.md) |
+| Delimited | `[<: Attr>]`, `[#p: deco]` | decorator on the return value, on a parameter | [Extensions](../compiler/extensions.md#targets) |
 | Binary | `::` | traits (reserved) | [Operators](operators.md#tbd) |
 
 ### `=`: Equality / binding
@@ -255,7 +255,7 @@ There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#a
 
 | Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| Prefix | `@Xml"""..."""` | structured literal handled by an extension; the extension declares its hole `$` count | [Literals](literals.md#structured-string) (syntax may change) |
+| Prefix | `@Xml"""..."""`, `@Rx"..."` | structured literal: calls the literal function `Xml`, which declares its hole `$` count with `[#literal(holes = n)]` | [Literals](literals.md#structured-string), [Extensions](../compiler/extensions.md#structured-literals) (TBD) |
 | Lexical | `package@v1.2.3`, `System.Console@>=5.0.*` | version in a package / assembly reference (part of the token) | [Use](../modules/use.md), [Assembly](../modules/assembly.md#project-attributes) |
 
 [Match](../expressions/match.md) has a `` `@` `` pattern in the regex exploration (TBD).
@@ -276,10 +276,9 @@ There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#a
 | `( )` | list | parameters, arguments, tuples, list / array literals, grouping (a one-element list is its element), call | [Functions](../lang/functions.md), [Literals](literals.md#arrays) |
 | `[ ]` | select from | index, range, slice, `[?i]`, `[*]` | [Array](../types/array.md), [Range](../types/range.md) |
 | `{ }` | structure | anonymous structs, object construction, field lists, map literals `{ ["k"] = 1 }`; inside a string: interpolation `"{a}"`, `"{a:x}"` (C# syntax without the `$` prefix), `{{` `}}` for literal braces | [Structures](../lang/structures.md), [Map](../_parked/map.md), [Literals](literals.md#string-formatting) |
-| `[[ ]]` | decorator | `[[Attr]]`, `[[p: Attr]]`, `[[: Attr]]` | [Extensions](../compiler/extensions.md) |
-| `[# ]` | compiler-provided decorator | `[#decorator]`, `[#metagen]` | [Operators](operators.md#tbd) (reserved) |
-| `[< >]` | .NET code attribute | `[<Serializable>]`: the decorator is a type | [Operators](operators.md#tbd) (reserved) |
-| `[( )]` | function decorator | `[(Trace)]`: the decorator is a function (code injection) | [Operators](operators.md#tbd) (reserved) |
+| `[# ]` | compile-time decorator: compiler-provided or a decorator function | `[#inline]`, `[#metagen]`, `[#deprecated("2.0")]`, `[#p: notEmpty]` | [Extensions](../compiler/extensions.md#decorators) |
+| `[( )]` | wrap decorator: a runtime function that wraps the calls of a function | `[(retry(3))]` | [Extensions](../compiler/extensions.md#wrap) |
+| `[< >]` | .NET attribute: a type, emitted | `[<Serializable>]`, `[<: NotNull>]` | [Extensions](../compiler/extensions.md#decorators) |
 | `\| \|` | fence | captures | see `\|` |
 
 Decorators stand on their own line before a declaration; an index (`arr[(1, 2)]`) is always attached to an operand.

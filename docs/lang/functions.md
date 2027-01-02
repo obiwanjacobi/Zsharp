@@ -624,7 +624,7 @@ Fn<()>                  // no parameters, no return value
 ```
 
 - Parameter names are documentation only: the type is positional (like [anonymous structures](structures.md#anonymous-structures)). `Fn<(p: U8) -> Bool>` and `Fn<(x: U8) -> Bool>` are the same type.
-- A function type has no type parameters of its own (.NET delegates cannot be generic). A template or generic function is a value only after instantiation: `f := fnT<I32>` (see [Pre-Instantiation](templates.md#pre-instantiation)). The compile-time function type is [`MetaFn<...>`](../compiler/meta.md#meta-types), with the same notation.
+- A function type has no type parameters of its own (.NET delegates cannot be generic). A template or generic function is a value only after instantiation: `f := fnT<I32>` (see [Pre-Instantiation](templates.md#pre-instantiation)). The compile-time function type is [`MetaFunction<...>`](../compiler/meta.md#meta-types), with the same notation.
 - A [function interface](interfaces.md#function-interface) is a named function type; `Fn<...>` is the anonymous one. A function fits both when the signature matches.
 - `Fn<...>` takes a signature or a named function type: a function interface (`Fn<Handler>`) or a member reference to a function (`Fn<#Shape<Circle>.area>`).
 - A bare signature or function interface after the `:` declares a function; `Fn<...>` holds a function value (variable, field, parameter). A bare function interface as a parameter type is a compile error, like a bare signature.
@@ -1260,10 +1260,10 @@ All operator functions will be tested by the compiler if they confirm to the cor
 
 For the recommended function names and which operators can be overloaded, see [Operators](../lexical/operators.md#operator-functions).
 
-Any type can implement an operator function: a regular function tagged with the `[[Operator]]` decorator and the operator symbol. The name of the function is free.
+Any type can implement an operator function: a regular function tagged with the compiler-provided `[#operator]` decorator and the operator symbol. The name of the function is free.
 
 ```csharp
-[[Operator("symbol")]]
+[#operator("symbol")]
 name: (self, other) -> ret
 ```
 
@@ -1273,7 +1273,7 @@ name: (self, other) -> ret
 
 ```csharp
 // must follow the infix function rules.
-[[Operator(">>|")]]
+[#operator(">>|")]
 MyWeirdOperator: <T>(self: T, other: T) -> T =
     ...
 
@@ -1282,11 +1282,11 @@ x := a >>| 101              // calls MyWeirdOperator
 y := a.MyWeirdOperator(101) // operator functions can also be called directly
 
 // prefix operator: only a self parameter
-[[Operator("-")]]
+[#operator("-")]
 MyUnaryOperator: <T>(self: T) -> T
 
 // TBD: ternary operators?
-[[Operator(">>|", "|<<")]]
+[#operator(">>|", "|<<")]
 MyTernaryOperator: <T>(self: T, other: T, third: T) -> T
 ```
 
@@ -1306,7 +1306,7 @@ Custom types compare by value out of the box: `=` compares the fields, unless th
     ...
 ```
 
-Note: the `[[Operator]]` decorator can bind any symbol (`[[Operator(".>>.")]]`, see [Operator Functions](#operator-functions)): a quoted name is not needed for that.
+Note: the `[#operator]` decorator can bind any symbol (`[#operator(".>>.")]`, see [Operator Functions](#operator-functions)): a quoted name is not needed for that.
 
 > How are the operator rules identified the compiler checks implementations for? We could have some decorators for common operator behaviors.
 
@@ -1543,19 +1543,19 @@ Workflow: Trait
 fn: (s: Str) -> Async
 
 // step function
-[[Step]]
+[#step]
 sp: (s: Str) -> Async =
     ...
 
 // workflow function
-[[Workflow]]
+[#workflow]
 wf: (p: U8) -> Async<Bool> =
     sp(p.Str())
     fn(p.Str())     // Error! Required 'Step' trait not present.
 ```
 
 ```csharp
-[[Workflow]]
+[#workflow]
 wfError: (p: U8) -> Bool =   // Error! Workflow trait requires 'Async'
     ...
 ```
@@ -1620,9 +1620,9 @@ fn <= myFn      // syntax?  a local alias that overrides existing symbol
 b := fn(42)      // calls myFn
 
 // option: a normal alias with a decorator to opt-in to overriding
-[[Override]]
+[#override]
 fn = myFn       // ok: explicitly replaces fn in this scope
-fn = myFn       // error: 'fn' already exists (use [[Override]])
+fn = myFn       // error: 'fn' already exists (use [#override])
 ```
 
 > TBD: Overriding an existing name without opting in is an error. Which opt-in syntax? (`<=` collides with mapping)

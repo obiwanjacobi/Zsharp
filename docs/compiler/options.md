@@ -29,4 +29,8 @@ Think of it as an `.editorconfig` for the compiler.
 - have each language feature assigned to a category and allow the compiler profile to select which categories are on by default and which ones need an extra switch in the code. The aim is to allow only those features that are considered safe and applicable to the project. Some exceptions can be made by adding special permissions (pragmas?) in the source code.
 - some options may be mutually exclusive. This allows new features to be introduced that are conflicting with existing ones.
 
-> TBD: some of these options look more like what are currently analyzer rules.
+## Analyzers
+
+The compiler profile turns [analyzers](extensions.md#analyzers) on or off, or raises their reports to an error, by id.
+
+> TBD: Some of the syntax options above look more like analyzer rules: they could be analyzers supplied with the compiler.

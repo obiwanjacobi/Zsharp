@@ -8,7 +8,7 @@ Meta programming is built up in three layers, each on top of the one before:
 | -- | -- | -- |
 | 1. Compile-time evaluation | Values: constants, `Meta` values, types | this page |
 | 2. Code production | Declarations: generated types and functions | [Code Generation](generation.md) |
-| 3. Extensions | Compiler hooks for external code: decorators, structured literals | [Extensions](extensions.md) (TBD) |
+| 3. Extensions | Hooks into the compilation: decorators, structured literals (TBD), analyzers | [Extensions](extensions.md) |
 
 How compile-time code is compiled and run is described in [Build](build.md#compile-time-code).
 
@@ -18,13 +18,20 @@ How compile-time code is compiled and run is described in [Build](build.md#compi
 
 The compiler evaluates a Z# expression and puts the result in the compiled code. Compile-time code is any Z# code: it can call other compile-time functions, runtime functions and imported .NET code.
 
-A `#` switches runtime code to compile time. Inside a compile-time context everything runs at compile time, without a `#` on each call. The compile-time contexts are:
+A `#` switches code to compile time. These run at compile time:
 
-- the body of a compile-time function (`#fn: ...`)
 - the value of a compile-time variable (`#x := ...`)
+- a call with `#` before the function name (`#runtimeFn(...)`)
 - a template argument and a `#` argument (see [Templates](../lang/templates.md))
-- the condition of a `#if` (see [Conditional Compilation](conditional.md))
+- the condition of `#if`, the collection of `#loop` and the value of `#match` (see [Compile-time Control Flow](generation.md#compile-time-control-flow))
+- the arguments of a compile-time decorator (`[#deprecated("2.0")]`, see [Decorators](extensions.md#decorators))
 - the arguments of a compiler function (`#assert(...)`, see [Compiler Functions](#compiler-functions))
+- a call to a compile-time function (`#fn: ...`): it can only run at compile time
+
+A compile-time function is a normal function that runs at compile time and is not emitted. The same rules apply in its body as in the body of a runtime function:
+
+- Plain statements run when the function runs: for a compile-time function at compile time. A call in its body runs then too, without a `#`.
+- `#` statements (`#if`, `#loop`, `#match`) decide which code exists in the body when the function is compiled, as in any function.
 
 ```csharp
 #max := 42                      // compile-time variable
@@ -94,14 +101,14 @@ The `Meta` types exist only in the compiler. They are never emitted and can only
 | -- | -- | -- |
 | `MetaType` | A type: `#MyStruct`, `x.#type`, `#T` in a template | The type (in a compile-time context it can be used as a type, see [`MetaType`](#metatype)) |
 | `MetaProperty<T, V>` | A field of `T` with value type `V`: `#Order.amount` | The field access: `item.amount` |
-| `MetaFn<...>` | A function | A direct call to a runtime function; a compile-time only (`#`) function is copied in as a local function (see [Code Template Parameters](../lang/templates.md#code-template-parameters-inlining)). The signature notation follows `Fn<>` (see [Functions](../lang/functions.md)). |
+| `MetaFunction<...>` | A function | A direct call to a runtime function; a compile-time only (`#`) function is copied in as a local function (see [Code Template Parameters](../lang/templates.md#code-template-parameters-inlining)). The signature notation follows `Fn<>` (see [Functions](../lang/functions.md)). |
 | `MetaParameter` | A parameter of a function | none |
 | `MetaEnumOption` | An option of an enum | none |
 | `MetaModule`, `MetaAssembly` | A module, an assembly | none |
 | `MetaLocation` | A location in the source code: `#src` | none |
 | `MetaProject` | The build properties: `#project` | none |
 
-- Types are passed in `< >`. A `MetaType` is a compile-time value that describes a type. In a compile-time context it can be used as a type, when its name starts with a capital letter (`#T := pick(12)`, `List<T>`). It only describes types that exist.
+- Types are passed in `< >`. A `MetaType` is a compile-time value that describes a type. A compile-time `MetaType` value can be used as a type in a type position (`#T := pick(12)`, `List<T>`, `f.type?`). It only describes types that exist.
 - A `Meta` type in a runtime position (a runtime parameter, a field, a variable) is a compile error.
 - In runtime code a field reference is only used through a library function, which the compiler emits as .NET reflection: `propertyOf(#Order.amount)` becomes `typeof(Order).GetProperty("Amount")`.
 
@@ -124,13 +131,13 @@ x.#type                 // MetaType of the declared type of x
 #Order.amount.#type     // MetaType of a field type
 ```
 
-In a compile-time context a `MetaType` can be used as a type. The name must start with a capital letter, as for every type (see [Template Parameters](../lang/templates.md#template-parameters)).
+A compile-time `MetaType` value can be used as a type, in any type position: a compile-time variable, a compile-time parameter or a member of another `Meta` value (`f.type`).
 
 ```csharp
 #pick: (#bits: U8) -> MetaType =
     bits =< 8 ? #U8 ; bits =< 16 ? #U16 ; #U32
 
-#T := pick(12)          // capitalized: usable as a type
+#T := pick(12)          // a MetaType: usable as a type
 items: List<T>          // List<U16>
 Acc = pick(24)          // type alias: U32
 ```
@@ -146,7 +153,7 @@ Acc = pick(24)          // type alias: U32
 | `base` | The base type, a `MetaType?`. |
 | `interfaces` | The implemented interfaces, a list of `MetaType`. |
 | `fields` | The fields, a list of [`MetaProperty`](#metaproperty). |
-| `functions` | The self-bound and type functions, a list of [`MetaFn`](#metafn). |
+| `functions` | The self-bound and type functions, a list of [`MetaFunction`](#metafunction). |
 | `options` | The options of an enum, a list of [`MetaEnumOption`](#metaenumoption). |
 | `templateArguments` | The template and generic arguments, a list of `MetaType`. |
 | `mutable` | `Bool`: the type has the `Mut` marker. |
@@ -175,19 +182,19 @@ Passed as a `#` argument it is a [code template parameter](../lang/templates.md#
 | `mask`, `bitOffset` | The bit layout of a bit field (see [Bit Fields](../lang/structures.md#bit-fields)), `Nothing` for other fields. |
 | `location` | Where the field is declared, a `MetaLocation?`. |
 
-### `MetaFn`
+### `MetaFunction`
 
-A `MetaFn<...>` describes a function. The signature notation follows `Fn<...>` (see [Function Type](../lang/functions.md#function-type)). It is what a member reference to a function, or a function name as a `#` argument, gives:
+A `MetaFunction<...>` describes a function. The signature notation follows `Fn<...>` (see [Function Type](../lang/functions.md#function-type)). It is what a member reference to a function, or a function name as a `#` argument, gives:
 
 ```csharp
-#Shape<Circle>.area                 // MetaFn<(self: Circle) -> F64>
-repeat(42, doThisFn)                // doThisFn passed as a MetaFn (see Code Template Parameters)
-#MyStruct.functions                 // all functions: a list of MetaFn
+#Shape<Circle>.area                 // MetaFunction<(self: Circle) -> F64>
+repeat(42, doThisFn)                // doThisFn passed as a MetaFunction (see Code Template Parameters)
+#MyStruct.functions                 // all functions: a list of MetaFunction
 ```
 
 Passed as a `#` argument it is a [code template parameter](../lang/templates.md#code-template-parameters-inlining): a runtime function is called directly, a compile-time function is copied in as a local function.
 
-- `MetaFn` without a signature is a function of an unknown signature. The items of `functions` are of that type.
+- `MetaFunction` without a signature is a function of an unknown signature. The items of `functions` are of that type.
 - An overloaded function is ambiguous in a member reference: a compile error (see [Member References](../lang/types.md#member-references)). `functions` lists every overload.
 
 | Member | Value |
@@ -204,10 +211,10 @@ Passed as a `#` argument it is a [code template parameter](../lang/templates.md#
 
 ### `MetaParameter`
 
-A `MetaParameter` describes a parameter of a function. It is what the items of `MetaFn.parameters` are.
+A `MetaParameter` describes a parameter of a function. It is what the items of `MetaFunction.parameters` are.
 
 ```csharp
-#describeParams: (#fn: MetaFn) -> Str =
+#describeParams: (#fn: MetaFunction) -> Str =
     txt :=^ "{fn.name}("
     loop p in fn.parameters
         txt <+= "{p.name}: {p.type.name} "
@@ -258,7 +265,7 @@ A `MetaModule` describes a module (for .NET code: a namespace or static class), 
 | -- | -- |
 | `name` | The (qualified) name of the module. |
 | `types` | The types declared in the module, a list of `MetaType`. |
-| `functions` | The module functions, a list of `MetaFn`. |
+| `functions` | The module functions, a list of `MetaFunction`. |
 | `assembly` | The `MetaAssembly` the module is part of. |
 
 | Member (`MetaAssembly`) | Value |
@@ -287,7 +294,9 @@ A `MetaLocation` describes a location in the source code. It is what `#src` give
 | `module` | The module, a `MetaModule`. |
 | `symbol` | The name of the function or type that contains the location. |
 
-> TBD: A formatted location (file, symbol, line and column in one text). A location argument for the [compiler functions](#compiler-functions) that report (`#error(msg, at)`), to report a problem at the declaration it is about.
+> TBD: A formatted location (file, symbol, line and column in one text).
+
+A `MetaLocation` is passed as `at` to the [compiler functions](#compiler-functions) that report: `#error(msg, at = f.location)`.
 
 ### `MetaProject`
 
@@ -442,6 +451,19 @@ well_behaved_code
 #assert(MyStruct.#size =< 16, "MyStruct must fit in 16 bytes")
 ```
 
+### Report Location
+
+A report (`#assert`, `#error`, `#warning`, `#info`) has an implicit location: the place in user code that started the compile-time evaluation (a decorator, a metagen call, a `#fn(...)` call, or the compile-time code itself). When the report is made in a function that was called from there (a decorator function, a metagen function), the location in that function is reported as well, as the instantiation chain of a template.
+
+`at` adds a more precise location (a `MetaLocation`). It becomes the primary location; the implicit location is still reported.
+
+```csharp
+#loop f in #T.fields
+    #if f.type = #Dyn
+        #error("{f.name}: Dyn is not supported", at = f.location)
+// reported at the field, with the decorator or call that started it
+```
+
 > TBD: Short forms: `#!` for `#error` and `#!?` for `#warning` (see [Symbols](../lexical/symbols.md#-compile-time)). `#$` cannot be the short form of `#info`: it is the [canonical string constant](../lexical/literals.md#canonical-string-constants).
 >
 > TBD: `#push` / `#pop` to push and pop the compiler configuration, `#enable` to turn on a compiler feature (checks).
@@ -490,7 +512,9 @@ if d.prop1?
 
 ## Compiler Hints
 
-> TBD: Hints to the compiler how to compile code, as compiler-provided decorators (layer 3, see [Extensions](extensions.md)).
+Hints to the compiler how to compile code are compiler-provided decorators (see [Decorators](extensions.md#decorators)): `[#inline]`.
+
+> TBD: The list of hints.
 
 | Hint | Description |
 | -- | -- |
@@ -535,11 +559,12 @@ All traits are compile time functions. (You may want this at runtime?)
 
 ---
 
-## Later Layers
+## Other Ideas
 
 > TBD: Transparently pass custom meta programs to Roslyn source generators?
 
-> TBD: Give compile time code access to the type info of source code and possibly extend the source code. The original code cannot be altered but it can be enhanced or extended. Pre and post processing of functions, wrapping of structs, implementing interfaces etc. See also [Extensions](extensions.md).
-> Also influencing type inference decisions the compiler makes for generic or template types.
+> Access to the type info of source code and extending it (pre and post processing of functions, implementing interfaces) is covered by [Code Generation](generation.md) and [Extensions](extensions.md).
+>
+> TBD: Influencing type inference decisions the compiler makes for generic or template types.
 >
 > TBD: `#run` to run a block of code at compile time.

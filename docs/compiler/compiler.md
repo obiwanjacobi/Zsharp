@@ -9,7 +9,7 @@
 - [Extensions](extensions.md)
 - [Compiler Options](options.md)
 - [Build](build.md)
-- [Assembly](assembly.md)
+- [Assembly](../modules/assembly.md)
 
 ---
 
@@ -32,7 +32,7 @@
 
 > TBD: Compiler reports each 'issue' based on config. A compiler-profile can make an 'issue' a warning or error etc.
 
-> TBD: Macros/meta programming based on AST of compiler.
+> Meta programming is described in three layers: [Meta Programming](meta.md), [Code Generation](generation.md) and [Extensions](extensions.md). There is no AST manipulation.
 
 ---
 

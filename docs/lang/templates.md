@@ -293,14 +293,14 @@ s: DataStruct<U8>(42) = { }
 
 ### Code Template Parameters (inlining)
 
-A function can be passed as a compile-time (`#`) template parameter: a [`MetaFn`](../compiler/meta.md#meta-types). Each instantiation is compiled for that function.
+A function can be passed as a compile-time (`#`) template parameter: a [`MetaFunction`](../compiler/meta.md#meta-types). Each instantiation is compiled for that function.
 
 - A runtime function is called directly by the instantiation (no delegate).
 - A compile-time only function (declared with `#`, not emitted into the binary as an entity) is copied into the instantiation as a local function and called there. Its names and `return` stay in its own scope.
 
 ```csharp
 // takes a function as a compile-time template parameter
-repeat: (c: U8, #fn: MetaFn<(U8)>) =
+repeat: (c: U8, #fn: MetaFunction<(U8)>) =
     loop n in (0..c)
         fn(n)                       // no '#' in code
 

@@ -2,6 +2,8 @@
 
 The `match` expression tries to select the first pattern that matches the specified operand.
 
+> The compile-time form `#match` is a statement: it produces the code of the first arm that matches, written as an indented block after the `->` (see [`#match`](../compiler/generation.md#match)).
+
 Here are some examples of patterns that can be used:
 
 ```C#

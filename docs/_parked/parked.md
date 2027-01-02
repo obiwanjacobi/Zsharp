@@ -5713,3 +5713,306 @@ Embed any language inside the Z# code with some kind of marker that indicates th
 ```
 
 Can we do this inline?
+
+---
+
+## Extensions (before layer 3)
+
+Replaced by compile-time decorators `[#...]`, .NET attributes `[<...>]` and decorator functions with a `self: Meta*` parameter (see [Extensions](../compiler/extensions.md)).
+
+### Decorator Bracket Forms
+
+From `lexical/symbols.md` and `lexical/operators.md`:
+
+| Brackets | Meaning | Example |
+| -- | -- | -- |
+| `[[ ]]` | decorator | `[[Attr]]`, `[[p: Attr]]`, `[[: Attr]]` |
+| `[( )]` | function decorator: the decorator is a function (code injection) | `[(Trace)]` |
+
+### Regex Literal Variants
+
+From `lexical/literals.md`, replaced by the structured literal `@Rx"..."`:
+
+> TBD: Regex literals `regEx = #"$[0-9]^"` (syntax?) `regEx = /$[0-9]^/`
+
+```csharp
+[[Literal("Rx")]]
+RegEx: (r: Str) -> RegEx =
+    ...
+
+// 'Rx' literal => RegEx
+regex := "$[a-z]*"Rx
+// regex: RegEx
+```
+
+or
+
+```csharp
+[[LiteralString("!")]]
+RegEx: (r: Str) -> RegEx =
+    ...
+
+// "!...!" => RegEx
+regex := "!$[a-z]*!"
+// regex: RegEx
+```
+
+or alias
+
+```csharp
+RegEx: (r: Str) -> RegEx =
+    ...
+Rx = RegEx
+
+regex := Rx("$[a-z]*")
+// regex: RegEx
+```
+
+Also look into the way Swift handles RegEx.
+They seem to be using some sort of object model that is declarative in the code.
+https://swiftregex.com/
+
+### Extensions (first version)
+
+The full text of `compiler/extensions.md` before the layer 3 rewrite:
+
+> `.NET` Code Attributes are objects, decorators are functions. How to make these meet? Also we may need to rethink some of the extension points. (The decorator functions return the Code Attribute info to generate?)
+
+> TBD: compiler extensions. plugins that supply code. Don't allow language extension, but do allow compile-time function extensions. (see also Roslyn source generators)
+
+> A meta extension: implement a custom `#`-tag. Register code with the compiler to be called when the `#` tag is encountered. The extension either manipulates the (an) Abstract Syntax Tree or emits code as text.
+
+> A 'code attribute' or 'decorator' extension. Annotated code that gets in the loop for generating the code for that scope. This, for instance, allows implementation of detailed entry and exit tracing and function interception etc.
+
+> A literal extension (`@Json"""..."""`) declares how many `$` its holes need (see [Structured String](../lexical/literals.md#structured-string)). TBD: where and how it declares this.
+
+> A compile-time attribute. Some tag that is visible at compile time to the compiler (or compiler extension) but does not appear in the binary. `#[MyCompilerTag]
+
+```csharp
+// Syntax??
+[[Decorator]]
+[<CodeAttribute()>]     // type
+[(FunctionAttribute())] // function
+decoratedFn: ()
+```
+
+```C#
+// function code attributes
+[[CodeAttr]]
+myFunction: (p: U8) -> Bool
+
+// multiple code attributes
+[[CodeAttr1, CodeAttr2]]     // comma separated
+myFunction: (p: U8) -> Bool
+
+// parameter decorator
+[[p: CodeAttr]]
+myFunction: (p: U8) -> Bool
+
+// : for retval
+[[: CodeAttr]]
+myFunction: (p: U8) -> Bool
+
+// full set
+[[p: CodeAttr]]               // order does not matter
+[[: CodeAttr]]
+[[CodeAttr1, CodeAttr2]]      // for function
+myFunction: (p: U8) -> Bool
+
+// full set on 1 line
+[[p: CodeAttr, : CodeAttr, CodeAttr1, CodeAttr2]]
+myFunction: (p: U8) -> Bool
+```
+
+Code attributes with parameters:
+
+```C#
+// func(param)
+[[CodeAttr("Parameter")]]
+// multiple params
+[[CodeAttr(42, "42")]]
+```
+
+### Decorator Functions
+
+> Are decorators only 'used' at compile time? => No
+
+Decorators are functions. For each type of Decorator a specific function with the same (decorator) name is created. If a decorator function is not found, it cannot be applied for that scenario.
+
+The following code constructs can be decorated:
+
+- Enum
+  - Type
+  - Field
+- Structure
+  - Type
+  - Field
+- Function
+  - Type
+  - Parameters
+  - Return value
+- Module
+
+For each of these cases a specific decorator function signature is defined.
+
+```C#
+Enum: (self: EnumInfo)
+EnumOption: (self: EnumOptionInfo)
+
+Structure: (self: StructureInfo)
+StructureField: (self: StructureFieldInfo)
+
+Function: (self: FunctionInfo)
+FunctionParameter: (self: FunctionParameterInfo)
+FunctionReturn: (self: FunctionReturnInfo)
+
+Module: (self: ModuleInfo)
+```
+
+> Should these functions return a decorator object?
+
+The decorator function parameters must start with the specific self type in order to be used for the specific code construct. Additionally any number of extra parameters may be added to the decorator function. Matching decorator functions to a code construct is done purely on the self parameter.
+
+The `self` structures that are defined mainly provide type information of the decorated code construct. The Info types also contain an entry point into the compiler for the decorator function to be able to modify the code compiled for the code construct. They are sourced from the .NET reflection objects.
+
+Decorator functions are run at compile time (_are they?_) and should therefor use the `#` at the implementation definition to make sure the code is compile-time execution ready and are not compiled into the binary.
+
+```C#
+#MyFnDecorator: (self: FunctionInfo, p: U8) =
+    ...
+
+// the self parameter is passed implicitly
+[[MyFnDecorator(42)]]   // mark it here too?
+SomeDecoratedFn: () =
+    ...
+```
+
+---
+
+### Remote Decoration
+
+> TBD
+
+To solve the issue of having to add dependencies of decorators needed for a framework or wanting to decorate a type you do not own.
+A way to add decorators to a function or struct without needing to change that source code.
+
+```csharp
+// from a 3rd party lib
+someFunction: (p: U8) -> U8
+
+[[someFunction:FnDecorator]]
+[[someFunction:p:ParamDecorator]]
+```
+
+If the sourceCode of `someFunction` is available then the attributes will be placed on the resulting code.
+If no sourceCode is available the function/type has to be replaced (proxy).
+
+### Later Layers Note
+
+From `compiler/meta.md`:
+
+> TBD: Give compile time code access to the type info of source code and possibly extend the source code. The original code cannot be altered but it can be enhanced or extended. Pre and post processing of functions, wrapping of structs, implementing interfaces etc. See also [Extensions](extensions.md).
+> Also influencing type inference decisions the compiler makes for generic or template types.
+
+---
+
+## Wrap Decorators as Compile-time Functions (before `[( )]`)
+
+Replaced by wrap decorators that are runtime functions, applied with `[( )]` (see [Extensions](../compiler/extensions.md#wrap)).
+
+From `compiler/meta.md`:
+
+#### `MetaCall`
+
+A `MetaCall` is the call to a function that a [wrap decorator](extensions.md#wrap) wraps: the function together with the arguments it is called with. It is the `self` of a wrap decorator.
+
+```csharp
+#logged: (self: MetaCall) =
+    log("enter {self.function.name}")
+    r := self.invoke()                  // the original function, the original arguments
+    log("exit {self.function.name}")
+    return r
+```
+
+| Member | Value |
+| -- | -- |
+| `function` | The wrapped function, a `MetaFunction`. |
+| `invoke()` | Calls the original function with the original arguments. The result has the return type of the function. |
+| `invoke(args)` | Calls the original function with other arguments. |
+| `args` | TBD: the arguments of the call. |
+
+Unlike the other `Meta` types, a `MetaCall` is used in runtime code: the body of a wrap decorator becomes the body of the wrapped function, and `invoke` becomes a call to the original function.
+
+From `compiler/extensions.md`:
+
+#### Wrap
+
+A decorator with `self: MetaCall` wraps the calls of the decorated function. Its body becomes the body of the function that callers call. `self.invoke()` calls the original function with the original arguments, `self.invoke(args)` with other arguments. The wrapper decides when to call the original, how often, and what happens with the result.
+
+```csharp
+#retry: (self: MetaCall, times: U8) =
+    loop n in (0..times)
+        r := self.invoke()
+        if r is not Err                 // TBD: the exact test
+            return r
+    return self.invoke()
+
+[#retry(3)]
+fetch: (url: Str) -> Data! = ...
+```
+
+- The body of a wrap decorator is produced code, as a produced function body: plain statements are runtime code, `#if` / `#loop` / `#match` decide which code exists.
+- The return type of the wrapper is the return type of the decorated function.
+- The original function stays as it is: `invoke` calls it. This also works for a function without Z# source (see the proxy below).
+- A wrap cannot change the signature of the function: other code does not see it.
+- Several wrap decorators on one function nest in the order they are written: the first is the outermost.
+
+A wrap decorator keeps state with a [function capture](../lang/capture.md#function-capture) of a module-level variable, as any function:
+
+```csharp
+callCounts :=^ Dictionary<Str, U32>()           // module-level state in the decorator's module
+
+#counted: (self: MetaCall) = |callCounts|
+    callCounts[self.function.name] += 1        // TBD: a missing key
+    return self.invoke()
+```
+
+A function of another assembly is wrapped through a proxy: a function with the same signature that calls it.
+
+```csharp
+[#retry(3)]
+fetch: (url: Str) -> Data! = ThirdParty.fetch(url)     // proxy: calls to fetch go through the wrap
+```
+
+- Only the calls that go through the proxy are wrapped: calls inside the other assembly are not.
+- .NET attributes can only be put on the proxy.
+
+> TBD: An expression body function is a composition template that is not compiled into code (see [Partial Application](../lang/functional.md#partial-application)): the wrapped body would then be inlined at each call. A proxy that keeps the original name relates to scope overridden functions in [Functions](../lang/functions.md) (an alias with a decorator, `[#override]`).
+>
+> TBD: State for each wrapped function (instead of a shared variable keyed by function name) and support code that a wrap decorator produces (a wrap decorator that is also a metagen function).
+
+| .NET emits | .NET imports |
+| -- | -- |
+| The original body becomes a private method; the decorated function gets the wrapper as its body, with `invoke` as a call to that method. A proxy calls the imported function. A capture of a module-level variable reads the static field directly. | A .NET method is wrapped through a proxy. |
+
+### Describe Example (duplicate)
+
+From `compiler/generation.md`:
+
+#### In a Function Body
+
+```csharp
+describe: <#T>(self: T) -> Str =
+    txt :=^ "{T.#name}:"
+    #loop f in #T.fields                    // unrolled: one line for each field
+        txt <+= " {f.name} = {self[f]}"     // self[f]: the field access is substituted
+    return txt
+
+s.describe()                                // any structure, the template is inferred
+// for MyStruct { fld1: U8, fld2: Str } the instantiation is:
+//     txt :=^ "MyStruct:"
+//     txt <+= " fld1 = {self.fld1}"
+//     txt <+= " fld2 = {self.fld2}"
+```
+
+The same approach covers equality, hashing, mapping, serialization and validation over the fields of a type.

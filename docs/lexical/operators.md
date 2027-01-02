@@ -122,11 +122,11 @@ See [Arithmetic](../expressions/arithmetic.md#overflow--underflow) for examples.
 
 ## Operator Functions
 
-An operator calls its operator function. A function is bound to an operator with the `[[Operator("+")]]` decorator. The number of parameters decides the position: one parameter is a prefix operator, two is a binary operator. See [Operator Functions](../lang/functions.md#operator-functions).
+An operator calls its operator function. A function is bound to an operator with the `[#operator("+")]` decorator. The number of parameters decides the position: one parameter is a prefix operator, two is a binary operator. See [Operator Functions](../lang/functions.md#operator-functions).
 
 The name of an operator function is free. Each operator has a recommended name: the category followed by the operation (`ArithmeticAdd`). The standard library uses the recommended names.
 
-An [overflow](#overflow-behavior) variant is a separate function, bound with the full symbol (`[[Operator("+|")]]`). Its recommended name adds the behavior:
+An [overflow](#overflow-behavior) variant is a separate function, bound with the full symbol (`[#operator("+|")]`). Its recommended name adds the behavior:
 
 | Modifier | Suffix | Example |
 | -- | -- | -- |
@@ -486,9 +486,6 @@ All non-characters and numbers are reserved at this point.
 | -- | -- |
 | `\` | reserved |
 | `::` | traits? (type of type) |
-| `[< >]` | .NET code attribute: the decorator is a type (`[<Serializable>]`) |
-| `[( )]` | function decorator: the decorator is a function, code injection (`[(Trace)]`) |
-| `[#decorator]` | compiler-provided decorator |
 | `()` | function object operator |
 
 > More mathematical concepts as operators? PI (and other constants), rad, deg, vectors, matrix, infinity, sin, cos, tan (inv), rounding (floor, ceiling), median, mean, average, factorial / permutation / combination, sum...

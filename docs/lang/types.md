@@ -244,7 +244,7 @@ f := makeFn(42)
 f(101)      // call returned function
 ```
 
-This type maps to the .NET `Func<...>` and `Action<...>` types depending on the return type. The compile-time version is [`MetaFn<...>`](../compiler/meta.md#meta-types).
+This type maps to the .NET `Func<...>` and `Action<...>` types depending on the return type. The compile-time version is [`MetaFunction<...>`](../compiler/meta.md#meta-types).
 
 | .NET emits | .NET imports |
 | -- | -- |
@@ -934,7 +934,7 @@ A name clash in the `<+` operator is a compile error, it can only add unique ite
 
 ## Compile-time Types
 
-Types that exist only in the compiler, with names that start with `Meta`: `MetaType`, `MetaProperty<T, V>`, `MetaFn<...>` and others. They are never emitted. See [Meta Types](../compiler/meta.md#meta-types).
+Types that exist only in the compiler, with names that start with `Meta`: `MetaType`, `MetaProperty<T, V>`, `MetaFunction<...>` and others. They are never emitted. See [Meta Types](../compiler/meta.md#meta-types).
 
 ---
 
@@ -945,7 +945,7 @@ Types that exist only in the compiler, with names that start with `Meta`: `MetaT
 | Position | Example | Means |
 | -- | -- | -- |
 | Type (after `:` in a declaration, in `< >`) | `total: #Order.amount = 0`, `circleArea: #Shape<Circle>.area = ...` | The member's type: the field type, or the function signature (as a function interface: declares a function) |
-| Compile-time value (`#` argument) | `sumField(#Order.amount, orders)` | The member reference: `MetaProperty` / `MetaFn` |
+| Compile-time value (`#` argument) | `sumField(#Order.amount, orders)` | The member reference: `MetaProperty` / `MetaFunction` |
 | Library function | `propertyOf(#Order.amount)` | The member reference, for runtime reflection |
 
 The name is explicit: `#Order.amount.#name` (a `Str`); the reference is never implicitly converted. `#Order.amount.#type` is the explicit form of the type.
@@ -1281,7 +1281,7 @@ if d.MyFunc(42)
 d.MyFunc = _    // function is removed
 ```
 
-> Parsing free data structures (json) into a dynamic type.
+> Parsing free data structures (json) into a dynamic type. The `@Json` literal is TBD (see [Structured String](../lexical/literals.md#structured-string)).
 
 ```csharp
 data := @Json """{ 'data':'hello world' }"""
