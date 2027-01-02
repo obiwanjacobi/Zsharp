@@ -411,17 +411,17 @@ Operators on types. See [Types](../lang/types.md#types-operators) and [Conversio
 | `T!!` | Type | | may throw an exception (return type only; one token, never `Err<Err<T>>`) |
 | `T^` | Type | | `Mut<T>`: mutable |
 | `as` | Binary (keyword) | | optional cast: `x as T` results in `Opt<T>`, Nothing when `x` is not a `T` |
-| `x.#type` | Postfix | | the type of an instance |
+| `x.#type` | Postfix | | the declared type of an instance: a `MetaType`, compile time |
 
 - A type gets a postfix symbol only when the symbol's family _is_ that concept (`?` maybe, `!` error, `^` mutable). All other wrapper types are written by name: `Ref<T>`, `Atom<T>`, `Ptr<T>`, `Async<T>`, ...
 - Combined type operators: the one closest to the type is the inner one: `U8?^` is `Mut<Opt<U8>>`. A wrapper type cannot be nested in itself.
 - `as` only casts (base types, derived types, interfaces): it never converts. `x as U8` with `x: U16` is a compile error: use `x.U8()`. On an optional, `o as T` results in `T?` (not `Opt<Opt<T>>`).
-- A down cast uses the conversion syntax `T(x)`: a failure propagates. An up cast is implicit. The type test is `is` (see [Comparison Operators](#comparison-operators)). Type equality is `x.#type = T`.
+- A down cast uses the conversion syntax `T(x)`: a failure propagates. An up cast is implicit. The type test is `is` (see [Comparison Operators](#comparison-operators)). The declared type is compared with `x.#type = #T` (compile time); the runtime type is tested with `is` (see [Type Comparison](../lang/types.md#type-comparison--checking)).
 - Building a type from the fields of other types uses the [structural operators](#structural-operators).
 
 | .NET emits | .NET imports |
 | -- | -- |
-| `T?` becomes a `Nullable<T>` or a nullable reference; `T^` is erased (see [Types](../lang/types.md#types-operators)). `as` becomes C# `as` for reference types, otherwise `x is T t ? t : null`. `x.#type` becomes `GetType()`, or a `typeof` constant when the type is known. | C# nullable types are `Opt<T>`. |
+| `T?` becomes a `Nullable<T>` or a nullable reference; `T^` is erased (see [Types](../lang/types.md#types-operators)). `as` becomes C# `as` for reference types, otherwise `x is T t ? t : null`. `x.#type` is resolved at compile time: a comparison emits a constant. | C# nullable types are `Opt<T>`. |
 
 ---
 

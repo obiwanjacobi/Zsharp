@@ -58,7 +58,7 @@ Whitespace separates several contexts: binary operators have a space on both sid
 | Binary (modifier) | `a +? b` | overflow results in Nothing | [Operators](operators.md#overflow-behavior) |
 | Binary | `a ?? b` | fallback | [Operators](operators.md#optional-and-error-operators), [Optional](../lang/optional.md) |
 | Binary | `c ? a ; b` | ternary | [Logical](../expressions/logical.md#conditional) |
-| Prefix | `#?s.field`, `#?Type.fn` | member exists: an optional member reference over the whole path, on a type or an instance; `#?s.field?` is the `Bool` test. On a `Dyn` a compile error (the runtime test is `d.prop1?`). TBD: overloads (`#?Type.Func<Type1, Type2>`?) | [Types](../lang/types.md#member-references), [Meta](../compiler/meta.md#symbol-exists) |
+| Prefix | `#?s.field`, `#?Type.fn` | member exists: an optional member reference over the whole path, on a type or an instance; `#?s.field?` is the `Bool` test. On a `Dyn` a compile error (the runtime test is `d.prop1?`). TBD: overloads (`#?Type.Func<Type1, Type2>`?) | [Types](../lang/types.md#member-references), [Meta](../compiler/meta.md#member-exists) |
 
 ### `!`: Error
 
@@ -83,7 +83,7 @@ There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#a
 | Type | `MyType: Base` | based on | [Structures](../lang/structures.md#composition) |
 | Statement | `:=` | declare with inferred type | [Variables](../lang/variables.md) |
 | Statement | `#label:` | compile-time label | [Identifiers](identifiers.md#symbols-and-labels) |
-| Statement | `#name: ...` | compile-time function | [Meta](../compiler/meta.md#compile-time-code) |
+| Statement | `#name: ...` | compile-time function | [Meta](../compiler/meta.md#compile-time-evaluation) |
 | Delimited | `[[: Attr]]` | decorator on the return value | [Extensions](../compiler/extensions.md) |
 | Binary | `::` | traits (reserved) | [Operators](operators.md#tbd) |
 
@@ -198,7 +198,7 @@ There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#a
 | Lexical | `1.0` | decimal point (always digits on both sides) | [Literals](literals.md#floating-point) |
 | Statement | `a, b, c := ...x`, `a, ...rest := x` | deconstruction: exact fit, rest bucket (array or anonymous type) | [Assignment](../lang/assignment.md#deconstruction) |
 | Binary | `a.#size`, `U8.#max`, `fn.#parameters` | intrinsic attributes (compile time) | [Meta](../compiler/meta.md#intrinsic-attributes) |
-| Binary | `x.#type` | type of an instance: the runtime type, a constant when the compiler knows it. ⚠️ The one `.#` that can be evaluated at run time | [Types](../lang/types.md#type-comparison--checking) |
+| Binary | `x.#type` | the declared type of an instance (a `MetaType`, compile time); the runtime type is tested with `is` | [Types](../lang/types.md#type-comparison--checking) |
 
 ### `,` `;`: Separators
 
@@ -223,21 +223,24 @@ There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#a
 
 | Context | Syntax | Meaning | Spec |
 | -- | -- | -- | -- |
-| Statement | `#module`, `#use`, `#pub`, `#ignore(...)`, ... | directives | [Modules](../modules/module.md), [Meta](../compiler/meta.md#compiler-directives) |
+| Statement | `#module`, `#use`, `#pub`, ... | directives | [Modules](../modules/module.md), [Meta](../compiler/meta.md#directives) |
+| Statement | `#assert(...)`, `#error(...)`, `#ignore(...)`, ... | compiler functions | [Meta](../compiler/meta.md#compiler-functions) |
 | Statement | `#_`, `##` | comment, temporary comment (warning) | [Comments](comments.md) |
-| Statement | `#!`, `#!?` | compile-time error, warning | [Meta](../compiler/meta.md) (TBD) |
+| Statement | `#!`, `#!?` | compile-time error, warning: short forms of `#error(...)`, `#warning(...)` | [Meta](../compiler/meta.md#compiler-functions) (TBD) |
 | Statement | `#label:` | compile-time label | [Identifiers](identifiers.md#symbols-and-labels) |
-| Statement | `#name: ...`, `#name(m)`, `#if`, `#run` | compile-time function, call, condition, code | [Meta](../compiler/meta.md#compile-time-code), [Conditional](../compiler/conditional.md) |
+| Statement | `#name: ...`, `#name(m)`, `#if`, `#run` | compile-time function, compile-time call (also of a runtime function), condition, code (`#run` TBD) | [Meta](../compiler/meta.md#compile-time-evaluation), [Conditional](../compiler/conditional.md) |
+| Operand | `#src.line`, `#project.configuration`, `#compiler.version` | context data | [Meta](../compiler/meta.md#context-data) |
+| Type | `line: U32 = #caller.line`, `#caller.expr(p)` | call-site values (default parameter value only) | [Meta](../compiler/meta.md#call-site-values) |
 | Delimited | `<#T>`, `(#count: U16)` | template parameter, template value parameter | [Templates](../lang/templates.md#non-type-template-parameters) |
-| Binary | `a.#size`, `x.#type` | intrinsic attributes, type of an instance | see [`.`](#-navigate-into) |
-| Prefix | `#Order.amount`, `#Shape<Circle>.area` | member reference: `#` covers the whole path (like `$`); with `( )` it is a compile-time call | [Types](../lang/types.md#member-references) |
+| Binary | `a.#size`, `x.#type` | intrinsic attributes, declared type of an instance | see [`.`](#-navigate-into) |
+| Prefix | `#Order.amount`, `#Shape<Circle>.area`, `#MyStruct` | member reference: `#` covers the whole path (like `$`); with `( )` it is a compile-time call; a type alone is a `MetaType` | [Types](../lang/types.md#member-references) |
 | Prefix | `#?s.field` | member exists (optional member reference) | see [`?`](#-maybe--test-for-presence) |
 | Pattern | `# value > 0` | type and parameter rules | [Types](../lang/types.md#custom-data-constraints) |
 | Statement | `#$Name` | canonical string constant: declares `#Name := "Name"` (a C# `const`) | [Literals](literals.md#canonical-string-constants) |
 
-- ⚠️ `#$` is also "compile info" (TBD in [meta](../compiler/meta.md)): `#$ message` and `#$Name` differ only in what follows. [Operators (old)](../_parked/operators.md#other-symbols) lists `#*` for compile info.
-- ⚠️ An attached `X#y` is invalid; `Stub#T` / `fld#c` (name pasting) in [functions](../lang/functions.md#generator-functions) is an exploration. [Meta](../compiler/meta.md) still writes `a#size`, `m#type` (to be rewritten).
-- ⚠️ `# runtimeFn(m)` (call at compile time, [meta](../compiler/meta.md#compile-time-code)) has the same shape as a rule line `# value > 0`.
+- An attached `#` (no space) is compile time: `#max := 42`, `#fn(...)`. A `#` followed by a space starts a rule line: `# value > 0`.
+- `#$` is not the short form of compile info (`#info(...)`): it is the canonical string constant. [Operators (old)](../_parked/operators.md#other-symbols) lists `#*` for compile info.
+- ⚠️ An attached `X#y` is invalid; `Stub#T` / `fld#c` (name pasting) in [functions](../lang/functions.md#generator-functions) is an exploration.
 
 ### `$`: String
 

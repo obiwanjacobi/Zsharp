@@ -5140,3 +5140,401 @@ From [Assignment](../lang/assignment.md):
 | := | Assign value (right to left) with inferred type |
 
 From [Symbols](../lexical/symbols.md): ⚠️ `^=` listed twice (xor and "immutable ??"); ⚠️ `$=` without a meaning; ⚠️ `!=` (read - error - write).
+
+---
+
+## Meta Programming (before the layer 1 rewrite)
+
+The full text of `compiler/meta.md` before it was rewritten around compile-time evaluation (layer 1). Headings are demoted one level.
+
+
+Allow to write Z# code that executes at compile time in order to shift the workload as much as possible to the compiler.
+
+> `.NET` we can let the Z# compiler extract all the compile time code and generate an assembly behind the scenes during compilation. Then we can integrate calls to this assembly during further compilation.
+
+---
+
+### Intrinsic Attributes
+
+The compiler will allow accessing intrinsic attributes of the compiled code. These attributes are constants whose value was determined by the compiler at compile time.
+
+A special operator is used to access them: `#`
+
+| Attribute | Description |
+| -- | -- |
+| `#type` | Full type info. |
+| `#typeid` | A unique numerical type identifier. |
+| `#name` | The identifier (name). |
+| `#min` | The minimum value possible. |
+| `#max` | The maximum value possible. |
+| `#bits` | The number of bits for the type. |
+| `#count` | The number of elements. |
+| `#size` | The size in bytes the type takes up in memory. |
+| `#default` | Default value for the type. |
+| `#mask` | Mask for retrieving a bit field value. |
+| `#bitOffset` | Position of the lowest bit of a bit field in the bit storage of a structure. |
+| `#expr` | Expression that was passed as a parameter (tracing) |
+| `#caller` | name of the caller of the function (tracing) |
+
+- `#typeid` is a U16 hash value over (part of) the module name and type name (Not really needed for .NET).
+
+Not all types support all attributes. The compiler will give an error when the code accesses an attribute that is not supported by the type in question.
+
+```C#
+a = 42      // U8
+a#size      // 1
+a#bits      // 8
+a#min       // 0
+a#max       // 255
+a#name      // 'a'
+
+U8#size     // 1
+U8#bits     // 8
+U8#min      // 0
+U8#max      // 255
+U8#name     // 'U8'
+
+Bits(3)#size // 1
+Bits(3)#bits // 3
+Bits(3)#min  // 0
+Bits(3)#max  // 7
+Bits(3)#name // 'Bits3'
+```
+
+> Perhaps have a very short version of `#$name` (no space) for it will be used most often. (`#` = compile-time, `$` = string)
+
+```csharp
+a := 42
+#$a              // 'a'
+#$U8             // 'U8'
+#$MyFunction     // 'MyFunction'
+```
+
+---
+
+### Compiler Directives
+
+> TBD: Difference between Compiler-Directives and -Functions? Directives have no return value? Directives have no `()` around their parameters?
+
+- Are directives, Compile-time functions and compiler functions all the same?
+Directives and compiler functions are the same and custom compile-time functions are simply a way to add 'directives'...?
+
+| Directive | Description |
+| -- | -- |
+| module | Assigning code to a module |
+| use | Importing code from a module |
+| pub | Making code public |
+| push | Pushing compiler configuration onto the (compile-time) stack |
+| pop | Popping compiler configuration from the (compile-time) stack |
+| enable | Enable a compiler feature (checks) |
+| ignore | Disable a compiler warning |
+| restore | re-enable previously disabled warnings |
+| align | align structure |
+| pack | pack structure |
+
+```C#
+#ignore("CW3091") // ignore this warning
+code_that_causes_CW3091
+more_code_that_causes_CW3091
+#restore("CW3091")  // back to normal
+
+well_behaved_code
+```
+
+---
+
+Hints to the compiler how to compile code...
+
+```csharp
+[<inline>]  // extension/decorator
+inlineFn: (p: U8) -> Bool = p = 42
+```
+
+> The expression body function syntax `=` could be used for inline functions...
+
+| Attributes | Description |
+| -- | -- |
+| `inline` | duplicate function body at each call site (before optimization) |
+| `align x` | line struct up at a memory address that is a multiple of specified value |
+
+Use standard .NET code attributes for align? (I think those only work on .NET structs and not on classes)
+
+> TBD: allow call-site inlineing? `b := #inline inlineFn(42)`
+
+---
+
+> TBD
+
+Add a directive that provides the compilation context and the project settings (think Visual Studio macros).
+
+| Project Setting | Description |
+| -- | -- |
+| `#project.targetPath` | Full path to the generated assembly. |
+| `#project.configuration` | Debug or Release |
+
+Compiler context are the current file, line, column, symbol etc functions/directives?
+
+---
+
+### Compiler Functions
+
+A compilier-function call is prefixed with `#`.
+
+A compiler function instructs the compiler to take some action. For instance turn off a compiler warning temporarily.
+
+```C#
+#ignore("CW3091")
+code_that_causes_CW3091
+more_code_that_causes_CW3091
+#restore("CW3091")
+
+well_behaved_code
+```
+
+The compiler supplies a set of functions that allows interaction with- and modification of the generated code. There is also contextual information available for formatting diagnostic messages.
+
+| Function | Note |
+| -- | -- |
+| line() | the current source code line number |
+| col() | the current source code column number |
+| file() | the current source code file name |
+| module() | the current module the source code is part of |
+| name() | the name of current function or type being compiled |
+| location() | Fully formatted file/name/line/col text. |
+
+```csharp
+msg := "Error in '{#file()}' at line {#line()}: {#name()} is invalid."
+```
+
+---
+
+### Compile-Time Code
+
+_Any_ Z# code can be executed at compile-time. By placing a `#` directly in front of the function name, the compiler knows it is not to be included in the binary.
+
+```C#
+m = MyStruct
+    ...
+
+// this code can only run at compile time and is not included in the binary
+#compTimeFn: <T>(m: T) =
+    t = m#type
+    t.name                      // 'MyStruct'
+    loop f in t.fields
+        "field: {f.name} of type {f.type.name}"
+
+#compTimeFn(m)   // ok, call at compile time
+
+// normal runtime function included in the binary
+runtimeFn: <T>(m: T) =
+    ...
+
+# runtimeFn(m) // call at compile time. Error if function body cannot be run at compile-time.
+runtimeFn(m)      // call at runtime.
+
+// alternate: use a #run directive to run any code at compile time.
+#run
+    runTimeFn(m)    // can give compile error
+    compTimeFn(m)   // run after previous
+```
+
+---
+
+### Type Information
+
+The full Type information is available at compile-time and runtime as is provided by the dotnet metadata (reflection).
+
+---
+
+### Type Traits
+
+> This needs to be redone.
+
+> A Type-characteristic that defines a specific behavior.
+
+- built-in traits
+- custom traits
+
+A lot of the `IsXxxx` properties on the .NET `Type` class are traits.
+
+```csharp
+fn: <T>() =
+    // special syntax?
+    T::IsIntegral
+    T::IsImmutable
+    // traits as common template functions
+    IsIntegral<T>()
+    IsImmutable<T>()
+
+// custom trait
+#IsTrait: <T>() -> Bool =
+    ...
+```
+
+All traits are compile time functions. (You may want this at runtime?)
+
+---
+
+### Symbol Exists
+
+> TBD: Test for field exists
+
+```C#
+MyStruct
+    field1: U8
+
+s := MyStruct
+    ...
+
+// does 'field1' exist at compile time?
+if s?#field1
+    ...
+
+// does 'field1' exist at runtime (dynamic)?
+if s?field1
+    ...
+```
+
+---
+
+> TBD: Transparently pass custom meta programs to roslyn source generators?
+
+> TBD: Allow compile time code to build code using (perhaps) a builder pattern. TypeBuilder, FunctionBuilder and CodeBuilder.
+> Building the structure is not the problem, but the function body is. How to add the actual code (CodeBuilder)?
+
+> TBD: How could we expose the type information of the to-be-compiled code to meta/compile time code?
+
+> TBD: Give compile time code access to the type info of source code and possibly extend the source code. The original code cannot be altered but it can be enhanced or extended. Pre and post processing of functions, wrapping of structs, implementing interfaces etc. See also [Extensions](extensions.md).
+Also influencing type inferrence desicions the compiler makes for generic or template types.
+
+> TBD: `#!` = compile error, `#?` compile warning, `#$` compile info.
+
+```csharp
+if (compile-time-condition)
+    #! Hey, this is not suppose to happen.
+```
+
+### Conditional Compilation (before the layer 1 rewrite)
+
+
+How?
+
+Direct/steer compiler by calling functions?
+
+Conditional code attribute?
+
+Steering value can be specified on compiler command line.
+Can make steering values in code but have to be known at compile time.
+
+```C#
+if comptimeValue
+    code compiled if comptimeValue is true
+else
+    code eliminated - excluded by compiler
+```
+
+When condition of an `if` statement is known at compile time, the compiler knows which branch to keep and what to throw away.
+
+> We could also introduce a `#` prefix to force compile-time execution. These could be placed on 'any' of the statements/keywords.
+
+```C#
+#if comptimeValue
+    code compiled if comptimeValue is true
+#else
+    code eliminated - excluded by compiler
+
+// or
+
+if #comptimeValue
+    code compiled if comptimeValue is true
+else
+    code eliminated - excluded by compiler
+```
+
+### Compile-time Variables (before the layer 1 rewrite)
+
+From `lang/variables.md`:
+
+
+These are variables that are processed at compile time to drive the result of compiled code.
+
+```csharp
+rtFn: (p: U8) =    // runtime function (in binary)
+    ...
+
+#code :=^ 0;    // compile-time mutable var
+
+if (...)
+    rtFn(code)
+    code += 1
+
+if (...)
+    rtFn(code)
+    code += 1
+```
+
+The compile-time variable `code` is processed as the code is compiled and generates calls to `rtFn` with values `0` and `1`.
+
+> The compiler should detect a constant value like this and generate the same code. But it should be possible to be explicit about it.
+
+Construct an compile-time error message using a mutable compile-time variable:
+
+```csharp
+#txt :=^ "Error: "     // compile-time mutable var
+
+if (...)
+    txt <+= "Error details "
+
+if (...)
+    txt <+= "Error context "
+
+// not sure if we'll have a static_assert, but...
+#assert(..., txt)
+```
+
+
+### Runtime `.#type` (before `#` became compile time only)
+
+From `lang/types.md` (Type Comparison / Checking):
+
+There are several ways to compare types.
+
+```csharp
+t1: Struct1
+t2: Struct2
+
+// exact match
+if t1.#type = Struct2
+if t1.#type = t2.#type
+
+// match expression
+match t1
+    s1: Struct1 -> ...
+    s2: Struct2 -> ...
+
+// implements / castable
+if t1 is Struct2
+if t1 is t2.#type
+```
+
+| .NET emits | .NET imports |
+| -- | -- |
+| An exact match becomes `t1.GetType() == typeof(Struct2)`, `is` a C# `is` type test (or `IsAssignableFrom` for two runtime types), a `match` on types a C# `switch` with type patterns. A compile-time result emits a constant. | .NET types are compared the same way; `is` also matches base classes and implemented interfaces. |
+
+From `lang/types.md` (Constrained Variant):
+
+```csharp
+// a property that matches T
+if s.#type = Struct1
+    ...
+```
+
+From `lexical/symbols.md`:
+
+Row: | Binary | `x.#type` | type of an instance: the runtime type, a constant when the compiler knows it. ⚠️ The one `.#` that can be evaluated at run time | [Types](../lang/types.md#type-comparison--checking) |
+
+- ⚠️ `#$` is also "compile info" (TBD in [meta](../compiler/meta.md)): `#$ message` and `#$Name` differ only in what follows. [Operators (old)](../_parked/operators.md#other-symbols) lists `#*` for compile info.
+- ⚠️ An attached `X#y` is invalid; `Stub#T` / `fld#c` (name pasting) in [functions](../lang/functions.md#generator-functions) is an exploration. [Meta](../compiler/meta.md) still writes `a#size`, `m#type` (to be rewritten).
+- ⚠️ `# runtimeFn(m)` (call at compile time, [meta](../compiler/meta.md#compile-time-code)) has the same shape as a rule line `# value > 0`.
+
+From `lexical/operators.md`: "Type equality is `x.#type = T`." and the .NET cell "`x.#type` becomes `GetType()`, or a `typeof` constant when the type is known."

@@ -112,41 +112,46 @@ fn: () -> U8 = |global|
 
 ## Compile Time Variables
 
-These are variables that are processed at compile time to drive the result of compiled code.
+These are variables that are processed at compile time to drive the result of compiled code (see [Compile-time Evaluation](../compiler/meta.md#compile-time-evaluation)).
+
+An immutable compile-time variable (`#max := 42`) can be declared anywhere. A mutable compile-time variable is only allowed inside one function body (runtime or compile-time): it changes while the compiler goes through the statements, in the order they are written.
 
 ```csharp
 rtFn: (p: U8) =    // runtime function (in binary)
     ...
 
-#code :=^ 0;    // compile-time mutable var
+fn: () =
+    #code :=^ 0     // compile-time mutable var
 
-if (...)
-    rtFn(code)
-    code += 1
+    if (...)
+        rtFn(code)
+        code += 1
 
-if (...)
-    rtFn(code)
-    code += 1
+    if (...)
+        rtFn(code)
+        code += 1
 ```
 
 The compile-time variable `code` is processed as the code is compiled and generates calls to `rtFn` with values `0` and `1`.
 
 > The compiler should detect a constant value like this and generate the same code. But it should be possible to be explicit about it.
 
-Construct an compile-time error message using a mutable compile-time variable:
+Construct a compile-time error message using a mutable compile-time variable:
 
 ```csharp
-#txt :=^ "Error: "     // compile-time mutable var
+#check: () =
+    txt :=^ "Error: "       // mutable: runs at compile time (inside a compile-time function)
 
-if (...)
-    txt <+= "Error details "
+    if (...)
+        txt <+= "Error details "
 
-if (...)
-    txt <+= "Error context "
+    if (...)
+        txt <+= "Error context "
 
-// not sure if we'll have a static_assert, but...
-#assert(..., txt)
+    #assert(..., txt)
 ```
+
+A mutable compile-time variable at module level is a compile error: its value would depend on the order in which the compiler processes the code.
 
 ---
 

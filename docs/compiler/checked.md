@@ -12,7 +12,7 @@ Provide a way to be explicit about the expectations of the code (functions).
 
 ### At Compile Time
 
-The compiler (or standard library) provides an `#assert` (not sure about the name yet) function that checks the provided condition and generates an error (a warning too?) when it evaluates to false. Additional text can be specified to explain the problem.
+The compiler provides the `#assert(cond, msg)` [compiler function](meta.md#compiler-functions): it checks the condition at compile time and generates a compile error with the message when it evaluates to false. `#warning(msg)` gives a compile warning instead.
 
 This can be used as a basis to allow compile time checking of expectations of any code. Helper functions could be created with more appropriate names like, expect or guard etc.
 

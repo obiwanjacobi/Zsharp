@@ -28,7 +28,7 @@ This covers storage, the range check and overflow at the given width without a n
 
 Open points:
 
-- Choosing the storage type from `#bits` at compile time: `U8` for `UInt(5)`, `U64` for `UInt(40)`. This needs a type selected from a value (see [Compile-time Types](../../lang/types.md#compile-time-types)). The fallback is always `U64` or `U128`, which wastes space.
+- Choosing the storage type from `#bits` at compile time: `U8` for `UInt(5)`, `U64` for `UInt(40)`. This needs a type selected from a value (see [`MetaType`](../../compiler/meta.md#metatype)). The fallback is always `U64` or `U128`, which wastes space.
 - The short name: `U27` reads as a built-in type, `UInt(27)` is what a library gives. A library cannot declare an alias for every width, so `U` + any number as `UInt(n)` needs the language.
 - Implicit widening (`UInt(27)` to `U32` or `I32`): [Custom Data Type Conversion](../../lang/types.md#custom-data-type-conversion) only has hand-written conversion functions, so this needs language support.
 - Packing into [bit fields](../../lang/structures.md#bit-fields) at exactly the given width needs the compiler.

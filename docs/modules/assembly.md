@@ -143,6 +143,12 @@ Same with project items?
 
 A lot of the content of a visual studio project file is related to IDE specific things. We don't need those - just the ones that relate to compilation.
 
+### Compile-time Dependencies and Assets
+
+A dependency that is only used by compile-time code (see [Meta Programming](../compiler/meta.md#calling-net)) must not end up in the runtime output. Files that compile-time code reads are declared as assets: the compiler then knows when to evaluate the compile-time code again.
+
+> TBD: The syntax to mark a compile-time-only dependency and to declare assets.
+
 ---
 
 ## Assembly Attributes
@@ -158,7 +164,7 @@ The `Attribute` postfix in the class name can be omitted just as in C#.
 [[AssemblyFileVersion("1.0.0.0")]]
 [[AssemblyProduct("ProductName")]]
 
-// do we have project settings available as pragmas?
+// project settings are available as #project (see Meta Programming)
 [[AssemblyConfiguration(#project.configuration)]]
 ```
 

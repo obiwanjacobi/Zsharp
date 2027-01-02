@@ -244,7 +244,7 @@ f := makeFn(42)
 f(101)      // call returned function
 ```
 
-This type maps to the .NET `Func<...>` and `Action<...>` types depending on the return type. The compile-time version is [`MetaFn<...>`](#compile-time-types).
+This type maps to the .NET `Func<...>` and `Action<...>` types depending on the return type. The compile-time version is [`MetaFn<...>`](../compiler/meta.md#meta-types).
 
 | .NET emits | .NET imports |
 | -- | -- |
@@ -934,26 +934,13 @@ A name clash in the `<+` operator is a compile error, it can only add unique ite
 
 ## Compile-time Types
 
-Types that exist only in the compiler. They are never emitted and can only be used for `#` (compile-time) parameters and compile-time code. Their names start with `Meta`.
-
-| Type | Value | Substituted as |
-| -- | -- | -- |
-| `MetaProperty<T, V>` | A field of `T` with value type `V`: `#Order.amount` | The field access: `item.amount` |
-| `MetaFn<...>` | A function | A direct call to a runtime function; a compile-time only (`#`) function is copied in as a local function (see [Code Template Parameters](templates.md#code-template-parameters-inlining)). The signature notation follows `Fn<>` (see [Functions](functions.md)). |
-
-- Types are passed in `< >`: there is no compile-time type value.
-- A `Meta` type in a runtime position (a runtime parameter, a field, a variable) is a compile error.
-- In runtime code a field reference is only used through a library function, which the compiler emits as .NET reflection: `propertyOf(#Order.amount)` becomes `typeof(Order).GetProperty("Amount")`.
-
-| .NET emits | .NET imports |
-| -- | -- |
-| Nothing: the values are substituted at compile time. | n/a |
+Types that exist only in the compiler, with names that start with `Meta`: `MetaType`, `MetaProperty<T, V>`, `MetaFn<...>` and others. They are never emitted. See [Meta Types](../compiler/meta.md#meta-types).
 
 ---
 
 ## Member References
 
-`#X.member` refers to a member (field or function) of a type. The `#` covers the whole path, like `$X.member` (the name). With arguments, `#X.fn(...)` is a compile-time call, not a reference. On a member reference, `.#` gives an intrinsic attribute of the member (`#Order.amount.#type`). The position decides what is used:
+`#X.member` refers to a member (field or function) of a type. The `#` covers the whole path, like `$X.member` (the name). A path of only a type, `#X`, refers to the type itself: a [`MetaType`](../compiler/meta.md#metatype). With arguments, `#X.fn(...)` is a compile-time call, not a reference. On a member reference, `.#` gives an intrinsic attribute of the member (`#Order.amount.#type`). The position decides what is used:
 
 | Position | Example | Means |
 | -- | -- | -- |
@@ -975,29 +962,33 @@ It works on members of any type: structures, reference-structs, interfaces and i
 
 ## Type Comparison / Checking
 
-There are several ways to compare types.
+There are several ways to compare types. `.#type` is the declared type, known at compile time (a [`MetaType`](../compiler/meta.md#metatype)); `is` and `match` test the runtime type of an instance.
 
 ```csharp
 t1: Struct1
 t2: Struct2
 
-// exact match
-if t1.#type = Struct2
+// declared types (compile time)
+if t1.#type = #Struct2      // false: a constant
 if t1.#type = t2.#type
 
-// match expression
+// match expression (runtime)
 match t1
     s1: Struct1 -> ...
     s2: Struct2 -> ...
 
-// implements / castable
+// implements / castable (runtime)
 if t1 is Struct2
-if t1 is t2.#type
+if t1 is t2.#type           // the MetaType used as a type: is Struct2
 ```
+
+For a reference-struct the runtime type can be a derived type: `is` also matches a derived type.
+
+> TBD: An exact runtime type match (not a derived type). The runtime type of an instance comes from a library function, for example `t1.GetType() = typeOf<Struct2>()` (names TBD).
 
 | .NET emits | .NET imports |
 | -- | -- |
-| An exact match becomes `t1.GetType() == typeof(Struct2)`, `is` a C# `is` type test (or `IsAssignableFrom` for two runtime types), a `match` on types a C# `switch` with type patterns. A compile-time result emits a constant. | .NET types are compared the same way; `is` also matches base classes and implemented interfaces. |
+| A `.#type` comparison emits a constant. `is` becomes a C# `is` type test, a `match` on types a C# `switch` with type patterns. | .NET types are compared the same way; `is` also matches base classes and implemented interfaces. |
 
 ---
 
@@ -1168,8 +1159,8 @@ OneOfThese: Struct1 or Struct2 or Struct3 or Struct4
 
 s: OneOfThese
 
-// a property that matches T
-if s.#type = Struct1
+// the runtime type of the instance
+if s is Struct1
     ...
 
 // can also use a match expression

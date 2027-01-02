@@ -624,7 +624,7 @@ Fn<()>                  // no parameters, no return value
 ```
 
 - Parameter names are documentation only: the type is positional (like [anonymous structures](structures.md#anonymous-structures)). `Fn<(p: U8) -> Bool>` and `Fn<(x: U8) -> Bool>` are the same type.
-- A function type has no type parameters of its own (.NET delegates cannot be generic). A template or generic function is a value only after instantiation: `f := fnT<I32>` (see [Pre-Instantiation](templates.md#pre-instantiation)). The compile-time function type is [`MetaFn<...>`](types.md#compile-time-types), with the same notation.
+- A function type has no type parameters of its own (.NET delegates cannot be generic). A template or generic function is a value only after instantiation: `f := fnT<I32>` (see [Pre-Instantiation](templates.md#pre-instantiation)). The compile-time function type is [`MetaFn<...>`](../compiler/meta.md#meta-types), with the same notation.
 - A [function interface](interfaces.md#function-interface) is a named function type; `Fn<...>` is the anonymous one. A function fits both when the signature matches.
 - `Fn<...>` takes a signature or a named function type: a function interface (`Fn<Handler>`) or a member reference to a function (`Fn<#Shape<Circle>.area>`).
 - A bare signature or function interface after the `:` declares a function; `Fn<...>` holds a function value (variable, field, parameter). A bare function interface as a parameter type is a compile error, like a bare signature.
@@ -1346,7 +1346,11 @@ a := compileTimeFn()
 // a = 42
 ```
 
-See also [Compile-Time Code](../compiler/meta.md#Compile-Time-Code)
+A call to a compile-time function needs no `#`: it can only run at compile time. A runtime function is called at compile time with a `#` before its name: `#runtimeFn(42)`.
+
+The result must be expressible as a C# literal when it is used in runtime code (see [Compile-time Results](../compiler/meta.md#compile-time-results)).
+
+See also [Compile-time Evaluation](../compiler/meta.md#compile-time-evaluation)
 
 ---
 
@@ -1385,6 +1389,8 @@ These functions only run during the build and therefor need some orchestration. 
 Some compiler functions to manipulate files would come in handy.
 
 > A generator function (flavor) that uses Linq Expressions to generate code at runtime?
+
+> Collides with [Compile-time Results](../compiler/meta.md#compile-time-results) (decided): a function value is not a C# literal. It could work like a [code template parameter](templates.md#code-template-parameters-inlining): the lambda is copied into the runtime code.
 
 Allow a compile time function to return a lambda that is used at runtime.
 This would enable to build (at compile time) a list work to do at runtime.

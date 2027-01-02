@@ -293,7 +293,7 @@ s: DataStruct<U8>(42) = { }
 
 ### Code Template Parameters (inlining)
 
-A function can be passed as a compile-time (`#`) template parameter: a [`MetaFn`](types.md#compile-time-types). Each instantiation is compiled for that function.
+A function can be passed as a compile-time (`#`) template parameter: a [`MetaFn`](../compiler/meta.md#meta-types). Each instantiation is compiled for that function.
 
 - A runtime function is called directly by the instantiation (no delegate).
 - A compile-time only function (declared with `#`, not emitted into the binary as an entity) is copied into the instantiation as a local function and called there. Its names and `return` stay in its own scope.
@@ -318,7 +318,7 @@ repeat(42, runtimeFn)               // a runtime function: called directly
 | -- | -- |
 | One instantiation per function argument. A runtime function is called directly; a compile-time only function becomes a local function of the instantiation. | n/a |
 
-A field as a template parameter is a special case of a code template parameter: code written once that works on a field chosen by the caller. The field reference (`#Order.amount`) is a [`MetaProperty<T, V>`](types.md#compile-time-types): the structure type and the field type. The field access is substituted in the instantiated code.
+A field as a template parameter is a special case of a code template parameter: code written once that works on a field chosen by the caller. The field reference (`#Order.amount`) is a [`MetaProperty<T, V>`](../compiler/meta.md#meta-types): the structure type and the field type. The field access is substituted in the instantiated code.
 
 ```csharp
 sumField: <#T>(#field: MetaProperty<T, U32>, items: Array<T>) -> U32 =
@@ -451,6 +451,16 @@ thirty2 := fnBits(32)   // U32
 // what happens when you specify sub-values of data type size?
 twenty4 := fnBits(24)   // U32?
 ```
+
+> With [`MetaType`](../compiler/meta.md#metatype) (decided) a compile-time function can pick the type. Open: whether a return type can be a compile-time expression over a `#` parameter.
+>
+> ```csharp
+> #bitsType: (#size: U8) -> MetaType =
+>     size =< 8 ? #U8 ; size =< 16 ? #U16 ; size =< 32 ? #U32 ; #U64
+>
+> fnBits: (#size: U8) -> bitsType(size) =
+>     ...
+> ```
 
 Perhaps some rule to govern the relations between these template parameters?
 

@@ -416,7 +416,7 @@ sub: Struct.NestedStruct    // the nested type
 sub: #Struct.nested          // the type of field 'nested' (also works with anonymous nested types)
 ```
 
-The compile-time form `s[#MyStruct.fld2]` is for a field as a template parameter: `#MyStruct.fld2` is a [`MetaProperty`](types.md#compile-time-types) (see [Templates](templates.md#code-template-parameters-inlining)).
+The compile-time form `s[#MyStruct.fld2]` is for a field as a template parameter: `#MyStruct.fld2` is a [`MetaProperty`](../compiler/meta.md#meta-types) (see [Templates](templates.md#code-template-parameters-inlining)).
 
 | .NET emits | .NET imports |
 | -- | -- |
