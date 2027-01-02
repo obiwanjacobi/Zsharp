@@ -1356,37 +1356,7 @@ See also [Compile-time Evaluation](../compiler/meta.md#compile-time-evaluation)
 
 ## Generator Functions
 
-> TBD: This entire section. A generator function needs a 'language' to direct the compiler what to emit: a sub-language in the programming language, possibly with a compiler object model (AST or similar) supplied to language macros.
-
-A function that can be called to generate simple string based code at compile time. Use extensions to generate code using the compiler AST.
-
-```csharp
-#genFn: <#T>(c: U8) =    // as template
-    // use '#' to indicate use of a template param
-    // use a special '#<<' syntax?
-    #<< Stub#T : #T
-    #<$ Stub#T : #T
-    loop c
-        #<<     fld#c: Str
-    // or a compiler pragma?
-    #gen Stub#T : #T
-    loop c
-        #gen     fld#c: Str
-    
-    // implicit return value?
-
-// function returns generated text?
-txt := #genFn<MyStruct>(2)
-// StubMyStruct : MyStruct
-//     fld1: Str
-//     fld2: Str
-```
-
-> Note: `Stub#T` and `fld#c` (an attached `#` that pastes a name together) are exploratory. Elsewhere an attached `X#y` is invalid: compile-time attributes are written `X.#y` (see [Symbols](../lexical/symbols.md#-compile-time)).
-
-These functions only run during the build and therefor need some orchestration. Perhaps extend the syntax in the [assembly](../modules/assembly.md) file, although the generator functions should be run before build composition in order to include their output.
-
-Some compiler functions to manipulate files would come in handy.
+Code is produced at compile time by templates with compile-time control flow and by metagen functions: see [Code Generation](../compiler/generation.md).
 
 > A generator function (flavor) that uses Linq Expressions to generate code at runtime?
 
@@ -1619,14 +1589,7 @@ Also: writing hierarchical data inline (YAML/JSON/XAML/XML-like) in a structured
 
 ---
 
-Allow functions that have no literal implementation but a generator is called during compilation to supply the implementation. Works with decorators and weak functions references? (Same as Roslyn Source Generators)
-
-```csharp
-[[MyFnGenerator]]
-Fn: <T>() -> T = _
-```
-
-This could be how mapping gets implemented.
+A function without a literal implementation, supplied during compilation, may come back as a decorator (layer 3, see [Extensions](../compiler/extensions.md)). The first idea is in [parked](../_parked/parked.md#functions-implemented-by-a-generator).
 
 ---
 

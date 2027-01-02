@@ -113,31 +113,6 @@ SomeDecoratedFn: () =
 
 ---
 
-## AST Manipulation
-
-Allow programmatic inline manipulation of Abstract Syntax Tree nodes (or some syntax model).
-
-```csharp
-// some syntax to denote ast code: <[...]>
-// generates an Ast node for the code
-ast := <[loop n in [0..42]]>
-// alternate 'astof'
-ast := astof(loop n in [0..42])
-// alternate 'eval'
-ast := eval(loop n in [0..42])
-// add another ast node (as child?)
-ast += <[    WriteLine(n)]>
-
-// some way to add ast nodes to the program...
-AstAdd(ast)
-AstAddAt(ast, <ast-node-ref>)
-
-// how to determine the location of the insertion point?
-// get ast node for function 'fn1'
-astFn1 := Ast.Get(fn1)
-astFn1 += ast   // add ast node to function
-```
-
 ## Remote Decoration
 
 > TBD

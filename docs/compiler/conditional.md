@@ -33,7 +33,9 @@ The branch of a `#if` that is not taken does not have to compile: it is not boun
 - The condition of a `#if` is a compile-time context (see [Compile-time Evaluation](meta.md#compile-time-evaluation)).
 - `#if` is also allowed around [directives](meta.md#directives), when the condition only depends on `#project` values.
 
-> TBD: The `#else` / `#elif` spelling, and whether the `#` in the condition is needed (the condition is already a compile-time context).
+`#if` continues with `#else if` and `#else`, as `if` does (see [Compile-time Control Flow](generation.md#compile-time-control-flow)).
+
+> TBD: Whether the `#` in the condition is needed (the condition is already a compile-time context).
 
 | .NET emits | .NET imports |
 | -- | -- |

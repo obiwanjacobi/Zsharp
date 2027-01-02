@@ -7,7 +7,7 @@ Meta programming is built up in three layers, each on top of the one before:
 | Layer | What it produces | Doc |
 | -- | -- | -- |
 | 1. Compile-time evaluation | Values: constants, `Meta` values, types | this page |
-| 2. Code production | Declarations: generated types and functions | [Generation](generation.md) (TBD) |
+| 2. Code production | Declarations: generated types and functions | [Code Generation](generation.md) |
 | 3. Extensions | Compiler hooks for external code: decorators, structured literals | [Extensions](extensions.md) (TBD) |
 
 How compile-time code is compiled and run is described in [Build](build.md#compile-time-code).
@@ -539,9 +539,6 @@ All traits are compile time functions. (You may want this at runtime?)
 
 > TBD: Transparently pass custom meta programs to Roslyn source generators?
 
-> TBD: Allow compile time code to build code using (perhaps) a builder pattern. TypeBuilder, FunctionBuilder and CodeBuilder.
-> Building the structure is not the problem, but the function body is. How to add the actual code (CodeBuilder)?
->
 > TBD: Give compile time code access to the type info of source code and possibly extend the source code. The original code cannot be altered but it can be enhanced or extended. Pre and post processing of functions, wrapping of structs, implementing interfaces etc. See also [Extensions](extensions.md).
 > Also influencing type inference decisions the compiler makes for generic or template types.
 >

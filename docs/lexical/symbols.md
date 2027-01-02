@@ -229,6 +229,8 @@ There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#a
 | Statement | `#!`, `#!?` | compile-time error, warning: short forms of `#error(...)`, `#warning(...)` | [Meta](../compiler/meta.md#compiler-functions) (TBD) |
 | Statement | `#label:` | compile-time label | [Identifiers](identifiers.md#symbols-and-labels) |
 | Statement | `#name: ...`, `#name(m)`, `#if`, `#run` | compile-time function, compile-time call (also of a runtime function), condition, code (`#run` TBD) | [Meta](../compiler/meta.md#compile-time-evaluation), [Conditional](../compiler/conditional.md) |
+| Statement | `#loop`, `#match`, `#else`, `#continue`, `#break`, `#return` | compile-time control flow: decides which code exists (`#loop` is unrolled) | [Generation](../compiler/generation.md#compile-time-control-flow) |
+| Operand | `#("has" <+ f.name): ...` | computed name (in a declaration) | [Generation](../compiler/generation.md#computed-names) |
 | Operand | `#src.line`, `#project.configuration`, `#compiler.version` | context data | [Meta](../compiler/meta.md#context-data) |
 | Type | `line: U32 = #caller.line`, `#caller.expr(p)` | call-site values (default parameter value only) | [Meta](../compiler/meta.md#call-site-values) |
 | Delimited | `<#T>`, `(#count: U16)` | template parameter, template value parameter | [Templates](../lang/templates.md#non-type-template-parameters) |
@@ -240,7 +242,7 @@ There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#a
 
 - An attached `#` (no space) is compile time: `#max := 42`, `#fn(...)`. A `#` followed by a space starts a rule line: `# value > 0`.
 - `#$` is not the short form of compile info (`#info(...)`): it is the canonical string constant. [Operators (old)](../_parked/operators.md#other-symbols) lists `#*` for compile info.
-- ⚠️ An attached `X#y` is invalid; `Stub#T` / `fld#c` (name pasting) in [functions](../lang/functions.md#generator-functions) is an exploration.
+- An attached `X#y` is invalid. Name pasting (`Stub#T`, `fld#c`) was replaced by computed names `#(expr)` (see [parked](../_parked/parked.md#generator-functions-with-)).
 
 ### `$`: String
 
@@ -275,7 +277,7 @@ There is no factorial `!` and no `!=` (see [Arithmetic Operators](operators.md#a
 | `[ ]` | select from | index, range, slice, `[?i]`, `[*]` | [Array](../types/array.md), [Range](../types/range.md) |
 | `{ }` | structure | anonymous structs, object construction, field lists, map literals `{ ["k"] = 1 }`; inside a string: interpolation `"{a}"`, `"{a:x}"` (C# syntax without the `$` prefix), `{{` `}}` for literal braces | [Structures](../lang/structures.md), [Map](../_parked/map.md), [Literals](literals.md#string-formatting) |
 | `[[ ]]` | decorator | `[[Attr]]`, `[[p: Attr]]`, `[[: Attr]]` | [Extensions](../compiler/extensions.md) |
-| `[# ]` | compiler-provided decorator | `[#decorator]` | [Operators](operators.md#tbd) (reserved) |
+| `[# ]` | compiler-provided decorator | `[#decorator]`, `[#metagen]` | [Operators](operators.md#tbd) (reserved) |
 | `[< >]` | .NET code attribute | `[<Serializable>]`: the decorator is a type | [Operators](operators.md#tbd) (reserved) |
 | `[( )]` | function decorator | `[(Trace)]`: the decorator is a function (code injection) | [Operators](operators.md#tbd) (reserved) |
 | `\| \|` | fence | captures | see `\|` |

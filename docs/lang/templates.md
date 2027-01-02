@@ -1,6 +1,6 @@
 # Templates and Generics
 
-Templates are processed at compile time. A template has one or more template parameters inside `< >`.
+Templates are processed at compile time. A template has one or more template parameters inside `< >`. Template bodies can contain compile-time control flow (`#loop`, `#if`) and computed names: see [Code Generation](../compiler/generation.md).
 
 In light of supporting .NET generics the type names for templates are to be prefixed with a `#` on the definition to indicate compile-time processing, where as .NET generics are not prefixed - to indicate runtime processing.
 
@@ -481,36 +481,7 @@ fnBits: <T>(#size: U8) -> T =
 
 ## Template Groups
 
-> TBD
-
-A set of template types and functions that can be instantiated as a whole.
-Could be used to implement patterns or mechanisms.
-
-```csharp
-// define a group
-WithParent<T> {     // syntax?
-    Parent: T
-    hasParent: <T>(self: T) -> Bool =
-        ...
-    trySetParent: (self: T, parent: T) -> Bool =
-        ...
-}
-
-// use with custom type
-MyStruct : WithParent<MyStruct>
-    fld1: U8
-
-p := MyStruct
-s := MyStruct
-
-if not s.hasParent()
-    s.trySetParent(p)
-
-// access extra field
-s.Parent        // set to p
-```
-
-> Collides with [Embedding](structures.md#embedding): embedding copies fields, not functions. Needs more work.
+A set of template types and functions that can be instantiated as a whole: a metagen function (see [Metagen Functions](../compiler/generation.md#metagen-functions)).
 
 ---
 

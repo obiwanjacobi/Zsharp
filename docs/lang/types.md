@@ -1292,16 +1292,7 @@ if d.data?
 
 ---
 
-> TBD
-
-Use meta programming to create types.
-
-```csharp
-// special type assignment
-MyType =: #Type("MyType", ...)
-```
-
-Meta programming needs more work.
+> Types are produced at compile time by template types with compile-time control flow and by metagen functions: see [Code Generation](../compiler/generation.md).
 
 ---
 

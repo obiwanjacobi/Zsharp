@@ -5538,3 +5538,178 @@ Row: | Binary | `x.#type` | type of an instance: the runtime type, a constant wh
 - ⚠️ `# runtimeFn(m)` (call at compile time, [meta](../compiler/meta.md#compile-time-code)) has the same shape as a rule line `# value > 0`.
 
 From `lexical/operators.md`: "Type equality is `x.#type = T`." and the .NET cell "`x.#type` becomes `GetType()`, or a `typeof` constant when the type is known."
+
+---
+
+## Code Generation (before layer 2)
+
+Ideas for producing code that were replaced by templates with compile-time control flow and metagen functions (see [Code Generation](../compiler/generation.md)).
+
+### Generator Functions with `#<<`
+
+From `lang/functions.md`:
+
+> TBD: This entire section. A generator function needs a 'language' to direct the compiler what to emit: a sub-language in the programming language, possibly with a compiler object model (AST or similar) supplied to language macros.
+
+A function that can be called to generate simple string based code at compile time. Use extensions to generate code using the compiler AST.
+
+```csharp
+#genFn: <#T>(c: U8) =    // as template
+    // use '#' to indicate use of a template param
+    // use a special '#<<' syntax?
+    #<< Stub#T : #T
+    #<$ Stub#T : #T
+    loop c
+        #<<     fld#c: Str
+    // or a compiler pragma?
+    #gen Stub#T : #T
+    loop c
+        #gen     fld#c: Str
+    
+    // implicit return value?
+
+// function returns generated text?
+txt := #genFn<MyStruct>(2)
+// StubMyStruct : MyStruct
+//     fld1: Str
+//     fld2: Str
+```
+
+> Note: `Stub#T` and `fld#c` (an attached `#` that pastes a name together) are exploratory. Elsewhere an attached `X#y` is invalid: compile-time attributes are written `X.#y` (see [Symbols](../lexical/symbols.md#-compile-time)).
+
+These functions only run during the build and therefor need some orchestration. Perhaps extend the syntax in the [assembly](../modules/assembly.md) file, although the generator functions should be run before build composition in order to include their output.
+
+Some compiler functions to manipulate files would come in handy.
+
+### Functions Implemented by a Generator
+
+From `lang/functions.md`. This could come back in layer 3 as a decorator.
+
+Allow functions that have no literal implementation but a generator is called during compilation to supply the implementation. Works with decorators and weak functions references? (Same as Roslyn Source Generators)
+
+```csharp
+[[MyFnGenerator]]
+Fn: <T>() -> T = _
+```
+
+This could be how mapping gets implemented.
+
+### `#Type` Construction
+
+From `lang/types.md`:
+
+> TBD
+
+Use meta programming to create types.
+
+```csharp
+// special type assignment
+MyType =: #Type("MyType", ...)
+```
+
+Meta programming needs more work.
+
+### Builders
+
+From `compiler/meta.md`:
+
+> TBD: Allow compile time code to build code using (perhaps) a builder pattern. TypeBuilder, FunctionBuilder and CodeBuilder.
+> Building the structure is not the problem, but the function body is. How to add the actual code (CodeBuilder)?
+
+### AST Manipulation
+
+From `compiler/extensions.md`:
+
+Allow programmatic inline manipulation of Abstract Syntax Tree nodes (or some syntax model).
+
+```csharp
+// some syntax to denote ast code: <[...]>
+// generates an Ast node for the code
+ast := <[loop n in [0..42]]>
+// alternate 'astof'
+ast := astof(loop n in [0..42])
+// alternate 'eval'
+ast := eval(loop n in [0..42])
+// add another ast node (as child?)
+ast += <[    WriteLine(n)]>
+
+// some way to add ast nodes to the program...
+AstAdd(ast)
+AstAddAt(ast, <ast-node-ref>)
+
+// how to determine the location of the insertion point?
+// get ast node for function 'fn1'
+astFn1 := Ast.Get(fn1)
+astFn1 += ast   // add ast node to function
+```
+
+### Template Groups (first sketch)
+
+From `lang/templates.md`:
+
+> TBD
+
+A set of template types and functions that can be instantiated as a whole.
+Could be used to implement patterns or mechanisms.
+
+```csharp
+// define a group
+WithParent<T> {     // syntax?
+    Parent: T
+    hasParent: <T>(self: T) -> Bool =
+        ...
+    trySetParent: (self: T, parent: T) -> Bool =
+        ...
+}
+
+// use with custom type
+MyStruct : WithParent<MyStruct>
+    fld1: U8
+
+p := MyStruct
+s := MyStruct
+
+if not s.hasParent()
+    s.trySetParent(p)
+
+// access extra field
+s.Parent        // set to p
+```
+
+> Collides with [Embedding](structures.md#embedding): embedding copies fields, not functions. Needs more work.
+
+### Compile Time Text Generation (first version)
+
+The full text of `compiler/generation.md` before the layer 2 rewrite:
+
+Allow 'macros'? to generate text at compile time.
+
+This text can be code or data or any other text.
+
+You could even generate binary data.
+
+- The target would be a string or a file.
+- Multiple strings or files can be generated.
+- Multiple strings or files can be consumed.
+- Comparison if generated (file) content has changed.
+- Extend generated code with custom file content (partial).
+
+Use a special (compile-time) syntax to output strings? (think razor engine and T4 and the like)?
+
+See also [Generator Functions](../lang/functions.md#Generator-Functions).
+
+---
+
+Embed any language inside the Z# code with some kind of marker that indicates the interpreter/compiler/source generator.
+
+```csharp
+[[CSharpCodeGenerator]]
+#SomeName     // unique name passed to the generator
+"""             // what code block delimiters to use?
+    var i = 0;
+    for (int i; i < 42; i++)
+        ...
+"""
+```
+
+Can we do this inline?
